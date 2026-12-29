@@ -23,20 +23,23 @@ talks to it only through the nine commands and one event defined in `PLAN.md` §
 `src-tauri/Cargo.toml` has its own empty `[workspace]` and is excluded from the root Cargo
 workspace. The root workspace (`crates/ellinify-core`, `ellinify-api`, `ellinify-cli`) must stay
 compilable and testable on machines without WebKitGTK/GTK system headers. Tauri's native
-dependencies (`webkit2gtk`, `gtk3`, `libsoup`, etc.) are only needed to compile `src-tauri`, which
-CI does in the `tauri` job on Ubuntu and Windows. `src-tauri/Cargo.lock` pins the shell's dependency
-graph.
+dependencies (`webkit2gtk`, `gtk3`, `libsoup`, etc.) are only needed to compile `src-tauri`; CI
+checks it in the `tauri` job on Ubuntu and Windows, and the Linux AppImage was built locally in
+this container (`bun run tauri build --bundles appimage`). `src-tauri/Cargo.lock` pins the shell's
+dependency graph.
 
-## Local compile limitation
+## Local compilation status
 
-This container has no `pkg-config`, `libwebkit2gtk-4.1-dev`, or `libgtk-3-dev`, so `src-tauri`
-**cannot be compiled locally**. We ran `cargo fetch --manifest-path src-tauri/Cargo.toml` and
-checked every API call against the downloaded crate sources:
+The Ubuntu 26.04 container has the Tauri native dependencies installed, so `src-tauri` **was
+compiled locally** for the Linux AppImage build and the resulting
+`Ellinify_0.1.0_amd64.AppImage` was tested natively under Xvfb with the live catalog (see
+[`release.md`](release.md) and [`../evidence/appimage-release.md`](../evidence/appimage-release.md)).
+The shell uses:
 
 - `tauri 2.13.1` / `tauri-macros 2.8.1` / `tauri-utils 2.11.1`
 - `tauri-plugin-dialog 2.9.0`, `tauri-plugin-opener 2.7.3`, `tauri-plugin-log 2.10.2`
 
-The real compile check is CI's `tauri` job:
+CI's `tauri` job still provides the Linux and Windows compile check:
 
 ```
 bun install --frozen-lockfile
@@ -44,7 +47,7 @@ bun run build:web
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
-Formatting can still be checked locally without compiling:
+Formatting check (works without Tauri system deps):
 
 ```
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
@@ -52,7 +55,8 @@ cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 
 `tauri.conf.json` was validated as JSON and against the official Tauri v2 config schema
 (`https://schema.tauri.app/config/2`). `capabilities/default.json` is plain JSON matching the
-Tauri v2 capability shape.
+Tauri v2 capability shape. A Windows build/compile has not been executed here (CI/operator item);
+Linux `.deb`/`.rpm` bundles were not built locally.
 
 ## Commands (IPC)
 
@@ -172,7 +176,17 @@ see `docs/release.md`. Do not enable `createUpdaterArtifacts` without a signing 
 
 - Browser/mock mode: `bun run dev` — `src/lib/api.ts` uses the in-memory mock adapter outside Tauri.
 - Desktop dev: `bun run tauri dev` (requires Tauri system deps locally).
-- Desktop build: `bun run tauri build`.
+- Desktop build: `bun run tauri build` (Linux AppImage: `bun run tauri build --bundles appimage`).
+  With a production web bundle:
+  `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
+  then `bun run tauri build --bundles appimage`.
+- Local release artifact: `Ellinify_0.1.0_amd64.AppImage` (delivery copy
+  `release/Ellinify_0.1.0_amd64.AppImage`, sha256
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, unsigned);
+  GitHub Release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
+  (coordinator upload). The app's default catalog is the live `catalog` release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
 - CI: `.github/workflows/ci.yml` job `tauri` runs `cargo check --manifest-path
   src-tauri/Cargo.toml` on Ubuntu and Windows after `bun run build:web`; `.github/workflows/release.yml`
-  builds the bundles on version tags.
+  builds the bundles on version tags (not executed on GitHub here).

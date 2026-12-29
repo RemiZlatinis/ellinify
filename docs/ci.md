@@ -114,12 +114,15 @@ bun test scripts/ci
 
 - **GitHub Actions themselves** cannot be executed here. CI is verified only by YAML parsing,
   command/script alignment tests, and `bash -n` syntax checks.
-- **The `tauri` job** cannot compile in this container: there is no `pkg-config` and no
-  webkit2gtk/gtk3 dev headers (and no sudo for apt). The job exists for GitHub-hosted runners.
+- **The `tauri` job itself** has not run on GitHub here; the container does have the Tauri native
+  dependencies and the shell was compiled locally for the Linux AppImage (`bun run tauri build
+  --bundles appimage`), tested natively under Xvfb with the live catalog (see
+  [`release.md`](release.md)). The CI job still covers Linux + Windows `cargo check`.
 - **The Windows matrix** (`rust` / `tauri` on `windows-latest`) cannot be run here; Windows
-  code is covered by CI configuration plus local unit tests using injected environments.
-- **`cargo test --workspace --locked`** on Windows and the actual release bundling
-  (`bun run tauri build`, NSIS/AppImage/RPM) are only exercised on GitHub-hosted runners.
+  code is covered by CI configuration plus local unit tests using injected environments. A
+  Windows NSIS build has not been produced locally.
+- **`cargo test --workspace --locked`** on Windows and release bundling for `.deb`/`.rpm`/NSIS
+  (the release workflow) are only exercised on GitHub-hosted runners.
 
 ## Maintenance
 

@@ -1,0 +1,157 @@
+# AppImage release artifact — evidence (E4)
+
+Date: 2026-12-29 · App version `0.1.0` · Catalog mods `0.2.0` (styles `full` + `subtitles`)
+Scope: finalize Linux AppImage artifact, live catalog/release facts, native Xvfb smoke test, and
+release docs. No product-code changes (only `src-tauri/src/lib.rs` unused-import cleanup from the
+earlier build pass is outside this workstream).
+
+## Artifact
+
+- Built from `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`
+  (v0.2.0 mods/styles/update-system code + `lib.rs` unused-import cleanup).
+- Delivery copy: `release/Ellinify_0.1.0_amd64.AppImage` (`release/` is gitignored; binary not
+  committed).
+- Size: `90,270,200` bytes (`stat -c '%s'`), ~86.1 MiB.
+- SHA-256: `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`
+  (source bundle and `release/` copy match).
+- `release/SHA256SUMS`:
+
+```
+f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f  Ellinify_0.1.0_amd64.AppImage
+```
+
+- GitHub Release asset URL (published by coordinator right after this commit):
+  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
+  (HEAD request at evidence time returned 404 before coordinator upload).
+- Max glibc symbol version: `GLIBC_2.39` (checked on extracted
+  `squashfs-root/usr/bin/ellinify-app` with `objdump -T`; build host glibc 2.43, Ubuntu 26.04).
+  CachyOS rolling (newer glibc) is compatible.
+- Unsigned (no Linux package/release signing).
+
+### Build commands
+
+Run from the repository root with Rust on `PATH`:
+
+```bash
+PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
+PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
+```
+
+Tool versions: `bun 1.4.3`, `node v26.14.0`, `rustc 1.101.0 (4fe83d837 2026-12-22)`,
+`cargo 1.101.0`, Tauri CLI `2.13.1`. Build host: Ubuntu 26.04 x64 container.
+
+Resulting built catalog (`dist/catalog/v1/catalog.json`):
+
+- Size: `16,447` bytes
+- SHA-256: `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`
+- `site_url`: `https://github.com/RemiZlatinis/ellinify`
+- Payload URLs point at the independent mod repos' GitHub Releases (`v0.2.0` zips).
+
+## Live GitHub publication
+
+- Repository: `https://github.com/RemiZlatinis/ellinify` (public).
+- Catalog release asset (live, published):
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
+  - Downloaded and hashed: `16,447` bytes, SHA-256
+    `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54` — byte-identical to
+    local `dist/catalog/v1/catalog.json`.
+  - App native cache (`~/.cache/ellinify/catalog.json`) records `fetched_at: 2026-12-29T20:24:03Z`
+    from that URL.
+- Mod repos + `v0.2.0` releases live under `RemiZlatinis`:
+  - `RemiZlatinis/shadow-of-mordor-greek-language-pack` (`v0.2.0` release asset
+    `shadow-of-mordor-greek-0.2.0.zip`)
+  - `RemiZlatinis/shadow-of-war-greek-language-pack` (`v0.2.0` release asset
+    `shadow-of-war-greek-0.2.0.zip`)
+- App release: `v0.1.0` draft/publish handled by coordinator; asset name
+  `Ellinify_0.1.0_amd64.AppImage` at the release URL above.
+
+## Native Xvfb smoke test (summary)
+
+Environment: Ubuntu 26.04 container with `xvfb`, `xdotool`, ImageMagick `import`,
+`libfuse2t64` 2.9.9 (FUSE direct AppImage execution). AppImage was run natively (not browser mock
+mode) with an isolated fake HOME:
+
+- Fake Steam home: `/tmp/opencode/nativehome` with two fake game trees under
+  `.local/share/Steam/steamapps/common/ShadowOfMordor` and `.../ShadowOfWar` (fixture-style
+  markers/archcfg only; no real game files).
+- Isolation env: `HOME=/tmp/opencode/nativehome` (config/cache/log under that HOME).
+- Xvfb display 1280x900, e.g.:
+
+```bash
+Xvfb :99 -screen 0 1280x900x24 &
+export DISPLAY=:99 HOME=/tmp/opencode/nativehome
+./release/Ellinify_0.1.0_amd64.AppImage > /tmp/opencode/appimage-smoke2.log 2>&1 &
+import -window root /tmp/opencode/shots/appimage-library.png
+```
+
+Steps performed (screenshots in `evidence/appimage/` and `docs/screenshots/appimage-*.png`):
+
+1. Pre-catalog state captured (`appimage-first.png`): catalog fetch error state before network/cache
+   was available during first smoke run.
+2. Library with live GitHub catalog + both fake Steam games detected (`appimage-library.png`);
+   log `appimage-smoke.log` only contains a harmless GLib-GIO WebKit sandbox warning on exit;
+   later smoke runs (`appimage-smoke2..6.log`) produced empty stderr (`0` bytes).
+3. Seeded fake games with a temporary local catalog whose mod version was `0.1.0`
+   (`/tmp/opencode/catalog-0.1.json`, local `file://` payload URLs) using the internal CLI, then
+   launched the AppImage with the real live catalog (`0.2.0`).
+4. Update UI appeared with badge `2`, «Διαθέσιμες ενημερώσεις: 2» and «Ενημέρωση όλων»
+   (`appimage-update-before.png`), progress dialog captured (`appimage-update-progress.png`).
+5. Clicked «Ενημέρωση όλων» with `xdotool`; final screen showed success
+   «Ενημερώθηκαν όλα τα παιχνίδια.» with both games installed (`appimage-update-after.png`).
+6. Game detail page captured with style info and manage section (`appimage-gamepage.png`).
+
+### Update-all result (before → after manifests)
+
+Before the click (seeded via CLI temp catalog `0.1.0`): both fake games had
+`_ellinify_backup/manifest.json` with `mod_version: "0.1.0"` and `style: "full"`; the app showed
+two available updates and «Ενημέρωση όλων».
+
+After clicking «Ενημέρωση όλων» (native click, live catalog `0.2.0`), both manifests show
+(trimmed):
+
+```json
+{
+  "app_version": "0.1.0",
+  "game_id": "shadow-of-mordor-goty",
+  "mod_id": "greek-el",
+  "mod_version": "0.2.0",
+  "recipe_kind": "overlay",
+  "style": "full",
+  "status": "installed",
+  "created_at": "2026-12-29T20:22:06.696842335Z",
+  "updated_at": "2026-12-29T20:22:54.604005886Z"
+}
+```
+
+```json
+{
+  "app_version": "0.1.0",
+  "game_id": "shadow-of-war",
+  "mod_id": "greek-el",
+  "mod_version": "0.2.0",
+  "recipe_kind": "overlay",
+  "style": "full",
+  "status": "installed",
+  "created_at": "2026-12-29T20:22:11.390398414Z",
+  "updated_at": "2026-12-29T20:22:56.186642313Z"
+}
+```
+
+Both `el_overlay` trees and `_ellinify_backup` manifests are present with the real `0.2.0`
+payload hashes/sizes (SoM 2 created files; SoW 4 created files), preserving the pristine backup
+configs.
+
+## Honest limits
+
+- Built on Ubuntu 26.04 (glibc symbols up to `GLIBC_2.39`); not tested on older distros or a
+  real desktop session beyond Xvfb.
+- AppImage is **unsigned**; no package signing/repository. No `.deb`/`.rpm`/NSIS bundle built in
+  this workspace.
+- Windows not built or executed; `src-tauri` Windows compile/NSIS install remain CI/operator
+  items.
+- No real Steam/game installation touched and no real game launched; fake Steam home under
+  `/tmp/opencode/nativehome` only. In-game confirmation remains pending for both games/styles.
+- GitHub Actions/CI and release workflows not executed here; GitHub release asset upload is done
+  by the coordinator after this commit (URL HEAD 404 at evidence time).
+- Website custom domain remains optional (`https://ellinify.example` local fallback only).

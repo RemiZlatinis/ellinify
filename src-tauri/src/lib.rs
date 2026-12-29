@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use ellinify_api::service::AppService;
 use ellinify_core::paths::AppPaths;
-use tauri::Manager;
 use tauri_plugin_log::log::info;
 
 use crate::commands::InstallLock;

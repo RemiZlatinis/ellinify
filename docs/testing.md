@@ -92,7 +92,8 @@ experiments; they never touch real game directories.
 - Integration tests in `src/test/integration/` render the full app with the provider and mock
   adapter (library → folder/install flow → style picker → manage/restore, updates, legacy,
   offline, settings, about, archive mode) plus accessibility/contrast/Greek-copy audits. UI audit
-  notes and mock-mode screenshots: [`ux-audit.md`](ux-audit.md), `docs/screenshots/`.
+  notes and mock-mode screenshots: [`ux-audit.md`](ux-audit.md), `docs/screenshots/` (including
+  native AppImage screenshots `docs/screenshots/appimage-*.png` from the Xvfb smoke test).
 
 ### Website and catalog
 
@@ -165,19 +166,24 @@ pure helpers.
 
 ## What cannot run locally (this container)
 
-- **Tauri native compile/bundle:** no `pkg-config`, no webkit2gtk-4.1/gtk3 dev headers, no sudo.
-  `src-tauri` is excluded from the root Cargo workspace; CI's `tauri` job runs
-  `cargo check --manifest-path src-tauri/Cargo.toml` on Linux/Windows after `bun run build:web`.
-  Release bundling (`bun run tauri build`) happens only in the tag-triggered release workflow.
+- **Tauri native compile/bundle:** the Tauri shell was compiled locally in this container for the
+  Linux AppImage (`bun run tauri build --bundles appimage`) and smoke-tested natively under Xvfb
+  with the live catalog (evidence in `evidence/appimage-release.md`, screenshots in
+  `evidence/appimage/` and `docs/screenshots/appimage-*.png`). `.deb`/`.rpm` and Windows NSIS
+  bundles were **not** built locally; CI's `tauri` job runs
+  `cargo check --manifest-path src-tauri/Cargo.toml` on Linux/Windows after `bun run build:web`,
+  and the tag-triggered release workflow builds all bundles (not executed on GitHub here).
 - **Windows runtime:** `detect`/`paths` have injected `Platform::Windows` tests and `winreg` is
   `cfg(windows)`, but actual Windows execution / registry / NSIS install / UAC behavior is only
   exercised on Windows CI runners and real machines (not yet verified here).
 - **Real game installs / in-game confirmation:** prohibited and unavailable here; all engine tests
-  use fake games and the real fetched payloads. In-game confirmation of both localizations is still
-  pending.
+  use fake games and the real fetched payloads, and the native AppImage smoke test used a fake
+  Steam home (`/tmp/opencode/nativehome`). In-game confirmation of both localizations and both
+  styles is still pending.
 - **GitHub Actions execution and real release publishing:** workflows are validated statically
   and via `bash -n`; no runners are executed locally. Live domain/HTTPS/cloud deploy smoke tests
-  require the operator. Hosted catalog asset publication and AppImage build are operator steps.
+  require the operator. The catalog release asset is published live; the v0.1.0 AppImage asset
+  upload is a coordinator step.
 - **Payload fetch / GitHub network:** `payloads:fetch` downloads the v0.2.0 zips from the mod
   repos' GitHub Releases (or copies from `ELLINIFY_PAYLOAD_CACHE`); CI and `bun run check` need
   network once (or a warm cache). Unit tests themselves stay offline.

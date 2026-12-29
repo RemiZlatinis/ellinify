@@ -26,23 +26,32 @@ contains:
 
 ## 2. Before the first deploy (operator TODOs)
 
+The app and catalog are already usable from GitHub Releases; deploying this static site (and
+using a custom domain) is optional.
+
 1. **Optional custom domain:** pick a site URL (for example `https://ellinify.<your-domain>`),
    always `https://`, no trailing slash in `ELLINIFY_SITE_URL`. The website source falls back to
-   `https://ellinify.example` for local builds; the app does not depend on a website domain.
+   `https://ellinify.example` (placeholder default for local builds only); the app does not depend
+   on a website domain.
 2. **Set `ELLINIFY_SITE_URL`** for the website build. It controls Astro `site`
    (canonical/OG/Twitter URLs) and built catalog `site_url`. Current v0.2.0 mod payload URLs are
    external GitHub Releases URLs from the source `payload.url` (not `${SITE_URL}/downloads/...`);
    the build still copies fetched zips to the local `downloads/` mirror.
-3. **Publish the app catalog release asset (separate from the website):** upload
-   `dist/catalog/v1/catalog.json` as `catalog.json` on the `catalog` release of
+3. **Catalog release asset (separate from the website, already published):** the built
+   `dist/catalog/v1/catalog.json` is live as `catalog.json` on the `catalog` release of
    `RemiZlatinis/ellinify`:
-   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. This is the
-   app's `DEFAULT_CATALOG_URL` (`crates/ellinify-core/src/config.rs`). Runtime override:
-   `ELLINIFY_CATALOG_URL`. A remote catalog URL must be `https://`.
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` (16,447 B,
+   sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`). This is the app's
+   `DEFAULT_CATALOG_URL` (`crates/ellinify-core/src/config.rs`); runtime override
+   `ELLINIFY_CATALOG_URL`. A remote catalog URL must be `https://`. Update it after catalog
+   changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber` (the website
+   deployment is optional; the app catalog does not depend on it).
 4. **Website config** (`website/src/config.ts`) already uses
    `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
-   links. Set `WINDOWS_DOWNLOAD_URL` / `LINUX_DOWNLOAD_URL` to the real release asset URLs once
-   the desktop bundles (e.g. AppImage) are published.
+   links. `LINUX_DOWNLOAD_URL` points at the v0.1.0 AppImage release asset
+   (`releases/latest/download/Ellinify_0.1.0_amd64.AppImage`); `WINDOWS_DOWNLOAD_URL` currently
+   points at the releases page until a Windows NSIS asset is published — update it then, and
+   update both if asset names/version change.
 5. **Issue templates** (`.github/ISSUE_TEMPLATE/config.yml`, `game-request.yml`) already point at
    the real GitHub repository request form; no placeholder domain remains.
 6. **Create the `game-request` label** on GitHub (the issue form applies it) and keep blank issues
@@ -265,6 +274,9 @@ MIME types that must be correct: `catalog.json` → `application/json`; `.zip` �
 - `catalog:build --check` verifies generated outputs are up to date (used by CI).
 
 ## 8. Smoke test after deploy
+
+Replace `ellinify.example.org` with your deployed domain (the website and custom domain are
+optional; the app catalog and AppImage download are hosted on GitHub Releases).
 
 ```fish
 curl -fsS https://ellinify.example.org/catalog/v1/catalog.json | head -c 400

@@ -153,9 +153,12 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
 
 Astro static site (`output: "static"`, trailing slashes, directory build) with routes `/`,
 `/games/`, `/safety/`, `/requests/`, `/credits/`, `/404`. `src/config.ts` holds `SITE_URL`
-(`ELLINIFY_SITE_URL`; local fallback `https://ellinify.example`, optional custom domain),
-`GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs; game mod credits link
-to the two mod repositories; `src/content/*` holds Greek content (both styles per mod);
+(`ELLINIFY_SITE_URL`; local placeholder fallback `https://ellinify.example`, optional custom
+domain — the app catalog and AppImage live on GitHub Releases),
+`GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs (`LINUX_DOWNLOAD_URL`
+→ `Ellinify_0.1.0_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` → releases page until a Windows asset
+exists); game mod credits link to the two mod repositories; `src/content/*` holds Greek content
+(both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +
 `src/scripts/requests.ts` build a prefilled GitHub issue URL (no backend). `scripts/verify_site.ts`
 checks built pages/assets/catalog/payload URLs (external `http(s)` URL ending with `/<archive>`),
@@ -193,8 +196,11 @@ zips from the catalog pipeline.
    validates sources + payload zips; `build.ts` resolves payload URLs (source `payload.url` when
    present, else `${site_url}/downloads/<archive>`), emits `dist/catalog/v1/catalog.json`, copies
    payloads to `dist/downloads/` and website mirror dirs, writes `dist/checksums.sha256`
-   deterministically. The operator publishes the built catalog as the `catalog` release asset at
-   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
+   deterministically. The built catalog is published as the `catalog` release asset at
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` (live v0.2.0
+   asset, 16,447 B, sha256
+   `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`); update it after catalog
+   changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 
 Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 [`contracts.md`](contracts.md). Catalog pipeline: [`catalog-authoring.md`](catalog-authoring.md).
@@ -203,11 +209,16 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 
 - **App UI:** Vite builds `src/` → `dist/`; Tauri `frontendDist` points at `../dist`.
 - **Desktop bundles:** `src-tauri` links core/api, exposes the 9 IPC commands and Tauri plugins
-  dialog/opener/log, and is compiled only in CI (`tauri` job runs `cargo check` on Linux + Windows
-  after `bun run build:web`). The tag-triggered release workflow runs `bun run tauri build` on
-  Ubuntu 22.04 (deb/rpm/AppImage) and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a
-  **draft** GitHub Release. Bundles are unsigned. **No local AppImage/desktop bundle has been
-  produced in this container yet** (pending coordinator/CI build).
+  dialog/opener/log, and is compiled locally for the Linux AppImage build (`bun run tauri build
+  --bundles appimage`); CI's `tauri` job checks `cargo check` on Linux + Windows after
+  `bun run build:web`. The tag-triggered release workflow runs `bun run tauri build` on Ubuntu
+  22.04 (deb/rpm/AppImage) and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a
+  **draft** GitHub Release (not executed on GitHub here). Bundles are unsigned. Local artifact:
+  `release/Ellinify_0.1.0_amd64.AppImage` (90,270,200 B, sha256
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, max glibc `GLIBC_2.39`,
+  tested natively under Xvfb with the live catalog); GitHub release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
+  (coordinator upload). Windows NSIS and `.deb`/`.rpm` bundles were not built locally.
 - **Website:** `site:build` runs `payloads:fetch` + `catalog:build` then `astro build` →
   `website/dist/` (static HTML, hashed `_astro/` assets/fonts, `catalog/v1/catalog.json`, local
   `downloads/*.zip` mirror, `brand/`). The app default catalog is the GitHub Release asset; the

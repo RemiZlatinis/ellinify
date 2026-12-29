@@ -27,3 +27,6 @@ catalog/payloads/*.zip
 
 # Tauri generated schemas
 src-tauri/gen/
+
+# Local delivery copies of release artifacts (not committed)
+release/

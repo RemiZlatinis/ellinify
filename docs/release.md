@@ -25,11 +25,15 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
     change (see `PLAN.md` §4.4 and [`catalog-authoring.md`](catalog-authoring.md)), then rebuild
     catalog/site
-- **Catalog release asset (separate from app binaries):** publish the built
-  `dist/catalog/v1/catalog.json` as the `catalog.json` asset on the `catalog` release tag of
-  `RemiZlatinis/ellinify` so the app default URL resolves:
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
-  Current v0.2.0 mod payload zips live in their own repo releases
+- **Catalog release asset (separate from app binaries):** the built
+  `dist/catalog/v1/catalog.json` is published as the `catalog.json` asset on the `catalog` release
+  tag of `RemiZlatinis/ellinify`:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
+  (live: 16,447 B, sha256
+  `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`, matching the local v0.2.0
+  build). Update it after catalog/mod changes with
+  `gh release upload catalog dist/catalog/v1/catalog.json --clobber` (create the `catalog`
+  tag/release if needed). Current v0.2.0 mod payload zips live in their own repo releases
   (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`, tag `v0.2.0`).
 - The release title is `Ellinify vX.Y.Z`. The draft body is generated inline in the workflow
   and states that builds are unsigned and that in-game confirmation is pending.
@@ -38,7 +42,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 1. Make sure `main` is green in CI.
 2. Run the local gate (`bun run check`, plus `bun run scripts/release/verify_rc.ts` and
-   `bun test scripts/ci`). Note the local environment cannot compile `src-tauri`; CI does.
+   `bun test scripts/ci`). The Tauri shell can be compiled locally for a Linux AppImage (see
+   [Local AppImage build](#local-appimage-build)); CI still runs the `tauri` job on Linux/Windows.
 3. Bump the version files (see above) and commit.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
@@ -89,6 +94,33 @@ the durable copies.
 `beforeBuildCommand` (`bun run build:web`) automatically. The Linux build uses `ubuntu-22.04`
 for broader glibc compatibility.
 
+### Local AppImage build (done in this workspace)
+
+The Linux AppImage was built locally in the Ubuntu 26.04 container and tested natively under
+Xvfb with the live catalog:
+
+```bash
+PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
+PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
+```
+
+- Built artifact: `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`
+- Delivery copy (gitignored): `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS`
+- Size / SHA-256: `90,270,200` B /
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`
+- Max glibc symbol: `GLIBC_2.39` (Ubuntu 26.04 build; older distros would need the
+  `ubuntu-22.04` CI build)
+- GitHub Release asset (published by coordinator after the final commit):
+  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
+- Evidence: [`../evidence/appimage-release.md`](../evidence/appimage-release.md),
+  `evidence/appimage/`, `docs/screenshots/appimage-*.png`.
+
+Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
+and drafts them. Website download URLs live in `website/src/config.ts` (`LINUX_DOWNLOAD_URL`
+points at the `v0.1.0` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
+page until a Windows asset exists).
+
 ## Unsigned builds (important)
 
 Release bundles are **unsigned**:
@@ -118,32 +150,39 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 ## Operator TODOs before public release
 
-- **Publish the catalog release asset (required for the default app catalog URL):** build the
-  catalog (`SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`)
-  and upload `dist/catalog/v1/catalog.json` as `catalog.json` on the `catalog` release
-  (`gh release upload catalog dist/catalog/v1/catalog.json --clobber`, creating the `catalog`
-  tag/release if needed). The coordinator/operator does this after the final build; the app
-  default `DEFAULT_CATALOG_URL` already points at that URL.
-- **Build/publish desktop bundles (including AppImage):** no AppImage/desktop bundle exists in
-  this workspace yet; the coordinator builds the Linux AppImage (and other bundles) separately
-  via `bun run tauri build` / the release workflow and records the final artifact/status in
-  `VERIFICATION.md`. Website download URLs (`WINDOWS_DOWNLOAD_URL`, `LINUX_DOWNLOAD_URL` in
-  `website/src/config.ts`) currently point at GitHub Releases (`releases/latest` and the
-  `Ellinify_0.1.0_amd64.AppImage` path); update them if the app version or asset names change.
-- **GitHub repository URL:** `website/src/config.ts` and the issue templates already use
+- **Publish the v0.1.0 AppImage asset:** coordinator uploads
+  `Ellinify_0.1.0_amd64.AppImage` (from `release/`, sha256
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`) to the `v0.1.0` GitHub
+  Release. The catalog release asset is already published live; update it after catalog changes
+  with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+- **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows
+  machine), run it, and update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when a real
+  asset URL exists. No `.deb`/`.rpm` bundle has been built locally either; the release workflow
+  covers them.
+- **Catalog/mod update workflow:** bump the mod repo release (new tag + zip asset), update the
+  catalog mod JSON (`version`, `released_at`, `payload.archive`, `payload.url`, `changelog_el`),
+  `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts` and `catalog/payloads/index.json`
+  (hashes/sizes), then `bun run payloads:fetch`, `bun run payloads:verify`,
+  `bun run catalog:validate`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
+  and upload with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`
+  (see [`catalog-authoring.md`](catalog-authoring.md)).
+- **GitHub repository URL:** `website/src/config.ts` and the issue templates use
   `https://github.com/RemiZlatinis/ellinify`; update if the repository moves.
-- **Optional website custom domain:** the app catalog no longer depends on a custom website
-  domain (it uses GitHub Releases). The static website falls back to
+- **Optional website custom domain / deployment:** the app catalog does not depend on a custom
+  website domain (it uses GitHub Releases). The static website falls back to
   `https://ellinify.example` in `website/src/config.ts` for local builds; set
   `ELLINIFY_SITE_URL` (and rebuild site/catalog) if you host it on a custom domain.
 - **Workflow token permissions:** confirm repository/org Actions settings allow the workflow's
-  `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails.
+  `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails; create
+  the `game-request` label.
 - **Code signing:** obtain a Windows code-signing certificate and add CI signing secrets/config;
   plan Linux package signing if needed. Until then, keep the unsigned note in release bodies
   and docs.
 - **In-game confirmation:** confirmation of both Greek localizations (both styles) inside the
   real games is still pending; keep release notes, catalog copy, and website copy honest and do
   not overclaim.
+- **Run CI/release workflows on GitHub:** they have not run on GitHub here (only static
+  validation). Review the draft release and `SHA256SUMS.txt`, then publish manually.
 - **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
   install mode intentionally and document the UAC implications; v1 stays per-user.
 - **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.0` → `0.2.0`),
@@ -156,6 +195,6 @@ bun test scripts/ci
 ```
 
 This parses both workflow files and checks triggers, jobs, commands against `package.json`,
-matrices, apt dependencies, draft release commands, and inline bash syntax. Actual workflow
-runs (and Tauri compilation/bundling) can only happen on GitHub-hosted runners; this container
-cannot compile `src-tauri` locally.
+matrices, apt dependencies, draft release commands, and inline bash syntax. Workflows themselves
+only run on GitHub-hosted runners, but the Tauri shell and Linux AppImage can be compiled and
+smoke-tested locally in this container (see [Local AppImage build](#local-appimage-build)).

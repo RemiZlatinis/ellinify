@@ -19,10 +19,12 @@ bun run test:ui
 bun run test:scripts
 ```
 
-In this container `src-tauri` cannot be compiled locally (no webkit2gtk/gtk3 dev headers, no
-sudo); it is excluded from the root Cargo workspace and checked in CI. Windows paths/registry code
-is tested with injected environments only. Never modify the independent mod repository checkouts
-(used read-only by the parity harness), any real Steam/game folder, or the old legacy monorepo.
+In this container the Tauri native dependencies are installed and `src-tauri` was compiled
+locally for the Linux AppImage (`bun run tauri build --bundles appimage`, tested under Xvfb with
+the live catalog); it stays excluded from the root Cargo workspace and is also checked in CI.
+Windows paths/registry code is tested with injected environments only. Never modify the
+independent mod repository checkouts (used read-only by the parity harness), any real Steam/game
+folder, or the old legacy monorepo.
 
 ## Workflow
 

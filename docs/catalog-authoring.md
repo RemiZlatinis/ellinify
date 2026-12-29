@@ -259,7 +259,8 @@ against `catalog.schema.json`, writes all copies/outputs, and produces `dist/che
 `--generated-at <RFC3339>` or `SOURCE_DATE_EPOCH` for deterministic timestamps.
 
 Source URL precedence for `catalog:build`: `--site-url` > `ELLINIFY_SITE_URL` > default
-`https://ellinify.example`. (`--check` reuses existing metadata when no flag/env is given.)
+`https://ellinify.example` (placeholder fallback for local builds; pass the production repo URL
+explicitly). (`--check` reuses existing metadata when no flag/env is given.)
 `catalog:build --check` verifies generated files are up to date and lists stale files.
 
 ### 6. Hosting, publishing, and the update system
@@ -272,14 +273,23 @@ https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json
 
 (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`; runtime override
 `ELLINIFY_CATALOG_URL`, settings `catalog_url_override`, or CLI `--catalog-url`/`--catalog-file`).
-Publishing a new catalog means:
+The v0.2.0 catalog is published live there (16,447 B, sha256
+`512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`). Publishing a new catalog
+means:
 
 1. Update the catalog sources (and `PAYLOAD_SOURCES`/`index.json` for new payloads), then
    `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`.
-2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url <site-or-repo-url>`
+2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`
    (`--check` should pass).
 3. Upload `dist/catalog/v1/catalog.json` as the `catalog.json` asset on the `catalog` release tag
-   of `RemiZlatinis/ellinify` (the URL path above; the coordinator/operator publishes it).
+   of `RemiZlatinis/ellinify`:
+
+   ```bash
+   gh release upload catalog dist/catalog/v1/catalog.json --clobber
+   ```
+
+   (create the `catalog` tag/release if it does not exist; the app checks the remote catalog on
+   each startup).
 
 The app checks the remote catalog on startup (`AppStateProvider` load requests a fresh catalog).
 Each game compares the installed manifest `mod_version` with the catalog mod version:
@@ -289,11 +299,12 @@ partial-failure summary/retry). Choosing a different style on the game page and 
 στυλ» switches styles on top of the same pristine backup. The app itself has no binary
 auto-updater; only catalog/mod updates and style switches are handled in-app.
 
-The static website (`website/dist/`) still hosts `/catalog/v1/catalog.json` and local mirror zips
-`/downloads/<archive>.zip` as fallback/for direct downloads. `verify_site.ts` accepts external
-`http(s)` payload URLs ending with `/<archive>` and verifies that the matching local mirror zip
-exists with the catalog sha256/size. Optional custom domain: set `ELLINIFY_SITE_URL` and rebuild
-site/catalog; the website source fallback remains `https://ellinify.example` for local builds.
+The static website (`website/dist/`) optionally hosts `/catalog/v1/catalog.json` and local mirror
+zips `/downloads/<archive>.zip` as fallback/for direct downloads; the app and catalog do not
+depend on it. `verify_site.ts` accepts external `http(s)` payload URLs ending with `/<archive>`
+and verifies that the matching local mirror zip exists with the catalog sha256/size. Optional
+custom domain: set `ELLINIFY_SITE_URL` and rebuild site/catalog; the website source fallback
+remains a placeholder (`https://ellinify.example`) for local builds only.
 
 - Remote catalogs must be `https://` (plain `http://127.0.0.1|localhost|::1` allowed for
   development) and may reference only `http(s)` payload URLs. `file://` payload URLs are allowed
@@ -308,7 +319,10 @@ site/catalog; the website source fallback remains `https://ellinify.example` for
   `changelog_el` entry when the payload or metadata changes. Keep old changelog entries.
 - Publish a new mod release in the independent mod repo (new tag + payload zip asset), update
   `PAYLOAD_SOURCES`/`index.json`/source mod JSON (`version`, `payload.archive`, `payload.url`,
-  hashes/sizes), run `bun run payloads:fetch`, and republish the catalog asset.
+  hashes/sizes), run `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`,
+  `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`, and republish the
+  catalog asset with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. Installed
+  apps see the new mod version on next startup and show «Ενημέρωση» / «Ενημέρωση όλων».
 - Add a new payload archive name when payload bytes change (for example
   `example-game-greek-0.2.1.zip`). Remove old cached archives from `catalog/payloads/` when the
   index no longer lists them.

@@ -20,8 +20,8 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Κατάλογος v0.2.0:** επιμελημένος από τον δημιουργό του έργου, με δύο στυλ ανά παιχνίδι. Το app
   ενημερώνει τον κατάλογο στην εκκίνηση, δείχνει «Ενημέρωση διαθέσιμη» ανά παιχνίδι, «Ενημέρωση
   όλων» για όλα μαζί, και αλλάζει στυλ με ένα κλικ. Το app δεν έχει δικό του auto-updater· οι
-  ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από το planned
-  GitHub Release asset
+  ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από το
+  δημοσιευμένο GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
 - **Ασφάλεια:** αντίγραφο ασφαλείας + αρχείο καταγραφής πριν από κάθε αλλαγή, ατομικές εγγραφές,
   επαναφορά byte-προς-byte όταν το αρχείο ρυθμίσεων δεν έχει αλλαχθεί, μερική επαναφορά που
@@ -35,8 +35,29 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 > **Κατάσταση:** η εφαρμογή, ο κατάλογος v0.2.0 και ο ιστότοπος έχουν υλοποιηθεί και ελεγχθεί με
 > αυτόματα τεστ και με πραγματικά αρχεία μετάφρασης πάνω σε **προσομοιωμένους φακέλους παιχνιδιού**
-> (fixtures). Δεν έχει επιβεβαιωθεί ακόμη μέσα στα πραγματικά παιχνίδια. Δες
-> [Project status](#project-status) παρακάτω.
+> (fixtures). Υπάρχει Linux AppImage (unsigned) που δοκιμάστηκε natively με τον ζωντανό κατάλογο.
+> Δεν έχει επιβεβαιωθεί ακόμη μέσα στα πραγματικά παιχνίδια. Δες
+> [Project status](#project-status) και [Λήψεις](#λήψεις) παρακάτω.
+
+---
+
+## Λήψεις
+
+- **Linux AppImage (v0.1.0):**
+  [`Ellinify_0.1.0_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage)
+  · τοπικό αντίγραφο για παράδοση: `release/Ellinify_0.1.0_amd64.AppImage` (gitignored) +
+  `release/SHA256SUMS` (sha256
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, 90,270,200 B). Χωρίς
+  υπογραφή (unsigned)· δοκιμασμένο σε Ubuntu 26.04 (glibc έως `GLIBC_2.39`) με Xvfb και ζωντανό
+  κατάλογο.
+- **Windows installer:** δεν έχει κυκλοφορήσει ακόμη· η σελίδα
+  [Releases](https://github.com/RemiZlatinis/ellinify/releases) θα το δείξει όταν δημοσιευτεί.
+- **Κατάλογος (app default):** GitHub Release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
+  (δημοσιευμένος). Τα zip των μεταφράσεων κατεβαίνουν από τα GitHub Releases των mod repos.
+- **Ενημερώσεις μέσα στο app:** ο κατάλογος ελέγχεται στην εκκίνηση· «Ενημέρωση» ανά παιχνίδι ή
+  «Ενημέρωση όλων» εγκαθιστά τη νεότερη έκδοση με το ίδιο στυλ· «Αλλαγή στυλ» αλλάζει `full` /
+  `subtitles`. Το app δεν έχει binary auto-updater — νέα έκδοση app κατεβαίνει από τα Releases.
 
 ---
 
@@ -103,6 +124,7 @@ bun run payloads:fetch                      # download v0.2.0 zips from GitHub R
 bun run payloads:verify                     # verify payload index against the downloaded zips
 bun run catalog:validate
 bun run catalog:build --site-url http://127.0.0.1:8787   # local build/test URL
+bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify  # production catalog
 bun run catalog:build --check               # verify generated outputs are current
 ```
 
@@ -138,16 +160,18 @@ pieces fit together.
 
 ### Environment limitation (this container)
 
-- There are no Tauri system libraries (`pkg-config`, webkit2gtk/gtk3 dev headers) and no sudo, so
-  **`src-tauri` cannot be compiled or bundled locally**. It is excluded from the root Cargo
-  workspace and checked in CI (`tauri` job: `cargo check --manifest-path src-tauri/Cargo.toml`);
-  release bundles are built only by the tag-triggered release workflow. No AppImage exists in
-  this workspace; the operator builds it separately.
-- Windows-only code (registry lookup, Windows paths) is isolated and tested with injected
-  environments on Linux; it is not executed on a real Windows machine here.
+- The Tauri shell (`src-tauri`) **was compiled locally** in this container for the Linux AppImage
+  build (`bun run tauri build --bundles appimage`), and the AppImage was tested natively under
+  Xvfb with the live GitHub catalog (fake Steam home, `libfuse2t64`). `src-tauri` stays excluded
+  from the root Cargo workspace; CI's `tauri` job still checks `cargo check` on Linux/Windows.
+- No `.deb`/`.rpm` or Windows NSIS bundle was built locally; Windows-only code (registry lookup,
+  Windows paths) is isolated and tested with injected environments on Linux; it is not executed on
+  a real Windows machine here.
 - No real Steam/game installation is used. All engine tests use temporary fake game trees and the
-  real payload files extracted from the downloaded v0.2.0 zips.
-- GitHub Actions and actual Tauri bundling/signing are not executed locally.
+  real payload files extracted from the downloaded v0.2.0 zips; the native smoke test used fake
+  Steam games under `/tmp/opencode/nativehome`.
+- GitHub Actions/release workflows and code signing are not executed locally; the AppImage is
+  unsigned. The v0.1.0 AppImage asset upload is a coordinator step after the final commit.
 
 ### Project status
 
@@ -163,40 +187,49 @@ pieces fit together.
   chooser/style switching, startup catalog refresh, one-click per-game update, «Ενημέρωση όλων»
   batch update, update badge (Vitest suite).
 - Catalog v0.2.0 sources for both games (`recipe.styles` full/subtitles), JSON schemas, GitHub
-  Releases payload URLs, deterministic catalog build, URL/hash validation.
+  Releases payload URLs, deterministic catalog build, URL/hash validation. The built v0.2.0
+  catalog is published live as the `catalog` release asset
+  (`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`, 16,447 B,
+  sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`).
 - Payload pipeline: `scripts/payloads/fetch.ts` downloads the two v0.2.0 zips from the mod
   repositories' GitHub Releases and verifies sha256/size/files; zips are gitignored and verified
   against `catalog/payloads/index.json`.
 - Static Greek website (home, games, safety, requests, credits, 404) with built-site verifier,
   prefilled GitHub game-request flow, catalog + local payload download mirrors, deploy docs.
+- Linux AppImage `Ellinify_0.1.0_amd64.AppImage` (90,270,200 B, sha256
+  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, max glibc `GLIBC_2.39`,
+  unsigned), built locally and tested natively under Xvfb with the live catalog: both fake games
+  detected, «Ενημέρωση όλων» clicked → both manifests updated to mod `0.2.0`, style `full`,
+  status `installed`. Evidence: `evidence/appimage-release.md`, `evidence/appimage/`,
+  `docs/screenshots/appimage-*.png`.
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, site) and draft release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
   (14 scenarios, 186 checks, 0 diffs; `docs/parity-report.md`).
 
 **Not verified locally / known limitations:**
 
-- Tauri shell not compiled or run locally; Windows runtime not executed; no installers were built
-  or signed here. **AppImage / desktop bundles are pending** (operator builds them separately; the
-  repo has no built AppImage artifact). Release workflow and CI have not run on GitHub here.
+- **Windows** was not built or executed; no `.deb`/`.rpm`/NSIS bundles were built here. Windows
+  runtime, registry detection, NSIS install and UAC behavior remain CI/operator items.
+- **GitHub Actions/release workflows have not run on GitHub** here; the release asset upload is
+  done by the coordinator. Binaries are unsigned (SmartScreen warning expected); code signing is
+  deferred.
 - Both localizations are **not yet confirmed in-game**; verified only against simulated game
-  folders.
-- **Hosted catalog asset pending:** the app's default catalog URL is
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; the `catalog`
-  release asset must be published by the operator after building the catalog.
+  folders (CLI + native Xvfb AppImage smoke test with fake Steam home; no real game launched).
 - **Archive mode** exists only for Shadow of Mordor GOTY (compatibility fallback). Legacy
   `_greek_mod_backup` restore supports **overlay** installs only; legacy archive-mode backups are
   refused with `RESTORE_REFUSED` (restore them with the original legacy installer).
 - Windows folders under `Program Files` may need the app run as administrator; there is no
   auto-elevation (the app returns `GAME_DIR_NOT_WRITABLE` with a Greek hint).
-- Binaries are unsigned (SmartScreen warning expected); code signing is deferred.
+- The AppImage was built on Ubuntu 26.04 (glibc up to `GLIBC_2.39`) and tested under Xvfb; older
+  distros and real desktop sessions are untested.
 - The website's `DEFAULT_SITE_URL` (`website/src/config.ts`) still falls back to
   `https://ellinify.example` for local/static builds; a custom public domain is optional for the
   website and can be set with `ELLINIFY_SITE_URL` at build time.
 
-**Remaining operator steps:** publish the built catalog JSON as the `catalog` GitHub Release asset
-(`releases/download/catalog/catalog.json`), build/publish the desktop bundles (AppImage etc.) and
-set website download URLs if desired, add code signing, confirm both localizations in-game, and
-optionally point the website at a custom domain with `ELLINIFY_SITE_URL`. See
+**Remaining operator steps:** publish the v0.1.0 AppImage asset on the GitHub Release (coordinator
+after the final commit), build/publish the Windows NSIS bundle and set `WINDOWS_DOWNLOAD_URL` when
+it exists, add code signing, confirm both localizations in-game, optionally deploy the static
+website/custom domain with `ELLINIFY_SITE_URL`, and run CI/release workflows on GitHub. See
 [`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
 [`STATUS.md`](STATUS.md).
 

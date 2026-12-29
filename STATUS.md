@@ -17,35 +17,32 @@ dirs + deleted payload cache (re-downloaded zips from GitHub Releases) also PASS
 | Catalog v0.2.0 | Complete & verified | `catalog:validate` 2 games/2 mods/2 payloads (11 files); payload zips fetched from independent mod repo GitHub Releases (`shadow-of-mordor-greek-0.2.0.zip` sha `a1ea3b…`, 4,190,229 B; `shadow-of-war-greek-0.2.0.zip` sha `e24ddd…`, 19,930,416 B); built catalog `payload.url` external GitHub Releases; deterministic local build sha256 `9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f` |
 | Payload pipeline | Complete; tested | `payloads:fetch` downloads/verifies 2 zips from GitHub Releases (or `ELLINIFY_PAYLOAD_CACHE`); `payloads:verify` 2 payloads/11 files pass; zips gitignored |
 | Legacy parity (v0.2.0 mods + styles) | Complete; PASS | **14/14 scenarios, 186/186 checks, 0 diffs** vs current legacy Python installers from the two mod repos; covers SoM/SoW full+subtitles, style switches, archive full+subtitles, reinstall, restore untouched/partial, preflight, legacy v0.2 detect/restore, v0.1 manifest compatibility |
-| React app UI | Complete; tested | `typecheck` PASS; `build:web` PASS; **Vitest 19 files / 288 tests PASS** (style picker/switching, startup catalog refresh, per-game update, «Ενημέρωση όλων», partial-failure/retry, update badge); `src-tauri` shell updated for `style` arg (not compiled locally) |
+| React app UI | Complete; tested | `typecheck` PASS; `build:web` PASS; **Vitest 19 files / 288 tests PASS** (style picker/switching, startup catalog refresh, per-game update, «Ενημέρωση όλων», partial-failure/retry, update badge); `src-tauri` shell updated for `style` arg and compiled locally for the AppImage build |
+| Linux AppImage + live catalog | Built, tested natively, unsigned | `Ellinify_0.1.0_amd64.AppImage` (90,270,200 B, sha256 `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, max glibc `GLIBC_2.39`); local path `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS` (gitignored); GitHub release asset `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage` (coordinator uploads right after this commit; HEAD 404 at evidence time). Tested natively under Xvfb with live GitHub catalog: fake Steam games detected, «Ενημέρωση όλων» clicked → both manifests `mod_version` `0.2.0`, style `full`, status `installed` (`evidence/appimage-release.md`, `evidence/appimage/`, `docs/screenshots/appimage-*.png`). Live catalog asset `releases/download/catalog/catalog.json` (16,447 B, sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`) matches local build. App release unsigned. |
 | Website (Astro, Greek) | Complete; built & verified | `site:typecheck` PASS; `site:build` PASS; `site:test` PASS (69 tests + `verify_site ok`: 6 pages, 72 internal links, 29 resources, 7 assets, 2 games/2 mods, 2 payloads sha256+size; external GitHub payload URLs + local mirrors) |
 | Scripts/tooling/release verifier | Complete; tested | `test:scripts` **61 passed / 0 failed** (6 files, 489 expects; incl. release verifier 7 helper tests, parity 6 tests, CI workflow tests); `scripts/release/verify_rc.ts` 21/21 steps PASS |
 | CI/workflows/issue templates | Updated & statically validated | CI fetches payloads before tests/verify/catalog/site; catalog job checks v0.2.0 styles+GitHub payload URLs; issue template contact link points at real GitHub request form |
-| Docs & evidence | Updated | README/STATUS/VERIFICATION/CONTRIBUTING/SECURITY/THIRD_PARTY_NOTICES, docs/* (architecture, install-engine, catalog-authoring, security, testing, tauri, website-deploy, release, ci, cli, ux-copy, parity-report), ADRs; `evidence/E3.md`; `evidence/rc/*`; `evidence/final/fresh-check-v020.log` |
+| Docs & evidence | Updated | README/STATUS/VERIFICATION/CONTRIBUTING/SECURITY/THIRD_PARTY_NOTICES, docs/* (architecture, install-engine, catalog-authoring, security, testing, tauri, website-deploy, release, ci, cli, ux-copy, parity-report), ADRs; `evidence/E3.md`; `evidence/rc/*`; `evidence/final/fresh-check-v020.log`; `evidence/appimage-release.md` + `evidence/appimage/` + `docs/screenshots/appimage-*.png` |
 
 ## Pending (operator / by design)
 
-1. **Publish the catalog release asset** (coordinator after final build): upload
-   `dist/catalog/v1/catalog.json` as `catalog.json` on the `catalog` release of
-   `RemiZlatinis/ellinify` so the app default URL resolves:
-   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
-2. **Build/publish desktop bundles (including Linux AppImage):** no `.AppImage`/`.deb`/`.rpm`/NSIS
-   artifact exists in this workspace yet; the coordinator builds the AppImage/bundles separately
-   (`bun run tauri build` or the release workflow) and updates final verification. Website
-   `LINUX_DOWNLOAD_URL` currently points at `releases/latest/download/Ellinify_0.1.0_amd64.AppImage`;
-   update if app version/asset names change.
-3. **Windows build/signing + code signing:** Tauri shell not compiled locally; Windows runtime not
-   executed. Unsigned builds (SmartScreen warning expected); signing deferred. GitHub CI/release
-   workflows not run here; repository needs `contents: write` token permission and `game-request`
-   label.
-4. **In-game confirmation still pending** for both games and both styles (`full`/`subtitles`);
-   verified only on simulated game folders. Keep catalog/site copy honest.
-5. **Optional website custom domain:** website `DEFAULT_SITE_URL` fallback is
+1. **Windows build/signing + code signing:** Windows bundle not built or executed here (NSIS
+   per-user target configured in `tauri.conf.json`; CI/release workflow covers it). Linux AppImage
+   and other bundles remain unsigned (SmartScreen warning expected; signing deferred).
+2. **GitHub CI/release workflows not run here:** workflows are statically validated locally; live
+   Actions runs, draft release creation and `SHA256SUMS.txt` workflow need `contents: write` token
+   permission and the `game-request` label.
+3. **In-game confirmation still pending** for both games and both styles (`full`/`subtitles`);
+   verified only on simulated game folders (CLI and native AppImage smoke test). Keep catalog/site
+   copy honest.
+4. **Optional website custom domain / site deployment:** website `DEFAULT_SITE_URL` fallback is
    `https://ellinify.example` for local builds; set `ELLINIFY_SITE_URL` and rebuild if hosting the
-   optional static site on a custom domain. Repo/issue/catalog URLs already use
-   `https://github.com/RemiZlatinis/ellinify`; payload URLs point at the mod repo releases.
-   `WINDOWS_DOWNLOAD_URL`/`LINUX_DOWNLOAD_URL` in `website/src/config.ts` may be updated once
-   release assets exist.
+   optional static site on a custom domain. Repo/issue/catalog URLs use
+   `https://github.com/RemiZlatinis/ellinify`; catalog is published on the `catalog` release and
+   payload URLs point at the mod repo releases. `WINDOWS_DOWNLOAD_URL` in
+   `website/src/config.ts` currently points at the releases page; set it to the real Windows
+   asset when that build is published (`LINUX_DOWNLOAD_URL` points at the `v0.1.0` AppImage
+   asset).
 
 ## Not implemented / by design
 
@@ -65,8 +62,12 @@ compromised (app signing is the missing trust anchor). See `docs/security.md`.
 
 ## Honest environment limits (not claimed as tested)
 
-- Tauri shell (`src-tauri`) **not compiled locally** (no `pkg-config`/webkit2gtk/gtk3 dev libs,
-  no sudo); only static review + CI config; no app bundles/installers/AppImage produced here.
-- **Windows not executed**; no real Steam/game folder touched; **no real game launch**.
-- CI/release workflows **not run** on GitHub Actions; release assets/catalog asset/signing not
-  published here.
+- **Linux AppImage built and tested natively** on Ubuntu 26.04 under Xvfb (fake Steam home,
+  `libfuse2t64` FUSE execution, live GitHub catalog); glibc symbols up to `GLIBC_2.39`. No
+  `.deb`/`.rpm`/NSIS bundle built locally; Linux/Windows bundles are **unsigned**.
+- **Windows not built or executed**; Windows runtime/registry/NSIS/UAC behavior covered by
+  injected tests, static review and CI config only. No real Steam/game folder touched; **no real
+  game launch / no in-game confirmation**.
+- CI/release workflows **not executed** on GitHub Actions; signing not done. Catalog asset is
+  published live; the v0.1.0 AppImage release asset upload is a coordinator step after the final
+  commit.
