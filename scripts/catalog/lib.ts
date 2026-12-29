@@ -1,0 +1,1246 @@
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { unzipSync } from "fflate";
+import type {
+  ArchCfgStrategy,
+  BuiltCatalog,
+  BuiltGame,
+  BuiltMod,
+  PayloadFile,
+  PayloadIndex,
+  PayloadSpec,
+  SourceGame,
+  SourceMod,
+} from "../../src/lib/contracts.ts";
+
+export const DEFAULT_REPO_ROOT = resolve(import.meta.dir, "..", "..");
+export const DEFAULT_SITE_URL = "https://ellinify.example";
+export const APP_MIN_VERSION = "0.1.0";
+export const ARCHCFG_REL = "x64/default.archcfg";
+export const OVERLAY_LINE = "..\\el_overlay";
+
+export const GAME_STRATEGIES: Readonly<Record<string, ArchCfgStrategy>> = {
+  "shadow-of-mordor-goty": "append_end",
+  "shadow-of-war": "insert_after_hotchunk",
+};
+
+export interface CatalogPaths {
+  repoRoot: string;
+  catalogDir: string;
+  schemaDir: string;
+  sourceSchemaFile: string;
+  catalogSchemaFile: string;
+  payloadsSchemaFile: string;
+  gamesDir: string;
+  modsDir: string;
+  payloadsDir: string;
+  payloadIndexFile: string;
+  distDir: string;
+  distCatalogDir: string;
+  distCatalogFile: string;
+  distDownloadsDir: string;
+  distChecksumsFile: string;
+  websitePublicDir: string;
+  websiteCatalogDir: string;
+  websiteCatalogFile: string;
+  websiteDownloadsDir: string;
+  websiteGeneratedDir: string;
+  websiteGeneratedCatalogFile: string;
+}
+
+export function createCatalogPaths(root: string = DEFAULT_REPO_ROOT): CatalogPaths {
+  const repoRoot = resolve(root);
+  const catalogDir = join(repoRoot, "catalog");
+  const schemaDir = join(catalogDir, "schema");
+  const distDir = join(repoRoot, "dist");
+  const websitePublicDir = join(repoRoot, "website", "public");
+  return {
+    repoRoot,
+    catalogDir,
+    schemaDir,
+    sourceSchemaFile: join(schemaDir, "source.schema.json"),
+    catalogSchemaFile: join(schemaDir, "catalog.schema.json"),
+    payloadsSchemaFile: join(schemaDir, "payloads.schema.json"),
+    gamesDir: join(catalogDir, "games"),
+    modsDir: join(catalogDir, "mods"),
+    payloadsDir: join(catalogDir, "payloads"),
+    payloadIndexFile: join(catalogDir, "payloads", "index.json"),
+    distDir,
+    distCatalogDir: join(distDir, "catalog"),
+    distCatalogFile: join(distDir, "catalog", "v1", "catalog.json"),
+    distDownloadsDir: join(distDir, "downloads"),
+    distChecksumsFile: join(distDir, "checksums.sha256"),
+    websitePublicDir,
+    websiteCatalogDir: join(websitePublicDir, "catalog"),
+    websiteCatalogFile: join(websitePublicDir, "catalog", "v1", "catalog.json"),
+    websiteDownloadsDir: join(websitePublicDir, "downloads"),
+    websiteGeneratedDir: join(repoRoot, "website", "src", "generated"),
+    websiteGeneratedCatalogFile: join(repoRoot, "website", "src", "generated", "catalog.json"),
+  };
+}
+
+export function resolvePaths(rootOrPaths?: string | CatalogPaths): CatalogPaths {
+  if (rootOrPaths === undefined) return createCatalogPaths();
+  return typeof rootOrPaths === "string" ? createCatalogPaths(rootOrPaths) : rootOrPaths;
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function sha256Bytes(data: Uint8Array | string): string {
+  return createHash("sha256").update(data).digest("hex");
+}
+
+export function sha256File(filePath: string): string {
+  return sha256Bytes(new Uint8Array(readFileSync(filePath)));
+}
+
+export function utf8Bytes(value: string): Uint8Array {
+  return new TextEncoder().encode(value);
+}
+
+export function serializeJson(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+export function readJsonFile(filePath: string): unknown {
+  const text = readFileSync(filePath, "utf8");
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new Error(`invalid JSON in ${filePath}: ${errorMessage(error)}`);
+  }
+}
+
+export function listFilesRecursive(dir: string): string[] {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
+  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    compareStrings(a.name, b.name),
+  );
+  const files: string[] = [];
+  for (const entry of entries) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listFilesRecursive(fullPath));
+    } else if (entry.isFile()) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+export function collectGameFiles(paths: CatalogPaths): string[] {
+  if (!existsSync(paths.gamesDir) || !statSync(paths.gamesDir).isDirectory()) return [];
+  return readdirSync(paths.gamesDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+    .map((entry) => entry.name)
+    .sort(compareStrings)
+    .map((name) => join(paths.gamesDir, name));
+}
+
+export function collectModFiles(paths: CatalogPaths): string[] {
+  return listFilesRecursive(paths.modsDir).filter((file) => file.endsWith(".json"));
+}
+
+export function writeFileAtomic(filePath: string, data: Uint8Array | string): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.tmp`;
+  try {
+    writeFileSync(tmpPath, data);
+    renameSync(tmpPath, filePath);
+  } catch (error) {
+    rmSync(tmpPath, { force: true });
+    throw error;
+  }
+}
+
+export function removeDir(dirPath: string): void {
+  rmSync(dirPath, { recursive: true, force: true });
+}
+
+export function pathIsInside(parent: string, child: string): boolean {
+  const rel = relative(resolve(parent), resolve(child));
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+}
+
+export function isSafeFileName(value: string): boolean {
+  return /^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$/.test(value);
+}
+
+export function isSafeRelativePath(value: string): boolean {
+  if (value.length === 0 || value.startsWith("/") || value.includes("\\") || value.includes("//")) {
+    return false;
+  }
+  return value.split("/").every((segment) => isSafeFileName(segment));
+}
+
+export function isSafeArchiveName(value: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/.test(value) && value.length > 4;
+}
+
+export function safeResolve(baseDir: string, relPath: string): string | null {
+  if (!isSafeRelativePath(relPath)) return null;
+  const base = resolve(baseDir);
+  const target = resolve(base, relPath);
+  if (!pathIsInside(base, target)) return null;
+  return target;
+}
+
+export function normalizeSiteUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) throw new Error("site URL must not be empty");
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`invalid site URL: ${raw}`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`site URL must use http(s): ${raw}`);
+  }
+  if (parsed.hostname.length === 0) throw new Error(`site URL must include a host: ${raw}`);
+  if (parsed.username.length > 0 || parsed.password.length > 0) {
+    throw new Error(`site URL must not include credentials: ${raw}`);
+  }
+  if (parsed.search.length > 0 || parsed.hash.length > 0) {
+    throw new Error(`site URL must not include a query or fragment: ${raw}`);
+  }
+  const pathname = parsed.pathname.replace(/\/+$/, "");
+  return `${parsed.origin}${pathname}`;
+}
+
+export function joinUrl(base: string, ...segments: string[]): string {
+  const left = base.replace(/\/+$/, "");
+  const right = segments
+    .map((segment) => segment.replace(/^\/+|\/+$/g, ""))
+    .filter((segment) => segment.length > 0)
+    .join("/");
+  return right.length > 0 ? `${left}/${right}` : left;
+}
+
+export function isValidDateString(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+export function isValidRfc3339(value: string): boolean {
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):(\d{2}))$/.exec(
+      value,
+    );
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  if (!isValidDateString(`${match[1]}-${match[2]}-${match[3]}`)) return false;
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  const zone = match[8];
+  if (zone !== "Z") {
+    const offsetHour = Number(match[10]);
+    const offsetMinute = Number(match[11]);
+    if (offsetHour > 23 || offsetMinute > 59) return false;
+  }
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return false;
+  return year >= 1;
+}
+
+export function formatUtcRfc3339(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+export function unixSecondsToRfc3339(raw: string): string {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`SOURCE_DATE_EPOCH must be a non-negative integer: ${raw}`);
+  }
+  const seconds = Number(trimmed);
+  if (!Number.isSafeInteger(seconds)) {
+    throw new Error(`SOURCE_DATE_EPOCH is out of range: ${raw}`);
+  }
+  const date = new Date(seconds * 1000);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`SOURCE_DATE_EPOCH is out of range: ${raw}`);
+  }
+  return formatUtcRfc3339(date);
+}
+
+export function expectedStrategyForGame(gameId: string): ArchCfgStrategy | undefined {
+  return GAME_STRATEGIES[gameId];
+}
+
+export type Ajv2020Instance = InstanceType<typeof Ajv2020>;
+export type Validator = ReturnType<Ajv2020Instance["compile"]>;
+
+export interface SchemaValidators {
+  validateGame: Validator;
+  validateMod: Validator;
+  validateCatalog: Validator;
+  validatePayloads: Validator;
+}
+
+export function createAjv(): Ajv2020Instance {
+  const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true });
+  addFormats(ajv);
+  return ajv;
+}
+
+export function readSchemaJson(filePath: string): Record<string, unknown> {
+  const value = readJsonFile(filePath);
+  if (!isRecord(value)) throw new Error(`schema must be a JSON object: ${filePath}`);
+  return value;
+}
+
+export function formatAjvErrors(errors: readonly { instancePath?: string; message?: string }[]): string[] {
+  return errors.map((error) => {
+    const rawPath = error.instancePath ?? "";
+    const path = rawPath.length > 0 ? rawPath.replace(/^\//, "").replace(/\//g, ".") : "(root)";
+    return `${path}: ${error.message ?? "invalid"}`;
+  });
+}
+
+export function loadValidators(paths: CatalogPaths): SchemaValidators {
+  const sourceSchema = readSchemaJson(paths.sourceSchemaFile);
+  const catalogSchema = readSchemaJson(paths.catalogSchemaFile);
+  const payloadsSchema = readSchemaJson(paths.payloadsSchemaFile);
+  const ajv = createAjv();
+  ajv.addSchema(sourceSchema);
+  ajv.addSchema(catalogSchema);
+  ajv.addSchema(payloadsSchema);
+  const sourceId = sourceSchema.$id;
+  const catalogId = catalogSchema.$id;
+  const payloadsId = payloadsSchema.$id;
+  if (typeof sourceId !== "string" || typeof catalogId !== "string" || typeof payloadsId !== "string") {
+    throw new Error("schemas must declare string $id values");
+  }
+  const validateGame = ajv.compile({
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: "urn:ellinify:validator:source-game",
+    $ref: `${sourceId}#/$defs/game`,
+  });
+  const validateMod = ajv.compile({
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: "urn:ellinify:validator:source-mod",
+    $ref: `${sourceId}#/$defs/mod`,
+  });
+  const validateCatalog = ajv.compile({
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: "urn:ellinify:validator:catalog",
+    $ref: catalogId,
+  });
+  const validatePayloads = ajv.compile({
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: "urn:ellinify:validator:payloads",
+    $ref: payloadsId,
+  });
+  return { validateGame, validateMod, validateCatalog, validatePayloads };
+}
+
+export function validateBuiltCatalogSchema(
+  value: unknown,
+  rootOrPaths?: string | CatalogPaths,
+): string[] {
+  const paths = resolvePaths(rootOrPaths);
+  const schema = readSchemaJson(paths.catalogSchemaFile);
+  const ajv = createAjv();
+  const validate = ajv.compile(schema);
+  if (validate(value)) return [];
+  return formatAjvErrors(validate.errors ?? []);
+}
+
+export interface ValidationIssue {
+  file: string;
+  message: string;
+}
+
+export interface ValidationCounts {
+  games: number;
+  mods: number;
+  payloads: number;
+  payloadFiles: number;
+}
+
+export interface ValidatedCatalogData {
+  games: SourceGame[];
+  mods: SourceMod[];
+  payloadIndex: PayloadIndex;
+}
+
+export interface ValidationResult {
+  ok: boolean;
+  errors: string[];
+  issues: ValidationIssue[];
+  counts: ValidationCounts;
+  data?: ValidatedCatalogData;
+}
+
+interface PayloadLookupEntry {
+  id: string;
+  archive: string;
+  sha256: string;
+  size: number;
+  files: PayloadFile[];
+  fileNames: Set<string>;
+}
+
+function relFromRepo(paths: CatalogPaths, absPath: string): string {
+  return relative(paths.repoRoot, absPath).split(sep).join("/");
+}
+
+function addIssue(issues: ValidationIssue[], file: string, message: string): void {
+  issues.push({ file, message });
+}
+
+function addSchemaIssues(
+  issues: ValidationIssue[],
+  file: string,
+  errors: readonly { instancePath?: string; message?: string }[] | null | undefined,
+): void {
+  for (const message of formatAjvErrors(errors ?? [])) addIssue(issues, file, message);
+}
+
+function extractPayloadLookup(rawIndex: PayloadIndex): PayloadLookupEntry[] {
+  return rawIndex.payloads.map((entry) => ({
+    id: entry.id,
+    archive: entry.archive,
+    sha256: entry.sha256,
+    size: entry.size,
+    files: entry.files,
+    fileNames: new Set(entry.files.map((file) => file.name)),
+  }));
+}
+
+function validateRecipeSemantics(
+  issues: ValidationIssue[],
+  paths: CatalogPaths,
+  file: string,
+  gameId: string | undefined,
+  recipe: unknown,
+  payloadFiles: Set<string> | undefined,
+): void {
+  if (!isRecord(recipe)) return;
+  if (Array.isArray(recipe.files)) {
+    const dests = new Set<string>();
+    recipe.files.forEach((fileRaw, index) => {
+      if (!isRecord(fileRaw)) return;
+      const itemFile = `${file}#/recipe/files/${index}`;
+      const payloadFile = typeof fileRaw.payload_file === "string" ? fileRaw.payload_file : undefined;
+      const dest = typeof fileRaw.dest === "string" ? fileRaw.dest : undefined;
+      if (payloadFile !== undefined) {
+        if (!isSafeFileName(payloadFile)) {
+          addIssue(issues, itemFile, `payload_file is not a safe file name: ${JSON.stringify(payloadFile)}`);
+        } else if (payloadFiles && !payloadFiles.has(payloadFile)) {
+          addIssue(issues, itemFile, `payload_file ${JSON.stringify(payloadFile)} is not present in payload.files`);
+        }
+      }
+      if (dest !== undefined) {
+        if (!isSafeRelativePath(dest)) {
+          addIssue(issues, itemFile, `dest is not a safe relative path: ${JSON.stringify(dest)}`);
+        } else if (dests.has(dest)) {
+          addIssue(issues, itemFile, `duplicate recipe destination: ${JSON.stringify(dest)}`);
+        }
+        dests.add(dest);
+      }
+    });
+  }
+  if (isRecord(recipe.config_line)) {
+    const cl = recipe.config_line;
+    const clFile = `${file}#/recipe/config_line`;
+    if (typeof cl.path === "string") {
+      if (!isSafeRelativePath(cl.path)) {
+        addIssue(issues, clFile, `path is not a safe relative path: ${JSON.stringify(cl.path)}`);
+      } else if (cl.path !== ARCHCFG_REL) {
+        addIssue(issues, clFile, `path must be ${JSON.stringify(ARCHCFG_REL)}, got ${JSON.stringify(cl.path)}`);
+      }
+    }
+    if (typeof cl.line === "string") {
+      const line = cl.line.trim();
+      if (line !== OVERLAY_LINE && line !== "../el_overlay") {
+        addIssue(issues, clFile, `line must be ${JSON.stringify(OVERLAY_LINE)}, got ${JSON.stringify(cl.line)}`);
+      }
+    }
+    if (cl.require_crlf === false) {
+      addIssue(issues, clFile, "require_crlf must be true");
+    }
+    if (typeof cl.strategy === "string") {
+      const expected = gameId ? expectedStrategyForGame(gameId) : undefined;
+      if (expected !== undefined && cl.strategy !== expected) {
+        addIssue(
+          issues,
+          clFile,
+          `strategy ${JSON.stringify(cl.strategy)} is wrong for game ${JSON.stringify(gameId)} (expected ${JSON.stringify(expected)})`,
+        );
+      }
+    }
+  }
+  if (isRecord(recipe.compat_archive_mode)) {
+    const compat = recipe.compat_archive_mode;
+    if (Array.isArray(compat.required_payload_files)) {
+      const seen = new Set<string>();
+      compat.required_payload_files.forEach((nameRaw, index) => {
+        if (typeof nameRaw !== "string") return;
+        const itemFile = `${file}#/recipe/compat_archive_mode/required_payload_files/${index}`;
+        if (!isSafeFileName(nameRaw)) {
+          addIssue(issues, itemFile, `unsafe payload file name: ${JSON.stringify(nameRaw)}`);
+          return;
+        }
+        if (seen.has(nameRaw)) addIssue(issues, itemFile, `duplicate payload file: ${JSON.stringify(nameRaw)}`);
+        seen.add(nameRaw);
+        if (payloadFiles && !payloadFiles.has(nameRaw)) {
+          addIssue(
+            issues,
+            itemFile,
+            `required payload file ${JSON.stringify(nameRaw)} is not present in payload.files`,
+          );
+        }
+      });
+    }
+  }
+  void paths;
+}
+
+export function validateCatalog(rootOrPaths?: string | CatalogPaths): ValidationResult {
+  const paths = resolvePaths(rootOrPaths);
+  const issues: ValidationIssue[] = [];
+  const counts: ValidationCounts = { games: 0, mods: 0, payloads: 0, payloadFiles: 0 };
+
+  let validators: SchemaValidators;
+  try {
+    validators = loadValidators(paths);
+  } catch (error) {
+    return {
+      ok: false,
+      errors: [`catalog/schema: ${errorMessage(error)}`],
+      issues: [{ file: "catalog/schema", message: errorMessage(error) }],
+      counts,
+    };
+  }
+
+  let payloadIndexCandidate: PayloadIndex | undefined;
+  let payloadLookup: PayloadLookupEntry[] = [];
+  const indexRel = relFromRepo(paths, paths.payloadIndexFile);
+
+  if (!existsSync(paths.payloadIndexFile)) {
+    addIssue(issues, indexRel, "payload index not found");
+  } else {
+    let rawIndex: unknown;
+    try {
+      rawIndex = readJsonFile(paths.payloadIndexFile);
+    } catch (error) {
+      addIssue(issues, indexRel, errorMessage(error));
+    }
+    if (rawIndex !== undefined) {
+      const schemaOk = validators.validatePayloads(rawIndex);
+      if (!schemaOk) addSchemaIssues(issues, indexRel, validators.validatePayloads.errors);
+      if (schemaOk && isRecord(rawIndex)) {
+        payloadIndexCandidate = rawIndex as unknown as PayloadIndex;
+        payloadLookup = extractPayloadLookup(payloadIndexCandidate);
+        counts.payloads = payloadIndexCandidate.payloads.length;
+        counts.payloadFiles = payloadIndexCandidate.payloads.reduce(
+          (sum, entry) => sum + entry.files.length,
+          0,
+        );
+      }
+      const payloadsRaw = isRecord(rawIndex) && Array.isArray(rawIndex.payloads) ? rawIndex.payloads : [];
+      const ids = new Set<string>();
+      const archives = new Set<string>();
+      payloadsRaw.forEach((entryRaw, index) => {
+        if (!isRecord(entryRaw)) return;
+        const entryFile = `${indexRel}#/payloads/${index}`;
+        const id = typeof entryRaw.id === "string" ? entryRaw.id : undefined;
+        const archive = typeof entryRaw.archive === "string" ? entryRaw.archive : undefined;
+        if (id !== undefined) {
+          if (ids.has(id)) addIssue(issues, entryFile, `duplicate payload id ${JSON.stringify(id)}`);
+          ids.add(id);
+        }
+        if (archive !== undefined) {
+          if (archives.has(archive)) {
+            addIssue(issues, entryFile, `duplicate payload archive ${JSON.stringify(archive)}`);
+          }
+          archives.add(archive);
+        }
+        const filesRaw = Array.isArray(entryRaw.files) ? entryRaw.files : [];
+        const filesByName = new Map<string, { sha256: string; size: number }>();
+        filesRaw.forEach((fileRaw, fileIndex) => {
+          if (!isRecord(fileRaw)) return;
+          const fileItem = `${entryFile}/files/${fileIndex}`;
+          const name = typeof fileRaw.name === "string" ? fileRaw.name : undefined;
+          const sha = typeof fileRaw.sha256 === "string" ? fileRaw.sha256 : "";
+          const size = typeof fileRaw.size === "number" ? fileRaw.size : Number.NaN;
+          if (name === undefined) return;
+          if (!isSafeFileName(name)) {
+            addIssue(issues, fileItem, `payload file name is not safe: ${JSON.stringify(name)}`);
+          }
+          if (filesByName.has(name)) {
+            addIssue(issues, fileItem, `duplicate payload file name ${JSON.stringify(name)}`);
+          }
+          filesByName.set(name, { sha256: sha, size });
+        });
+        if (archive === undefined) return;
+        if (!isSafeArchiveName(archive)) {
+          addIssue(issues, entryFile, `archive name is not safe: ${JSON.stringify(archive)}`);
+          return;
+        }
+        const archivePath = join(paths.payloadsDir, archive);
+        if (!existsSync(archivePath) || !statSync(archivePath).isFile()) {
+          addIssue(issues, entryFile, `missing payload archive: catalog/payloads/${archive}`);
+          return;
+        }
+        let zipBytes: Uint8Array;
+        try {
+          zipBytes = new Uint8Array(readFileSync(archivePath));
+        } catch (error) {
+          addIssue(issues, entryFile, `could not read archive ${archive}: ${errorMessage(error)}`);
+          return;
+        }
+        if (typeof entryRaw.size === "number" && zipBytes.length !== entryRaw.size) {
+          addIssue(
+            issues,
+            entryFile,
+            `archive size mismatch for ${archive}: index=${entryRaw.size}, file=${zipBytes.length}`,
+          );
+        }
+        if (typeof entryRaw.sha256 === "string") {
+          const actualSha = sha256Bytes(zipBytes);
+          if (actualSha !== entryRaw.sha256) {
+            addIssue(
+              issues,
+              entryFile,
+              `archive sha256 mismatch for ${archive}: index=${entryRaw.sha256}, file=${actualSha}`,
+            );
+          }
+        }
+        let extracted: Record<string, Uint8Array>;
+        try {
+          extracted = unzipSync(zipBytes);
+        } catch (error) {
+          addIssue(issues, entryFile, `archive is not a valid zip: ${archive}: ${errorMessage(error)}`);
+          return;
+        }
+        const extractedNames = Object.keys(extracted);
+        for (const name of extractedNames) {
+          if (!isSafeFileName(name)) {
+            addIssue(issues, entryFile, `archive contains unsafe entry name ${JSON.stringify(name)}`);
+          }
+        }
+        const sortedExtracted = [...extractedNames].sort(compareStrings);
+        const sortedExpected = [...filesByName.keys()].sort(compareStrings);
+        if (JSON.stringify(sortedExtracted) !== JSON.stringify(sortedExpected)) {
+          addIssue(
+            issues,
+            entryFile,
+            `zip entries [${sortedExtracted.join(", ")}] do not match index files [${sortedExpected.join(", ")}]`,
+          );
+        }
+        for (const [name, expected] of filesByName) {
+          const data = extracted[name];
+          if (!data) {
+            addIssue(issues, entryFile, `archive ${archive} is missing payload file ${JSON.stringify(name)}`);
+            continue;
+          }
+          if (!Number.isNaN(expected.size) && data.length !== expected.size) {
+            addIssue(
+              issues,
+              entryFile,
+              `payload file ${JSON.stringify(name)} size mismatch: index=${expected.size}, zip=${data.length}`,
+            );
+          }
+          const actualSha = sha256Bytes(data);
+          if (expected.sha256.length > 0 && actualSha !== expected.sha256) {
+            addIssue(
+              issues,
+              entryFile,
+              `payload file ${JSON.stringify(name)} sha256 mismatch: index=${expected.sha256}, zip=${actualSha}`,
+            );
+          }
+        }
+      });
+    }
+  }
+
+  interface RawGameEntry {
+    file: string;
+    raw: unknown;
+    id: string | undefined;
+  }
+  const rawGames: RawGameEntry[] = [];
+  const gameIds = new Set<string>();
+  const gameModRefs = new Map<string, Set<string>>();
+
+  const gameFiles = collectGameFiles(paths);
+  if (!existsSync(paths.gamesDir) || !statSync(paths.gamesDir).isDirectory()) {
+    addIssue(issues, relFromRepo(paths, paths.gamesDir), "games directory not found");
+  }
+  for (const absPath of gameFiles) {
+    const file = relFromRepo(paths, absPath);
+    let raw: unknown;
+    try {
+      raw = readJsonFile(absPath);
+    } catch (error) {
+      addIssue(issues, file, errorMessage(error));
+      continue;
+    }
+    const schemaOk = validators.validateGame(raw);
+    if (!schemaOk) addSchemaIssues(issues, file, validators.validateGame.errors);
+    const id = isRecord(raw) && typeof raw.id === "string" ? raw.id : undefined;
+    if (isRecord(raw)) {
+      if (id !== undefined) {
+        if (gameIds.has(id)) addIssue(issues, file, `duplicate game id ${JSON.stringify(id)}`);
+        gameIds.add(id);
+        const baseName = absPath.split(sep).pop() ?? "";
+        if (baseName !== `${id}.json`) {
+          addIssue(issues, file, `game file name must match id ${JSON.stringify(`${id}.json`)}`);
+        }
+        const platforms = Array.isArray(raw.platforms) ? raw.platforms : [];
+        if (platforms.length === 0) {
+          addIssue(issues, file, "platforms must not be empty");
+        }
+        if (Array.isArray(raw.mods)) {
+          const refs = new Set<string>();
+          raw.mods.forEach((modIdRaw, index) => {
+            if (typeof modIdRaw !== "string") return;
+            if (refs.has(modIdRaw)) {
+              addIssue(issues, `${file}#/mods/${index}`, `duplicate mod reference ${JSON.stringify(modIdRaw)}`);
+            }
+            refs.add(modIdRaw);
+          });
+          gameModRefs.set(id, refs);
+        }
+      }
+    }
+    rawGames.push({ file, raw, id });
+  }
+  counts.games = gameFiles.length;
+
+  interface RawModEntry {
+    file: string;
+    raw: unknown;
+    gameId: string | undefined;
+    id: string | undefined;
+  }
+  const rawMods: RawModEntry[] = [];
+  const modKeys = new Set<string>();
+  const modIdsByGame = new Map<string, Set<string>>();
+  const modFiles = collectModFiles(paths);
+  if (!existsSync(paths.modsDir) || !statSync(paths.modsDir).isDirectory()) {
+    addIssue(issues, relFromRepo(paths, paths.modsDir), "mods directory not found");
+  }
+
+  for (const absPath of modFiles) {
+    const file = relFromRepo(paths, absPath);
+    let raw: unknown;
+    try {
+      raw = readJsonFile(absPath);
+    } catch (error) {
+      addIssue(issues, file, errorMessage(error));
+      continue;
+    }
+    const schemaOk = validators.validateMod(raw);
+    if (!schemaOk) addSchemaIssues(issues, file, validators.validateMod.errors);
+    const gameId = isRecord(raw) && typeof raw.game_id === "string" ? raw.game_id : undefined;
+    const id = isRecord(raw) && typeof raw.id === "string" ? raw.id : undefined;
+    if (isRecord(raw)) {
+      if (gameId !== undefined && id !== undefined) {
+        const key = `${gameId}/${id}`;
+        if (modKeys.has(key)) {
+          addIssue(issues, file, `duplicate mod id ${JSON.stringify(id)} for game ${JSON.stringify(gameId)}`);
+        }
+        modKeys.add(key);
+        const relFromMods = relative(paths.modsDir, absPath).split(sep).join("/");
+        if (relFromMods !== `${gameId}/${id}.json`) {
+          addIssue(issues, file, `mod file path must be catalog/mods/${gameId}/${id}.json`);
+        }
+        let idsForGame = modIdsByGame.get(gameId);
+        if (!idsForGame) {
+          idsForGame = new Set<string>();
+          modIdsByGame.set(gameId, idsForGame);
+        }
+        idsForGame.add(id);
+      }
+      if (gameId !== undefined) {
+        if (!gameIds.has(gameId)) {
+          addIssue(issues, file, `mod references unknown game ${JSON.stringify(gameId)}`);
+        } else if (id !== undefined) {
+          const refs = gameModRefs.get(gameId);
+          if (refs && !refs.has(id)) {
+            addIssue(
+              issues,
+              file,
+              `game ${JSON.stringify(gameId)} does not list mod ${JSON.stringify(id)} in mods`,
+            );
+          }
+        }
+      }
+      if (typeof raw.released_at === "string" && !isValidDateString(raw.released_at)) {
+        addIssue(issues, file, `released_at is not a valid date: ${JSON.stringify(raw.released_at)}`);
+      }
+      if (Array.isArray(raw.changelog_el)) {
+        raw.changelog_el.forEach((entryRaw, index) => {
+          if (!isRecord(entryRaw) || typeof entryRaw.date !== "string") return;
+          if (!isValidDateString(entryRaw.date)) {
+            addIssue(
+              issues,
+              `${file}#/changelog_el/${index}`,
+              `date is not a valid date: ${JSON.stringify(entryRaw.date)}`,
+            );
+          }
+        });
+      }
+      if (isRecord(raw.payload)) {
+        const payloadId = typeof raw.payload.id === "string" ? raw.payload.id : undefined;
+        const payloadArchive = typeof raw.payload.archive === "string" ? raw.payload.archive : undefined;
+        let matchedEntry: PayloadLookupEntry | undefined;
+        if (payloadId !== undefined && payloadArchive !== undefined) {
+          matchedEntry = payloadLookup.find(
+            (entry) => entry.id === payloadId && entry.archive === payloadArchive,
+          );
+          if (!matchedEntry) {
+            const sameId = payloadLookup.find((entry) => entry.id === payloadId);
+            if (sameId) {
+              addIssue(
+                issues,
+                `${file}#/payload`,
+                `archive ${JSON.stringify(payloadArchive)} does not match payload index archive ${JSON.stringify(sameId.archive)} for id ${JSON.stringify(payloadId)}`,
+              );
+            } else {
+              addIssue(
+                issues,
+                `${file}#/payload`,
+                `payload ${JSON.stringify(payloadId)} (${JSON.stringify(payloadArchive)}) not found in catalog/payloads/index.json`,
+              );
+            }
+          }
+        }
+        validateRecipeSemantics(
+          issues,
+          paths,
+          file,
+          gameId,
+          raw.recipe,
+          matchedEntry?.fileNames,
+        );
+      } else {
+        validateRecipeSemantics(issues, paths, file, gameId, raw.recipe, undefined);
+      }
+      if (typeof raw.credits_ref === "string") {
+        const creditsPath = safeResolve(paths.repoRoot, raw.credits_ref);
+        if (creditsPath === null) {
+          addIssue(issues, file, `credits_ref is not a safe relative path: ${JSON.stringify(raw.credits_ref)}`);
+        } else if (!existsSync(creditsPath) || !statSync(creditsPath).isFile()) {
+          addIssue(issues, file, `credits_ref file not found: ${raw.credits_ref}`);
+        } else {
+          try {
+            const content = readFileSync(creditsPath, "utf8");
+            if (content.trim().length === 0) {
+              addIssue(issues, file, `credits_ref file is empty: ${raw.credits_ref}`);
+            }
+          } catch (error) {
+            addIssue(issues, file, `credits_ref file could not be read: ${raw.credits_ref}: ${errorMessage(error)}`);
+          }
+        }
+      }
+      if (isRecord(raw.backup)) {
+        if (typeof raw.backup.dir === "string" && !isSafeFileName(raw.backup.dir)) {
+          addIssue(issues, file, `backup.dir is not a safe directory name: ${JSON.stringify(raw.backup.dir)}`);
+        }
+        if (Array.isArray(raw.backup.legacy_dirs)) {
+          const seen = new Set<string>();
+          raw.backup.legacy_dirs.forEach((dirRaw, index) => {
+            if (typeof dirRaw !== "string") return;
+            if (!isSafeFileName(dirRaw)) {
+              addIssue(
+                issues,
+                `${file}#/backup/legacy_dirs/${index}`,
+                `legacy dir is not a safe directory name: ${JSON.stringify(dirRaw)}`,
+              );
+            }
+            if (seen.has(dirRaw)) {
+              addIssue(
+                issues,
+                `${file}#/backup/legacy_dirs/${index}`,
+                `duplicate legacy dir: ${JSON.stringify(dirRaw)}`,
+              );
+            }
+            seen.add(dirRaw);
+          });
+        }
+      }
+    }
+    rawMods.push({ file, raw, gameId, id });
+  }
+  counts.mods = modFiles.length;
+
+  for (const game of rawGames) {
+    if (game.id === undefined) continue;
+    const refs = gameModRefs.get(game.id);
+    if (!refs) continue;
+    const available = modIdsByGame.get(game.id) ?? new Set<string>();
+    for (const modId of refs) {
+      if (!available.has(modId)) {
+        addIssue(issues, game.file, `game references unknown mod ${JSON.stringify(modId)}`);
+      }
+    }
+  }
+
+  const errors = issues.map((issue) => `${issue.file}: ${issue.message}`);
+  const ok = issues.length === 0;
+  let data: ValidatedCatalogData | undefined;
+  if (ok && payloadIndexCandidate) {
+    data = {
+      games: rawGames.map((game) => game.raw as SourceGame).sort((a, b) => compareStrings(a.id, b.id)),
+      mods: rawMods.map((mod) => mod.raw as SourceMod),
+      payloadIndex: payloadIndexCandidate,
+    };
+  }
+  return { ok, errors, issues, counts, data };
+}
+
+export interface BuildOptions {
+  repoRoot?: string;
+  siteUrl?: string;
+  generatedAt?: string;
+  env?: Record<string, string | undefined>;
+}
+
+export interface GenerateOptions extends BuildOptions {
+  fallbackSiteUrl?: string;
+  fallbackGeneratedAt?: string;
+  paths?: CatalogPaths;
+}
+
+export interface GeneratedOutputs {
+  paths: CatalogPaths;
+  catalog: BuiltCatalog;
+  catalogJson: string;
+  checksums: string;
+  files: Map<string, Uint8Array>;
+}
+
+export interface CheckResult {
+  ok: boolean;
+  errors: string[];
+}
+
+interface ExistingMetadata {
+  site_url?: string;
+  generated_at?: string;
+}
+
+function readExistingMetadata(paths: CatalogPaths): ExistingMetadata | undefined {
+  for (const candidate of [paths.distCatalogFile, paths.websiteCatalogFile]) {
+    if (!existsSync(candidate) || !statSync(candidate).isFile()) continue;
+    try {
+      const value = readJsonFile(candidate);
+      if (!isRecord(value)) continue;
+      const metadata: ExistingMetadata = {};
+      if (typeof value.site_url === "string") metadata.site_url = value.site_url;
+      if (typeof value.generated_at === "string") metadata.generated_at = value.generated_at;
+      if (metadata.site_url !== undefined || metadata.generated_at !== undefined) return metadata;
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
+}
+
+export function resolveSiteUrl(
+  explicit: string | undefined,
+  env: Record<string, string | undefined>,
+  fallback?: string,
+): string {
+  if (explicit !== undefined) return normalizeSiteUrl(explicit);
+  const envValue = env.ELLINIFY_SITE_URL?.trim();
+  if (envValue !== undefined && envValue.length > 0) return normalizeSiteUrl(envValue);
+  if (fallback !== undefined) return normalizeSiteUrl(fallback);
+  return DEFAULT_SITE_URL;
+}
+
+export function resolveGeneratedAt(
+  explicit: string | undefined,
+  env: Record<string, string | undefined>,
+  fallback?: string,
+): string {
+  if (explicit !== undefined) {
+    const trimmed = explicit.trim();
+    if (!isValidRfc3339(trimmed)) {
+      throw new Error(`invalid --generated-at value (expected RFC3339): ${explicit}`);
+    }
+    return trimmed;
+  }
+  const epoch = env.SOURCE_DATE_EPOCH?.trim();
+  if (epoch !== undefined && epoch.length > 0) return unixSecondsToRfc3339(epoch);
+  if (fallback !== undefined && isValidRfc3339(fallback)) return fallback;
+  return formatUtcRfc3339(new Date());
+}
+
+function buildOutputs(
+  paths: CatalogPaths,
+  data: ValidatedCatalogData,
+  siteUrl: string,
+  generatedAt: string,
+): GeneratedOutputs {
+  const modsByGame = new Map<string, SourceMod>();
+  for (const mod of data.mods) modsByGame.set(`${mod.game_id}/${mod.id}`, mod);
+  const payloadsById = new Map<string, PayloadIndex["payloads"][number]>();
+  for (const entry of data.payloadIndex.payloads) payloadsById.set(`${entry.id}/${entry.archive}`, entry);
+
+  const games: BuiltGame[] = [];
+  for (const game of data.games) {
+    const builtMods: BuiltMod[] = [];
+    for (const modId of game.mods) {
+      const sourceMod = modsByGame.get(`${game.id}/${modId}`);
+      if (!sourceMod) throw new Error(`mod ${game.id}/${modId} not found while building`);
+      const entry = payloadsById.get(`${sourceMod.payload.id}/${sourceMod.payload.archive}`);
+      if (!entry) throw new Error(`payload index entry not found for mod ${game.id}/${modId}`);
+      const payload: PayloadSpec = {
+        url: joinUrl(siteUrl, "downloads", entry.archive),
+        sha256: entry.sha256,
+        size: entry.size,
+        files: entry.files.map((file) => ({
+          name: file.name,
+          sha256: file.sha256,
+          size: file.size,
+        })),
+      };
+      builtMods.push({ ...sourceMod, payload });
+    }
+    games.push({ ...game, mods: builtMods });
+  }
+
+  const catalog: BuiltCatalog = {
+    schema_version: 1,
+    generated_at: generatedAt,
+    app_min_version: APP_MIN_VERSION,
+    site_url: siteUrl,
+    games,
+  };
+
+  const schemaErrors = validateBuiltCatalogSchema(catalog, paths);
+  if (schemaErrors.length > 0) {
+    throw new Error(`built catalog failed schema validation:\n${schemaErrors.map((e) => ` - ${e}`).join("\n")}`);
+  }
+  for (const game of catalog.games) {
+    for (const mod of game.mods) {
+      if (!/^https?:\/\//.test(mod.payload.url)) {
+        throw new Error(`built payload URL must be http(s): ${mod.payload.url}`);
+      }
+    }
+  }
+
+  const catalogJson = serializeJson(catalog);
+  const catalogBytes = utf8Bytes(catalogJson);
+  const archiveNames = data.payloadIndex.payloads.map((entry) => entry.archive).sort(compareStrings);
+  const archiveBytes = new Map<string, Uint8Array>();
+  for (const archive of archiveNames) {
+    const archivePath = join(paths.payloadsDir, archive);
+    archiveBytes.set(archive, new Uint8Array(readFileSync(archivePath)));
+  }
+
+  const checksumEntries = [
+    { relPath: "catalog/v1/catalog.json", bytes: catalogBytes },
+    ...archiveNames.map((archive) => ({
+      relPath: `downloads/${archive}`,
+      bytes: archiveBytes.get(archive) as Uint8Array,
+    })),
+  ].sort((a, b) => compareStrings(a.relPath, b.relPath));
+  const checksums = `${checksumEntries
+    .map((entry) => `${sha256Bytes(entry.bytes)}  ${entry.relPath}`)
+    .join("\n")}\n`;
+
+  const files = new Map<string, Uint8Array>();
+  files.set(paths.distCatalogFile, catalogBytes);
+  for (const archive of archiveNames) {
+    files.set(join(paths.distDownloadsDir, archive), archiveBytes.get(archive) as Uint8Array);
+  }
+  files.set(paths.distChecksumsFile, utf8Bytes(checksums));
+  files.set(paths.websiteCatalogFile, catalogBytes);
+  for (const archive of archiveNames) {
+    files.set(join(paths.websiteDownloadsDir, archive), archiveBytes.get(archive) as Uint8Array);
+  }
+  files.set(paths.websiteGeneratedCatalogFile, catalogBytes);
+
+  return { paths, catalog, catalogJson, checksums, files };
+}
+
+export function generateCatalogOutputs(options: GenerateOptions = {}): GeneratedOutputs {
+  const paths = options.paths ?? createCatalogPaths(options.repoRoot);
+  const env = options.env ?? process.env;
+  const validation = validateCatalog(paths);
+  if (!validation.ok || !validation.data) {
+    throw new Error(
+      `catalog validation failed (${validation.errors.length} errors):\n${validation.errors
+        .map((error) => ` - ${error}`)
+        .join("\n")}`,
+    );
+  }
+  const siteUrl = resolveSiteUrl(options.siteUrl, env, options.fallbackSiteUrl);
+  const generatedAt = resolveGeneratedAt(options.generatedAt, env, options.fallbackGeneratedAt);
+  return buildOutputs(paths, validation.data, siteUrl, generatedAt);
+}
+
+export function writeGeneratedOutputs(outputs: GeneratedOutputs): void {
+  const { paths, files } = outputs;
+  for (const dir of [
+    paths.distCatalogDir,
+    paths.distDownloadsDir,
+    paths.websiteCatalogDir,
+    paths.websiteDownloadsDir,
+  ]) {
+    removeDir(dir);
+  }
+  for (const [absPath, bytes] of files) {
+    writeFileAtomic(absPath, bytes);
+  }
+}
+
+export function buildCatalog(options: BuildOptions = {}): BuiltCatalog {
+  const outputs = generateCatalogOutputs(options);
+  writeGeneratedOutputs(outputs);
+  return outputs.catalog;
+}
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+export function checkCatalogOutputs(options: BuildOptions = {}): CheckResult {
+  const paths = createCatalogPaths(options.repoRoot);
+  const existing = readExistingMetadata(paths);
+  let outputs: GeneratedOutputs;
+  try {
+    // Check mode reuses existing metadata when no flag/env was supplied so repeated
+    // checks do not fail just because the clock advanced.
+    outputs = generateCatalogOutputs({
+      ...options,
+      paths,
+      fallbackSiteUrl: existing?.site_url,
+      fallbackGeneratedAt: existing?.generated_at,
+    });
+  } catch (error) {
+    return { ok: false, errors: [errorMessage(error)] };
+  }
+
+  const errors: string[] = [];
+  const managedDirs = [
+    paths.distCatalogDir,
+    paths.distDownloadsDir,
+    paths.websiteCatalogDir,
+    paths.websiteDownloadsDir,
+  ];
+  const expected = outputs.files;
+  const checked = new Set<string>();
+
+  for (const dir of managedDirs) {
+    const expectedInDir = [...expected.keys()].filter((file) => pathIsInside(dir, file));
+    if (existsSync(dir) && statSync(dir).isDirectory()) {
+      for (const existingFile of listFilesRecursive(dir)) {
+        const rel = relFromRepo(paths, existingFile);
+        const wanted = expected.get(existingFile);
+        if (!wanted) {
+          errors.push(`unexpected stale file: ${rel}`);
+          continue;
+        }
+        checked.add(existingFile);
+        let actual: Uint8Array;
+        try {
+          actual = new Uint8Array(readFileSync(existingFile));
+        } catch (error) {
+          errors.push(`could not read output ${rel}: ${errorMessage(error)}`);
+          continue;
+        }
+        if (!bytesEqual(actual, wanted)) errors.push(`out of date: ${rel}`);
+      }
+    }
+    for (const file of expectedInDir) {
+      if (!checked.has(file)) {
+        errors.push(`missing output: ${relFromRepo(paths, file)}`);
+      }
+    }
+  }
+
+  for (const [absPath, wanted] of expected) {
+    if (managedDirs.some((dir) => pathIsInside(dir, absPath))) continue;
+    const rel = relFromRepo(paths, absPath);
+    if (!existsSync(absPath) || !statSync(absPath).isFile()) {
+      errors.push(`missing output: ${rel}`);
+      continue;
+    }
+    const actual = new Uint8Array(readFileSync(absPath));
+    if (!bytesEqual(actual, wanted)) errors.push(`out of date: ${rel}`);
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+export interface BuildCliArgs {
+  siteUrl?: string;
+  generatedAt?: string;
+  check: boolean;
+}
+
+export function parseBuildArgs(argv: readonly string[]): BuildCliArgs {
+  const result: BuildCliArgs = { check: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === undefined) continue;
+    if (arg === "--") continue;
+    if (arg === "--check") {
+      result.check = true;
+      continue;
+    }
+    if (arg === "--site-url" || arg === "--generated-at") {
+      const value = argv[i + 1];
+      if (value === undefined) throw new Error(`missing value for ${arg}`);
+      i += 1;
+      if (arg === "--site-url") result.siteUrl = value;
+      else result.generatedAt = value;
+      continue;
+    }
+    if (arg.startsWith("--site-url=")) {
+      result.siteUrl = arg.slice("--site-url=".length);
+      continue;
+    }
+    if (arg.startsWith("--generated-at=")) {
+      result.generatedAt = arg.slice("--generated-at=".length);
+      continue;
+    }
+    throw new Error(`unknown argument: ${arg}`);
+  }
+  return result;
+}
