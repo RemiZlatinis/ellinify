@@ -68,6 +68,7 @@
   font-size: var(--text-xl);
   font-weight: 650;
   line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
 }
 
 .library-card__summary {
@@ -252,7 +253,7 @@
 .library-chooser__problems {
   margin: 0;
   padding-inline-start: 1.1rem;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   font-size: var(--text-xs);
 }
 

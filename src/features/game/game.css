@@ -21,6 +21,11 @@
   display: grid;
   gap: 10px;
   max-width: 720px;
+  min-width: 0;
+}
+
+.game-header__main h1 {
+  overflow-wrap: anywhere;
 }
 
 .game-header__summary {
@@ -389,7 +394,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--color-warning-soft);
-  color: #7a4700;
+  color: var(--color-warning-text);
   font-size: var(--text-sm);
   font-weight: 550;
 }
@@ -418,7 +423,7 @@
 }
 
 .game-check__summary--issues {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .game-check__list {

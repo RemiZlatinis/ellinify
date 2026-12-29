@@ -1,0 +1,196 @@
+# Security model
+
+Ellinify writes into game installation folders and downloads translation payloads, so the
+security model is built around three questions: *can a malicious catalog/payload trick the app
+into writing outside the game folder or destroying files?*, *can a failed or hostile input cause
+data loss?*, and *what data leaves the machine?* This page documents the current implementation;
+report vulnerabilities privately per [`../SECURITY.md`](../SECURITY.md).
+
+## Assets and trust boundaries
+
+- **Protected assets:** the user's game files (`x64/default.archcfg`, overlay/archive targets),
+  the backup `_ellinify_backup` (and legacy `_greek_mod_backup`), user app data
+  (`settings.json`, catalog cache, payload cache, logs).
+- **Trusted:** the Ellinify binaries and bundled UI; the user's own catalog URL override / local
+  catalog file / environment variables; OS filesystem permissions.
+- **Untrusted input:** everything fetched over the network (catalog JSON, payload zip), catalog
+  and payload contents (URLs, paths, hashes, strings rendered in UI/website), zip archives, and
+  existing game-folder state (foreign files, tampered backups, symlinks, modified configs).
+
+The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service without Tauri imports;
+`src-tauri` is a thin shell. There is no server, no account system, no database.
+
+## Threat model and protections
+
+### Malicious or tampered catalog
+
+- **Catalog URL rules** (`ellinify-api::service::validate_catalog_url`): remote catalog URLs must
+  be `https://`; plain `http://` is allowed only for `localhost`, `127.0.0.1`, `::1` (dev/tests);
+  credentials in URLs are rejected; only `http`/`https` schemes are fetched. Local catalog files
+  are available only through the internal CLI `--catalog-file` and test/dev paths — the desktop UI
+  has no file-picker for catalogs.
+- **Fetch limits:** blocking reqwest with rustls, connect/request timeouts, max 5 redirects,
+  `no_proxy`, 10 MiB response cap, UTF-8 required.
+- **Catalog validation in Rust** (`catalog.rs`): schema version `1`; `app_min_version` must be
+  ≤ current app version; `site_url` must be absolute http(s); unique game/mod ids; mod belongs to
+  its game; payload sha256 format, size > 0, files non-empty with safe flat names; recipe paths
+  safe POSIX relative paths without `..`/backslash; config path/line rules; compatibility archive
+  files present in the payload.
+- **Payload URL rules:** remote catalogs may reference only `http(s)` payload URLs with a host;
+  `file://` payload URLs are accepted only when the catalog itself was loaded from a local file
+  (`CatalogOrigin::LocalFile`, used by CLI/tests). Other schemes are rejected. The build pipeline
+  always emits `https`-able absolute URLs and rejects non-http(s) payload URLs in built catalogs.
+- **Failure isolation:** `get_app_state` never throws for catalog network errors; it reports
+  `catalog.error` and falls back to the cached catalog marked `stale` when available. Install
+  operations fail closed if no valid catalog is available.
+
+### Malicious payload archive
+
+- **Whole-archive verification:** payload zip download/cache requires expected size and SHA-256
+  (`payload.rs`); cached files are re-verified and deleted if corrupt. Downloads stream to a temp
+  file in the cache directory, reject overlength/truncated content, and are persisted atomically.
+  Only `http`/`https` (rustls, redirect limit 5, no proxy, `Accept-Encoding: identity`, 15s connect /
+  60s request defaults) or `file://` (local catalog/CLI/tests) are supported.
+- **Safe extraction** (`extract_payload`) into a fresh temp staging dir:
+  - rejects >256 entries and >200 MiB uncompressed total (both declared and actual sizes counted);
+  - rejects non-UTF-8 names, empty names, NUL, absolute paths, `..`/`.` segments, backslashes,
+    drive prefixes, duplicate normalized names, unexpected extra files, and missing expected
+    files;
+  - rejects symlinks and special Unix file modes (`validate_entry_type`);
+  - requires every extracted file to match the catalog's per-file size and SHA-256, and verifies
+    the staging file stays under the staging directory;
+  - staging directories are removed on drop/cleanup.
+- **Post-extraction checks:** core re-validates the payload spec structure and every staged
+  payload file's size/SHA-256 before planning any game writes; recipe payload references must
+  exist in the spec.
+
+### Path traversal and writes outside the game folder
+
+- `fsutil::safe_join(root, rel)` rejects empty paths, NUL, leading `/`, backslashes, empty/`.`/`..`
+  components, and Windows drive prefixes; all recipe, backup, and archive entry paths go through
+  it.
+- `path_is_within(root, path)` combines lexical normalization and canonicalized existing-ancestor
+  checks so symlinked parents cannot be used to escape the game directory. Overlay destination
+  parents are checked to be real directories (not files/symlinks).
+- Recipe destinations for overlay installs **must** start with `el_overlay/`; config line path is
+  restricted to `x64/default.archcfg` and the marker line to `..\el_overlay` (or `../el_overlay`).
+- Writes happen only in the game directory (`el_overlay/`, `x64/default.archcfg`,
+  `_ellinify_backup/`, archive target files) and app directories (config/cache/logs resolved by
+  `paths.rs`). `open_known_path` in the app accepts only a closed enum of known directories;
+  the frontend cannot pass arbitrary paths to open. The folder picker returns a directory path,
+  which is validated by the backend as a game folder before use.
+- Archive mode scans `*.arch05` up to depth 3, skips backup/overlay directories and symlinks, and
+  rejects paths escaping the game directory. LTAR parsing bounds-checks tables/chunks and errors
+  on malformed data; patched archives are verified by re-reading before the atomic rename.
+
+### Backup tampering and restore safety
+
+- **Backup before modify:** the original file(s) are copied atomically into `_ellinify_backup/files/...`
+  with hash verification, and `manifest.json` (`status: "installing"`) is written, re-read, and
+  verified before any game file changes. Overlay restore verifies the manifest and all backed-up
+  files first; failure returns `BACKUP_DAMAGED` without touching game files.
+- **Manifest validation** (`backup::validate_manifest`): strict schema, known tool/version, safe
+  relative paths for all recorded paths/backup entries, valid SHA-256 strings, archive entry paths
+  validated (allowing LTAR backslash paths), no unknown fields. Legacy manifests are separately
+  validated (`legacy.rs`: known tools, modes, safe paths/hashes).
+- **Pristine backup preservation:** update/repair never overwrites the original backup bytes;
+  if other edits changed the config outside Ellinify, the old backup is moved aside to
+  `_ellinify_backup.superseded-*` and a new pristine backup is taken.
+- **Non-destructive restore:** restore writes original config bytes only when current bytes
+  match the recorded original or installed hash; otherwise it strips only marker line(s), keeps
+  other edits, keeps the backup, and reports `partial`. Created overlay files are deleted only if
+  their SHA-256 still matches; modified files are kept and reported. Archive restore verifies
+  backups and restores from them atomically (matching legacy archive behavior of overwriting
+  tampered targets from the verified backup).
+- **Refusals:** damaged backup, foreign overlay files, LF-only configs, missing archcfg, legacy
+  install present, interrupted install (`status: installing`), wrong game/mode backup, or
+  non-regular config/target files return explicit error codes instead of "fixing" data silently.
+- **Rollback:** overlay install keeps an in-memory journal of prior bytes and applied writes,
+  rolls back config/overlay/stale-removal/backup changes on failure, and leaves the manifest
+  `installing` if rollback itself fails so restore can recover. Archive install rolls back
+  modified archives/loose files from backup and restores/removes the backup folder; interrupted
+  rollback leaves the manifest `installing` for restore.
+
+### Atomic writes and integrity
+
+- `fsutil::atomic_write_bytes` creates a unique temp file in the same directory, writes and
+  `sync_all`s, preserves permissions best-effort, renames over the target, and fsyncs the directory
+  best-effort; temp files are cleaned on failure. Archive patches use a same-directory temp file
+  and verified atomic rename. Every written file is re-hashed/verified. All payload, backup,
+  overlay, config original/installed, and archive/entry content is hashed with SHA-256.
+
+### Least privilege and isolated UI shell
+
+- Tauri v2 shell (`src-tauri/`): `capabilities/default.json` grants only `core:default` and
+  `dialog:allow-open` to the `main` window. Plugins are dialog, opener (used from Rust after
+  backend resolution of a known path), and log. Commands delegate to `AppService` on
+  `spawn_blocking`; a global `InstallLock` allows only one install at a time. Errors are returned
+  as `ApiError` JSON.
+- `tauri.conf.json` sets a restrictive CSP (`default-src 'self'`, no remote scripts/styles/frames;
+  styles allow `'unsafe-inline'` for the bundled UI; IPC sources limited), separate dev CSP.
+- The frontend has no arbitrary filesystem/network/shell APIs; it calls the 9 typed commands and
+  listens to `install-progress`. React escapes catalog strings; there is no
+  `dangerouslySetInnerHTML`/`innerHTML` usage. The user never supplies arbitrary HTML.
+- No auto-updater in v1; app updates are manual downloads from the website/GitHub Releases.
+- No auto-elevation: on Windows the app runs at normal user privilege; protected game folders
+  fail with `GAME_DIR_NOT_WRITABLE` and a Greek hint to run as administrator or choose a writable
+  folder. The NSIS installer installs per-user (`currentUser`).
+- The website is static with no backend, login, cookies, analytics, or secrets; the game-request
+  form builds a prefilled GitHub issue URL client-side and never sends data to an Ellinify server.
+
+### Privacy, network, and logs
+
+- **No telemetry, no accounts, no secrets.** The app does not send usage data; network requests
+  are limited to fetching the catalog and payload archives (and opening a GitHub link in the
+  default browser from the About page). CI uses only the default GitHub token in the release job.
+- **Cache/config/log locations** (`paths.rs`): Linux `$XDG_CONFIG_HOME/ellinify` or
+  `~/.config/ellinify`, `~/.cache/ellinify`, `~/.local/state/ellinify/logs`; Windows
+  `%APPDATA%\Ellinify`, `%LOCALAPPDATA%\Ellinify\cache`, `%LOCALAPPDATA%\Ellinify\logs`; env
+  overrides `ELLINIFY_CONFIG_DIR`, `ELLINIFY_CACHE_DIR`, `ELLINIFY_LOG_DIR` for CLI/tests.
+- **Corrupt settings** are quarantined as `settings.json.corrupt-<UTC>` and defaults are used,
+  rather than crashing or silently overwriting the file. Corrupt catalog cache is ignored.
+- **Logs:** the Tauri log plugin writes stdout + `<log_dir>/ellinify.log` (release level `warn`,
+  debug level `info`; 2 MiB rotation, keep 3 files). Log lines contain command names, game ids,
+  error codes/details (paths/hashes), and install start/finish metadata — never file contents or
+  payload bytes. CLI messages/errors go to stderr; `--json` output only to stdout.
+
+## Residual risks and limitations
+
+- **Unsigned binaries:** Windows NSIS installers and Linux packages/AppImages are not signed;
+  SmartScreen may warn and release downloads rely on HTTPS + `SHA256SUMS.txt`. A compromised
+  release host or site serving a modified catalog/payload is mitigated only by catalog payload
+  hashes (which an attacker controlling both catalog and payloads could replace) and app signing
+  is the missing trust anchor. Code signing is an operator TODO.
+- **Running as administrator:** if a user manually elevates on Windows, the app runs with those
+  privileges; the app itself never requests elevation. Folder validation, `safe_join`, and
+  path-containment checks still constrain writes to the game/app directories.
+- **Trusted local input:** a local catalog file (`--catalog-file`), a user-edited
+  `settings.json` catalog override, or environment overrides (`ELLINIFY_CATALOG_URL`, config/cache
+  dirs) are trusted local configuration; a malicious local catalog could point payloads at
+  arbitrary `file://` paths (allowed only for local catalog origins) or use an attacker-controlled
+  `http(s)` server, though extraction/write safety rules still apply. The desktop UI does not
+  expose `--catalog-file`.
+- **Game updates / Steam "Verify integrity":** these can revert the config or overlay/archive
+  targets. Ellinify detects this as `needs_repair` or missing files and offers reinstall/restore;
+  it does not prevent the game/Steam from modifying files.
+- **TOCTOU:** a local attacker with concurrent write access to the game folder could race file
+  checks/writes; OS permissions on the user's account are the boundary. No privileged daemon is
+  used.
+- **Game/fan-patch provenance:** localizations are unofficial and in-game confirmation is still
+  pending; third-party provenance and licenses are documented in `catalog/credits/` and
+  `THIRD_PARTY_NOTICES.md`. Users must own the games; no game files are distributed.
+- **Legacy archive restore not implemented:** legacy `_greek_mod_backup` archive installs are
+  detected but restore is refused (`RESTORE_REFUSED`); use the original legacy tool to restore
+  them. Legacy overlay restore is supported.
+- **Archive mode scope:** only Shadow of Mordor GOTY `*.arch05` layout and fixed target files;
+  `*.arch05` archives are modified in place after backing up originals. A bug in LTAR handling
+  could affect an archive, mitigated by backup-before-write, verification before rename, and tests
+  on synthetic fixtures/parity (not verified on real game archives).
+- **Windows-specific code** (`winreg` read, Windows paths) and Tauri native compilation are not
+  executable in the Linux dev container; they are reviewed and compiled in CI jobs but not
+  security-tested on a real Windows host here.
+
+## Reporting
+
+See [`../SECURITY.md`](../SECURITY.md) for the private reporting process. Include affected
+version, platform, reproduction steps, and impact; never attach real game files or personal data.

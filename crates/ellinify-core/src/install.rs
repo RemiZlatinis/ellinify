@@ -956,18 +956,24 @@ pub fn install_overlay_with_options(
     let version_str = game_mod.version.to_string();
     let original_sha = sha256_bytes(&original_config);
     let desired_sha = sha256_bytes(&desired_config);
-    let expected_payloads: BTreeMap<String, PayloadHash> = game_mod
-        .payload
+    let expected_payloads: BTreeMap<String, PayloadHash> = plan
         .files
         .iter()
-        .map(|file| {
-            (
-                file.name.clone(),
-                PayloadHash {
-                    sha256: file.sha256.clone(),
-                    size: file.size,
-                },
-            )
+        .filter_map(|file| {
+            game_mod
+                .payload
+                .files
+                .iter()
+                .find(|payload| payload.name == file.payload)
+                .map(|payload| {
+                    (
+                        payload.name.clone(),
+                        PayloadHash {
+                            sha256: payload.sha256.clone(),
+                            size: payload.size,
+                        },
+                    )
+                })
         })
         .collect();
     let expected_created: Vec<CreatedFile> = plan

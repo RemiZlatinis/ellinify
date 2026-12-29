@@ -29,6 +29,7 @@ type RestoreFeedback =
   | { kind: "error"; error: DescribedError };
 
 const ARCHIVE_STATUSES = new Set(["not_installed", "needs_repair", "update_available"]);
+const MANAGE_SECTION_STATUSES = new Set(["installed", "update_available", "needs_repair"]);
 
 function RestoreFeedbackAlert({ result }: { result: RestoreResultView }) {
   const partial = result.outcome === "partial" || result.keptBackup;
@@ -66,9 +67,11 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
     progress,
     restoring,
     updatingFolder,
+    restoreResult,
     state,
     loading,
     actions,
+    clearRestoreResult,
   } = useGame(gameId);
 
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
@@ -84,8 +87,9 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      clearRestoreResult();
     };
-  }, []);
+  }, [clearRestoreResult]);
 
   const updateFlow = (next: InstallFlowPhase) => {
     flowRef.current = next;
@@ -141,6 +145,13 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const status = installState.status;
   const locationOk =
     installLocation.status === "ok" && installLocation.active?.valid === true;
+  const manageSectionMounted = MANAGE_SECTION_STATUSES.has(status);
+  // A restore started from ManageSection clears that section when the status flips to
+  // not_installed, so GamePage keeps the outcome notice visible in that case.
+  const contextRestoreResult =
+    restoreResult && restoreResult.gameId === gameId ? restoreResult : null;
+  const showContextRestore =
+    restoreFeedback === null && contextRestoreResult !== null && !manageSectionMounted;
 
   const handleChooseFolder = async () => {
     setInlineError(null);
@@ -191,6 +202,7 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
 
   const startInstall = (mode: InstallMode = "overlay") => {
     if (flowRef.current.kind === "running") return;
+    clearRestoreResult();
     setRestoreFeedback(null);
     setInlineError(null);
     setFolderNotice(null);
@@ -273,6 +285,9 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
 
       {restoreFeedback?.kind === "result" && (
         <RestoreFeedbackAlert result={restoreFeedback.result} />
+      )}
+      {showContextRestore && contextRestoreResult && (
+        <RestoreFeedbackAlert result={contextRestoreResult} />
       )}
       {restoreFeedback?.kind === "error" && <ErrorNotice error={restoreFeedback.error} />}
 

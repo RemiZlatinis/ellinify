@@ -200,22 +200,22 @@
 
 .ui-pill--success {
   background: var(--color-success-soft);
-  color: #1f5c39;
+  color: var(--color-success-text);
 }
 
 .ui-pill--warning {
   background: var(--color-warning-soft);
-  color: #7a4700;
+  color: var(--color-warning-text);
 }
 
 .ui-pill--danger {
   background: var(--color-danger-soft);
-  color: #8c1c16;
+  color: var(--color-danger-text);
 }
 
 .ui-pill--accent {
   background: var(--color-accent-soft);
-  color: #6f4a06;
+  color: var(--color-accent-text);
 }
 
 /* Dialog */

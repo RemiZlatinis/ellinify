@@ -22,11 +22,15 @@
 
   --color-success: #2e7d4f;
   --color-success-soft: #e6f1ea;
+  --color-success-text: #1f5c39;
   --color-warning: #b26a00;
   --color-warning-soft: #fbefd9;
+  --color-warning-text: #7a4700;
   --color-danger: #b3261e;
   --color-danger-hover: #8f1d17;
   --color-danger-soft: #f9e7e5;
+  --color-danger-text: #8c1c16;
+  --color-accent-text: #6f4a06;
 
   --color-focus: #135a8a;
   --color-backdrop: rgba(27, 31, 35, 0.45);

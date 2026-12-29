@@ -165,7 +165,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
                           disabled={busy}
                           onClick={() => void handleChooseFolder(game.id)}
                         >
-                          {settingsCopy.chooseFolder}
+                          {activePath ? settingsCopy.changeFolder : settingsCopy.chooseFolder}
                         </Button>
                       </div>
 

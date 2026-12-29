@@ -36,7 +36,7 @@ export function InstallLocationCard({
       : el.common.chooseFolder;
 
   return (
-    <Card className="game-location" aria-labelledby="game-location-heading">
+    <Card role="region" className="game-location" aria-labelledby="game-location-heading">
       <div className="game-location__header">
         <h2 id="game-location-heading">{gameCopy.location.heading}</h2>
       </div>

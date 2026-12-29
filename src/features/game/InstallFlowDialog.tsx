@@ -115,7 +115,7 @@ export function InstallFlowDialog({
             </p>
           )}
 
-          <p className="game-progress__message" role="status">
+          <p className="game-progress__message" role="status" aria-live="polite" aria-atomic="true">
             {message}
           </p>
           <p className="game-progress__note">{gameCopy.install.dontClose}</p>

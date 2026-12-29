@@ -143,7 +143,7 @@ fn fresh_install_som_writes_files_config_and_backup() {
     );
     assert_eq!(manifest.backed_up.len(), 1);
     assert_eq!(manifest.created.len(), 2);
-    assert_eq!(manifest.payloads.len(), 4);
+    assert_eq!(manifest.payloads.len(), 2);
     let backup_bytes = fs::read(backup_dir.join(&manifest.backed_up[0].backup)).unwrap();
     assert_eq!(backup_bytes, stock);
     let archcfg = manifest.archcfg.as_ref().unwrap();

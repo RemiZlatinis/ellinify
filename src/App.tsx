@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Gamepad2, Info, Settings } from "lucide-react";
 import { el } from "@/i18n/el";
 import { cn } from "@/lib/cn";
+import { AppStateContext } from "@/state";
 import { BrandMark } from "./app/BrandMark";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import type { View } from "./app/view";
@@ -34,14 +35,50 @@ function sectionForView(view: View): NavSection {
   }
 }
 
+function FooterMeta({
+  version,
+  catalogLabel,
+}: {
+  version?: string;
+  catalogLabel?: string;
+}) {
+  const ctx = useContext(AppStateContext);
+  const app = ctx?.state?.app;
+  const catalog = ctx?.state?.catalog;
+  const resolvedVersion = version ?? app?.version;
+  const resolvedCatalogLabel =
+    catalogLabel ??
+    (catalog ? `${el.common.catalogSource}: ${el.status.catalogSource[catalog.source]}` : undefined);
+  if (!resolvedVersion && !resolvedCatalogLabel) {
+    return <span>{el.app.noTelemetry}</span>;
+  }
+  return (
+    <>
+      {resolvedVersion ? (
+        <span>
+          {el.app.versionLabel} {resolvedVersion}
+        </span>
+      ) : null}
+      {resolvedCatalogLabel ? <span>{resolvedCatalogLabel}</span> : null}
+    </>
+  );
+}
+
 export function App({ initialView = { name: "library" }, version, catalogLabel }: AppProps = {}) {
   const [view, setView] = useState<View>(initialView);
   const activeSection = sectionForView(view);
+  const mainRef = useRef<HTMLElement>(null);
+  const isFirstViewRef = useRef(true);
 
   useEffect(() => {
     if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
       window.scrollTo({ top: 0 });
     }
+    if (isFirstViewRef.current) {
+      isFirstViewRef.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
   }, [view]);
 
   const goLibrary = useCallback(() => setView({ name: "library" }), []);
@@ -104,7 +141,7 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
           </nav>
         </div>
       </header>
-      <main id="main-content" className="app-main" tabIndex={-1}>
+      <main id="main-content" ref={mainRef} className="app-main" tabIndex={-1}>
         <div className="app-container">
           <ErrorBoundary>{page}</ErrorBoundary>
         </div>
@@ -115,13 +152,7 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
             {el.app.name} — {el.app.subtitle}
           </span>
           <span className="app-footer__meta">
-            {version ? (
-              <span>
-                {el.app.versionLabel} {version}
-              </span>
-            ) : null}
-            {catalogLabel ? <span>{catalogLabel}</span> : null}
-            {!version && !catalogLabel ? <span>{el.app.noTelemetry}</span> : null}
+            <FooterMeta version={version} catalogLabel={catalogLabel} />
           </span>
         </div>
       </footer>

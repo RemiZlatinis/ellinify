@@ -12,27 +12,49 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Ellinify",
         "width": 1120,
         "height": 760,
         "minWidth": 900,
         "minHeight": 620,
+        "center": true,
         "resizable": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'",
+      "devCsp": "default-src 'self' http://localhost:1420; script-src 'self' 'unsafe-inline' http://localhost:1420; style-src 'self' 'unsafe-inline' http://localhost:1420; img-src 'self' data: http://localhost:1420; font-src 'self' data: http://localhost:1420; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420"
     }
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage",
+      "nsis"
+    ],
+    "createUpdaterArtifacts": false,
+    "publisher": "Ellinify",
+    "homepage": "https://ellinify.example",
+    "copyright": "Copyright (c) 2026 Ellinify contributors",
+    "category": "Utility",
+    "shortDescription": "Ελληνικές μεταφράσεις για παιχνίδια PC",
+    "longDescription": "Το Ellinify εγκαθιστά και επαναφέρει με ασφάλεια ελληνικές μεταφράσεις κειμένων για υποστηριζόμενα παιχνίδια PC σε Windows και Linux. Η αγγλική φωνή του παιχνιδιού παραμένει ίδια και δεν συλλέγονται δεδομένα.",
+    "license": "MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
-      "icons/icon.ico"
-    ]
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }
