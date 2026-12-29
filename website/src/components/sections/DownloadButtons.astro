@@ -1,0 +1,42 @@
+---
+import Button from "../Button.astro";
+import Icon from "../Icon.astro";
+import { LINUX_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../../config";
+
+interface Props {
+  size?: "md" | "sm";
+  align?: "start" | "center";
+  class?: string;
+}
+
+const { size = "md", align = "start", class: className } = Astro.props;
+---
+
+<div class:list={["download-buttons", `download-buttons--${align}`, className]}>
+  <Button href={WINDOWS_DOWNLOAD_URL} variant="primary" size={size}>
+    <Icon name="download" size={18} />
+    Λήψη για Windows
+  </Button>
+  <Button href={LINUX_DOWNLOAD_URL} variant="secondary" size={size}>
+    <Icon name="download" size={18} />
+    Λήψη για Linux
+  </Button>
+</div>
+
+<style>
+  .download-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .download-buttons--center {
+    justify-content: center;
+  }
+
+  @media (max-width: 420px) {
+    .download-buttons {
+      flex-direction: column;
+    }
+  }
+</style>

@@ -1,30 +1,411 @@
-import { ArrowLeft } from "lucide-react";
-import { Button, Card, CodeText } from "@/components/ui";
+import { useContext, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Gamepad2 } from "lucide-react";
+import { Button, Card, CodeText, EmptyState, Skeleton, StatusPill, Alert } from "@/components/ui";
 import { el } from "@/i18n/el";
+import type {
+  InstallMode,
+  KnownPathKind,
+  RestoreResultView,
+} from "@/lib/contracts";
+import { describeError, type DescribedError } from "@/lib/errors";
+import { AppStateContext, useGame } from "@/state";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { ErrorNotice } from "./ErrorNotice";
+import { GameActions, type ConfirmKind } from "./GameActions";
+import { InstallFlowDialog, type InstallFlowPhase } from "./InstallFlowDialog";
+import { InstallLocationCard } from "./InstallLocationCard";
+import { ModCard } from "./ModCard";
+import { SafetyPanel } from "./SafetyPanel";
+import { gameCopy } from "./copy";
+import "./game.css";
 
 export interface GamePageProps {
   gameId: string;
   onBack: () => void;
 }
 
-/** Placeholder — replaced by A20 (Game page & install flow). */
-export function GamePage({ gameId, onBack }: GamePageProps) {
+type RestoreFeedback =
+  | { kind: "result"; result: RestoreResultView }
+  | { kind: "error"; error: DescribedError };
+
+const ARCHIVE_STATUSES = new Set(["not_installed", "needs_repair", "update_available"]);
+
+function RestoreFeedbackAlert({ result }: { result: RestoreResultView }) {
+  const partial = result.outcome === "partial" || result.keptBackup;
+  if (partial) {
+    return (
+      <Alert tone="warn" title={gameCopy.restore.partialHeading}>
+        <p>{gameCopy.restore.partialBody}</p>
+        {result.messageEl && result.messageEl !== gameCopy.restore.partialBody && (
+          <p className="game-muted">{result.messageEl}</p>
+        )}
+        <p>{gameCopy.restore.partialNote}</p>
+      </Alert>
+    );
+  }
+  if (result.outcome === "nothing_to_restore") {
+    return (
+      <Alert tone="info" title={gameCopy.restore.nothingHeading}>
+        <p>{result.messageEl || gameCopy.restore.nothingBody}</p>
+      </Alert>
+    );
+  }
   return (
-    <section className="page" aria-labelledby="game-title">
-      <div className="page-back">
-        <Button variant="ghost" size="sm" icon={<ArrowLeft size={16} />} onClick={onBack}>
-          {el.nav.back}
-        </Button>
+    <Alert tone="success" title={gameCopy.restore.restoredHeading}>
+      <p>{result.messageEl || gameCopy.restore.restoredBody}</p>
+    </Alert>
+  );
+}
+
+function GamePageContent({ gameId, onBack }: GamePageProps) {
+  const {
+    game,
+    mod,
+    installLocation,
+    installState,
+    progress,
+    restoring,
+    updatingFolder,
+    state,
+    loading,
+    actions,
+  } = useGame(gameId);
+
+  const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
+  const [installFlow, setInstallFlow] = useState<InstallFlowPhase>({ kind: "idle" });
+  const [restoreFeedback, setRestoreFeedback] = useState<RestoreFeedback | null>(null);
+  const [inlineError, setInlineError] = useState<DescribedError | null>(null);
+  const [folderNotice, setFolderNotice] = useState<string | null>(null);
+
+  const mountedRef = useRef(true);
+  const flowRef = useRef<InstallFlowPhase>({ kind: "idle" });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const updateFlow = (next: InstallFlowPhase) => {
+    flowRef.current = next;
+    setInstallFlow(next);
+  };
+
+  const backButton = (
+    <div className="page-back">
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={<ArrowLeft size={16} />}
+        aria-label={el.a11y.backToLibrary}
+        onClick={onBack}
+      >
+        {el.nav.back}
+      </Button>
+    </div>
+  );
+
+  if (!state && loading) {
+    return (
+      <section className="page game-page">
+        {backButton}
+        <div className="game-loading" role="status" aria-label={el.a11y.loading}>
+          <Skeleton width="55%" height="2rem" />
+          <Skeleton width="80%" height="1rem" />
+          <Skeleton width="100%" height="8rem" radius="12px" />
+          <p className="game-muted">{gameCopy.loading}</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!game || !mod || !installLocation || !installState) {
+    return (
+      <section className="page game-page">
+        {backButton}
+        <EmptyState
+          icon={<Gamepad2 size={28} />}
+          title={gameCopy.notFound.title}
+          description={gameCopy.notFound.body}
+          action={
+            <Button variant="primary" icon={<ArrowLeft size={16} />} onClick={onBack}>
+              {el.nav.back}
+            </Button>
+          }
+        />
+      </section>
+    );
+  }
+
+  const status = installState.status;
+  const locationOk =
+    installLocation.status === "ok" && installLocation.active?.valid === true;
+
+  const handleChooseFolder = async () => {
+    setInlineError(null);
+    setFolderNotice(null);
+    const result = await actions.chooseManualFolder(gameId);
+    if (!mountedRef.current) return;
+    if (!result.ok) setInlineError(describeError(result.error));
+  };
+
+  const handleClearManual = async () => {
+    setInlineError(null);
+    setFolderNotice(null);
+    try {
+      await actions.clearManualGameDir(gameId);
+      if (mountedRef.current) setFolderNotice(gameCopy.location.autoDetectDone);
+    } catch (err) {
+      if (mountedRef.current) setInlineError(describeError(err));
+    }
+  };
+
+  const handleUseCandidate = async (path: string) => {
+    setInlineError(null);
+    setFolderNotice(null);
+    try {
+      await actions.setManualGameDir(gameId, path);
+    } catch (err) {
+      if (mountedRef.current) setInlineError(describeError(err));
+    }
+  };
+
+  const handleRefresh = async () => {
+    setInlineError(null);
+    try {
+      await actions.refreshDetection();
+    } catch (err) {
+      if (mountedRef.current) setInlineError(describeError(err));
+    }
+  };
+
+  const handleOpenPath = async (kind: KnownPathKind) => {
+    setInlineError(null);
+    try {
+      await actions.openKnownPath(kind, gameId);
+    } catch (err) {
+      if (mountedRef.current) setInlineError(describeError(err));
+    }
+  };
+
+  const startInstall = (mode: InstallMode = "overlay") => {
+    if (flowRef.current.kind === "running") return;
+    setRestoreFeedback(null);
+    setInlineError(null);
+    setFolderNotice(null);
+    updateFlow({ kind: "running", mode });
+    const arg = mode === "archive" ? "archive" : undefined;
+    actions.install(gameId, arg).then(
+      (result) => {
+        if (mountedRef.current) updateFlow({ kind: "success", mode, result });
+      },
+      (err: unknown) => {
+        if (mountedRef.current) {
+          updateFlow({ kind: "error", mode, error: describeError(err) });
+        }
+      },
+    );
+  };
+
+  const closeInstallFlow = () => {
+    if (flowRef.current.kind === "running") return;
+    updateFlow({ kind: "idle" });
+    actions.resetInstall();
+  };
+
+  const handleRetryInstall = () => {
+    if (flowRef.current.kind === "error") startInstall(flowRef.current.mode);
+  };
+
+  const handleChangeFolderFromError = () => {
+    if (flowRef.current.kind === "running") return;
+    updateFlow({ kind: "idle" });
+    actions.resetInstall();
+    void handleChooseFolder();
+  };
+
+  const handleRestoreConfirm = async () => {
+    setRestoreFeedback(null);
+    setInlineError(null);
+    try {
+      const result = await actions.restore(gameId);
+      if (!mountedRef.current) return;
+      setConfirm(null);
+      setRestoreFeedback({ kind: "result", result });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setConfirm(null);
+      setRestoreFeedback({ kind: "error", error: describeError(err) });
+    }
+  };
+
+  const showArchive =
+    mod.supportsArchiveMode && locationOk && ARCHIVE_STATUSES.has(status);
+
+  const title = game.titleEl.trim() !== "" ? game.titleEl : game.title;
+
+  return (
+    <section className="page game-page" aria-labelledby="game-title">
+      {backButton}
+
+      <header className="game-header">
+        <div className="game-header__main">
+          <div className="game-chips">
+            {game.platforms.map((platform) => (
+              <span key={platform} className="game-chip">
+                {gameCopy.platforms[platform]}
+              </span>
+            ))}
+            {game.stores.map((store) => (
+              <span key={store.store} className="game-chip">
+                {el.status.store[store.store]}
+              </span>
+            ))}
+          </div>
+          <h1 id="game-title">{title}</h1>
+          <p className="game-header__summary">{game.summaryEl}</p>
+        </div>
+        <div className="game-header__status">
+          <StatusPill status={status}>{el.status.install[status]}</StatusPill>
+        </div>
+      </header>
+
+      {restoreFeedback?.kind === "result" && (
+        <RestoreFeedbackAlert result={restoreFeedback.result} />
+      )}
+      {restoreFeedback?.kind === "error" && <ErrorNotice error={restoreFeedback.error} />}
+
+      <div className="game-layout">
+        <div className="game-layout__main">
+          <ModCard mod={mod} />
+          <SafetyPanel />
+
+          {showArchive && (
+            <details className="game-archive">
+              <summary>{gameCopy.archive.summary}</summary>
+              <div className="game-archive__body">
+                <Alert tone="warn" icon={false}>
+                  {gameCopy.archive.warning}
+                </Alert>
+                <Button
+                  variant="secondary"
+                  onClick={() => setConfirm("archive")}
+                >
+                  {gameCopy.archive.button}
+                </Button>
+              </div>
+            </details>
+          )}
+        </div>
+
+        <div className="game-layout__side">
+          <InstallLocationCard
+            installLocation={installLocation}
+            updatingFolder={updatingFolder}
+            error={inlineError}
+            notice={folderNotice}
+            onChooseFolder={() => void handleChooseFolder()}
+            onClearManual={() => void handleClearManual()}
+            onUseCandidate={(path) => void handleUseCandidate(path)}
+          />
+
+          <GameActions
+            gameId={gameId}
+            status={status}
+            installState={installState}
+            locationStatus={installLocation.status}
+            restoring={restoring}
+            onInstall={startInstall}
+            onRequestConfirm={setConfirm}
+            onChooseFolder={() => void handleChooseFolder()}
+            onRefresh={() => void handleRefresh()}
+            onOpenPath={(kind) => void handleOpenPath(kind)}
+          />
+        </div>
       </div>
-      <div className="page-header">
-        <h1 id="game-title">Παιχνίδι</h1>
-        <p>Η σελίδα του παιχνιδιού θα εμφανιστεί εδώ.</p>
-      </div>
-      <Card>
-        <p className="page-meta">
-          Αναγνωριστικό παιχνιδιού: <CodeText>{gameId}</CodeText>
-        </p>
-      </Card>
+
+      <InstallFlowDialog
+        phase={installFlow}
+        progress={progress}
+        onDone={closeInstallFlow}
+        onRetry={handleRetryInstall}
+        onChangeFolder={handleChangeFolderFromError}
+        onClose={closeInstallFlow}
+      />
+
+      {confirm === "legacy" && (
+        <ConfirmDialog
+          open
+          title={gameCopy.legacy.confirmTitle}
+          body={gameCopy.legacy.confirmBody}
+          confirmLabel={el.common.restore}
+          busy={restoring}
+          busyLabel={gameCopy.legacy.busy}
+          onConfirm={() => void handleRestoreConfirm()}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {confirm === "interrupted" && (
+        <ConfirmDialog
+          open
+          title={gameCopy.interrupted.confirmTitle}
+          body={gameCopy.interrupted.confirmBody}
+          confirmLabel={el.common.restore}
+          busy={restoring}
+          busyLabel={gameCopy.legacy.busy}
+          onConfirm={() => void handleRestoreConfirm()}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {confirm === "archive" && (
+        <ConfirmDialog
+          open
+          title={gameCopy.archive.confirmTitle}
+          body={gameCopy.archive.confirmBody}
+          confirmLabel={el.common.install}
+          onConfirm={() => {
+            setConfirm(null);
+            startInstall("archive");
+          }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
     </section>
   );
+}
+
+/**
+ * Per-game page. Outside a provider (e.g. shell-only tests) it renders a static
+ * header instead of crashing; the real app always wraps it in AppStateProvider.
+ */
+export function GamePage(props: GamePageProps) {
+  const ctx = useContext(AppStateContext);
+  if (!ctx) {
+    return (
+      <section className="page game-page">
+        <div className="page-back">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ArrowLeft size={16} />}
+            aria-label={el.a11y.backToLibrary}
+            onClick={props.onBack}
+          >
+            {el.nav.back}
+          </Button>
+        </div>
+        <div className="page-header">
+          <h1>{gameCopy.fallback.title}</h1>
+          <p>{gameCopy.fallback.body}</p>
+        </div>
+        <Card>
+          <p className="page-meta">
+            {gameCopy.fallback.idLabel} <CodeText>{props.gameId}</CodeText>
+          </p>
+        </Card>
+      </section>
+    );
+  }
+  return <GamePageContent {...props} />;
 }

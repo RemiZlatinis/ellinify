@@ -1,0 +1,553 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import PageIntro from "../components/sections/PageIntro.astro";
+import DownloadButtons from "../components/sections/DownloadButtons.astro";
+import { GAMES_PAGE_COPY, getGames } from "../content/games";
+import { ROUTES } from "../content/site";
+
+const games = getGames();
+const copy = GAMES_PAGE_COPY;
+const pageDescription =
+  "Παιχνίδια με ελληνική μετάφραση κειμένων στο Ellinify: Shadow of Mordor GOTY και Shadow of War. Πλατφόρμες, έκδοση, περιορισμοί και τι αλλάζει σε κάθε παιχνίδι.";
+---
+
+<BaseLayout title={copy.title} description={pageDescription}>
+  <PageIntro eyebrow={copy.eyebrow} title={copy.title} lead={copy.intro} />
+
+  <Section>
+    <div class="games-notice" role="note">
+      <div class="games-notice-icon">
+        <Icon name="shield" size={20} />
+      </div>
+      <div>
+        <p class="games-notice-heading">{copy.noticeHeading}</p>
+        <p class="games-notice-body">{copy.noticeBody}</p>
+        <p class="games-notice-honest">{copy.honestNote}</p>
+      </div>
+    </div>
+
+    <div class="games-list">
+      {
+        games.map((game) => (
+          <article class="game" id={game.id} aria-labelledby={`${game.id}-title`}>
+            <header class="game-head">
+              <div class="game-tags">
+                {game.platformLabels.map((label) => (
+                  <span class="tag">{label}</span>
+                ))}
+                <span class="tag tag--store">
+                  {game.storeLabel}
+                  {game.storeAppId && ` · ${game.storeAppId}`}
+                </span>
+                <span class="tag tag--version">
+                  {game.modName} · v{game.modVersion}
+                </span>
+              </div>
+              <h2 id={`${game.id}-title`}>{game.titleEl}</h2>
+              <p class="lead game-lead">{game.summaryEl}</p>
+            </header>
+
+            <div class="game-body">
+              <div class="game-main">
+                <section class="game-block" aria-labelledby={`${game.id}-includes`}>
+                  <h3 id={`${game.id}-includes`}>{copy.labels.includes}</h3>
+                  <p>{game.modSummary}</p>
+                  <ul class="check-list">
+                    {game.editorial.highlights.map((item) => (
+                      <li>
+                        <span class="check-dot">
+                          <Icon name="check" size={14} />
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section class="game-block" aria-labelledby={`${game.id}-changes`}>
+                  <h3 id={`${game.id}-changes`}>{copy.labels.whatChanges}</h3>
+                  <ul class="plain-list">
+                    {game.editorial.whatChanges.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                  <p class="game-sublabel">{copy.labels.filesAdded}</p>
+                  <ul class="file-list">
+                    {game.overlayFiles.map((file) => (
+                      <li>
+                        <code>{file}</code>
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="config-line">
+                    <span class="game-sublabel">{copy.labels.configLine}: </span>
+                    <code>{game.configLine}</code> — {game.configStrategyLabel}
+                  </p>
+                  <p class="game-inline-link">
+                    <a href={ROUTES.safety}>
+                      {copy.labels.detailsLink}
+                      <Icon name="arrow-right" size={16} />
+                    </a>
+                  </p>
+                </section>
+
+                <section class="game-block" aria-labelledby={`${game.id}-limits`}>
+                  <h3 id={`${game.id}-limits`}>{copy.labels.limitations}</h3>
+                  <ul class="plain-list">
+                    {game.editorial.limitations.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section class="game-block" aria-labelledby={`${game.id}-notes`}>
+                  <h3 id={`${game.id}-notes`}>{copy.labels.notes}</h3>
+                  <ul class="plain-list">
+                    {game.notes.map((note) => (
+                      <li>{note}</li>
+                    ))}
+                  </ul>
+                </section>
+
+                <details class="game-changelog">
+                  <summary>{copy.labels.changelog}</summary>
+                  {game.changelog.map((entry) => (
+                    <div class="changelog-entry">
+                      <p class="changelog-version">
+                        Έκδοση {entry.version} — {entry.date}
+                      </p>
+                      <ul>
+                        {entry.items_el.map((item) => (
+                          <li>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </details>
+              </div>
+
+              <aside class="game-aside" aria-label={`Στοιχεία και λήψη για ${game.titleEl}`}>
+                <dl class="game-facts">
+                  <div>
+                    <dt>{copy.labels.platforms}</dt>
+                    <dd>{game.platformLabels.join(", ")}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.labels.store}</dt>
+                    <dd>
+                      {game.storeLabel}
+                      {game.storeAppId && ` (${game.storeAppId})`}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{copy.labels.version}</dt>
+                    <dd>{game.modVersion}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.labels.releaseDate}</dt>
+                    <dd>{game.releasedLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.labels.size}</dt>
+                    <dd>{game.sizeLabel}</dd>
+                  </div>
+                </dl>
+
+                <div class="game-cta">
+                  <h3>{copy.labels.appCta}</h3>
+                  <p>{copy.appCtaBody}</p>
+                  <DownloadButtons size="sm" />
+                  <p class="game-cta-note">
+                    <Icon name="lock" size={14} />
+                    {copy.noGameFiles}
+                  </p>
+                </div>
+              </aside>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section tone="surface">
+    <div class="request-card">
+      <div class="request-text">
+        <h2>{copy.requestHeading}</h2>
+        <p>{copy.requestBody}</p>
+      </div>
+      <Button href={ROUTES.requests} variant="primary">
+        {copy.requestLink}
+        <Icon name="arrow-right" size={17} />
+      </Button>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .games-notice {
+    display: flex;
+    gap: 0.9rem;
+    padding: 1.25rem 1.35rem;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+    background: var(--color-primary-soft);
+    border: 1px solid #c9dfee;
+    border-radius: var(--radius-card);
+  }
+
+  .games-notice-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+  }
+
+  .games-notice p {
+    margin: 0;
+  }
+
+  .games-notice-heading {
+    margin-bottom: 0.3rem;
+    font-weight: 650;
+  }
+
+  .games-notice-body {
+    color: var(--color-text);
+    line-height: 1.6;
+  }
+
+  .games-notice-honest {
+    margin-top: 0.5rem;
+    color: var(--color-primary-hover);
+    font-size: 0.925rem;
+    line-height: 1.55;
+  }
+
+  .games-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+
+  .game {
+    scroll-margin-top: 6rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .game-head {
+    padding: clamp(1.35rem, 3vw, 2rem);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .game-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .tag--store {
+    background: var(--color-primary-soft);
+    border-color: transparent;
+    color: var(--color-primary);
+  }
+
+  .tag--version {
+    background: var(--color-surface-2);
+    border-color: transparent;
+    color: var(--color-muted);
+  }
+
+  .game-head h2 {
+    margin-bottom: 0.65rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  .game-lead {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .game-body {
+    display: grid;
+    gap: 0;
+  }
+
+  .game-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    min-width: 0;
+  }
+
+  .game-block h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1.15rem;
+  }
+
+  .game-block p {
+    color: var(--color-muted);
+    line-height: 1.65;
+  }
+
+  .check-list,
+  .plain-list,
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .check-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    line-height: 1.55;
+  }
+
+  .check-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: 0.1rem;
+    border-radius: 999px;
+    background: #e3f1e8;
+    color: var(--color-success);
+  }
+
+  .plain-list {
+    gap: 0.45rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  .plain-list li::marker {
+    color: var(--color-primary);
+  }
+
+  .game-sublabel {
+    margin: 1.1rem 0 0.5rem;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .file-list {
+    gap: 0.4rem;
+  }
+
+  .file-list code {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    overflow-wrap: anywhere;
+    font-size: 0.84rem;
+  }
+
+  .config-line {
+    margin: 1rem 0 0;
+    font-size: 0.93rem;
+  }
+
+  .config-line .game-sublabel {
+    display: inline;
+    margin: 0;
+  }
+
+  .game-inline-link {
+    margin: 0.85rem 0 0;
+  }
+
+  .game-inline-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .game-inline-link a:hover {
+    text-decoration: underline;
+  }
+
+  .game-changelog {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .game-changelog summary {
+    cursor: pointer;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  .changelog-entry {
+    margin-top: 0.85rem;
+    color: var(--color-muted);
+    font-size: 0.93rem;
+    line-height: 1.6;
+  }
+
+  .changelog-version {
+    margin-bottom: 0.35rem;
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .changelog-entry ul {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  .game-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .game-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .game-facts div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .game-facts dt {
+    color: var(--color-muted);
+    font-size: 0.88rem;
+  }
+
+  .game-facts dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .game-cta {
+    padding: 1.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .game-cta h3 {
+    margin-bottom: 0.45rem;
+    font-size: 1.05rem;
+  }
+
+  .game-cta p {
+    margin-bottom: 1rem;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .game-cta-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.9rem 0 0 !important;
+    color: var(--color-muted);
+    font-size: 0.83rem !important;
+  }
+
+  .request-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4vw, 2.25rem);
+    background: var(--color-primary);
+    color: #ffffff;
+    border-radius: var(--radius-card);
+  }
+
+  .request-text {
+    max-width: 60ch;
+  }
+
+  .request-card h2 {
+    margin-bottom: 0.5rem;
+    color: #ffffff;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+  }
+
+  .request-card p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.6;
+  }
+
+  .request-card :global(.btn--primary) {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: var(--color-primary);
+  }
+
+  .request-card :global(.btn--primary:hover) {
+    background: var(--color-surface-2);
+    border-color: var(--color-surface-2);
+    color: var(--color-primary-hover);
+  }
+
+  @media (min-width: 900px) {
+    .game-body {
+      grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 0.85fr);
+    }
+
+    .game-aside {
+      border-top: 0;
+      border-left: 1px solid var(--color-border);
+    }
+  }
+</style>

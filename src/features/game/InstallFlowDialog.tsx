@@ -1,0 +1,184 @@
+import { Check, Circle, LoaderCircle } from "lucide-react";
+import { Alert, Button, Dialog, ProgressBar } from "@/components/ui";
+import { el } from "@/i18n/el";
+import type {
+  InstallMode,
+  InstallProgressEvent,
+  InstallResultView,
+  ProgressPhase,
+} from "@/lib/contracts";
+import type { DescribedError } from "@/lib/errors";
+import { formatBytes } from "@/lib/format";
+import { CheckSummary } from "./CheckSummary";
+import { TechnicalDetails } from "./TechnicalDetails";
+import { gameCopy } from "./copy";
+
+export type InstallFlowPhase =
+  | { kind: "idle" }
+  | { kind: "running"; mode: InstallMode }
+  | { kind: "success"; mode: InstallMode; result: InstallResultView }
+  | { kind: "error"; mode: InstallMode; error: DescribedError };
+
+const MAIN_PHASES: readonly Exclude<ProgressPhase, "done" | "failed">[] = [
+  "preparing",
+  "downloading",
+  "verifying",
+  "extracting",
+  "installing",
+  "finalizing",
+];
+
+function clampPercent(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+}
+
+function phaseState(
+  phase: ProgressPhase,
+  index: number,
+): "complete" | "active" | "pending" {
+  if (phase === "done") return "complete";
+  if (phase === "failed") return "pending";
+  const activeIndex = MAIN_PHASES.indexOf(phase as Exclude<ProgressPhase, "done" | "failed">);
+  if (activeIndex < 0) return "pending";
+  if (index < activeIndex) return "complete";
+  if (index === activeIndex) return "active";
+  return "pending";
+}
+
+export interface InstallFlowDialogProps {
+  phase: InstallFlowPhase;
+  progress: InstallProgressEvent | null;
+  onDone: () => void;
+  onRetry: () => void;
+  onChangeFolder: () => void;
+  onClose: () => void;
+}
+
+export function InstallFlowDialog({
+  phase,
+  progress,
+  onDone,
+  onRetry,
+  onChangeFolder,
+  onClose,
+}: InstallFlowDialogProps) {
+  if (phase.kind === "idle") return null;
+
+  if (phase.kind === "running") {
+    const title = phase.mode === "archive" ? gameCopy.install.archiveTitle : gameCopy.install.overlayTitle;
+    const currentPhase: ProgressPhase = progress?.phase ?? "preparing";
+    const percent = clampPercent(progress?.percent);
+    const message =
+      progress?.messageEl && progress.messageEl.trim() !== ""
+        ? progress.messageEl
+        : gameCopy.install.phaseMessages[currentPhase];
+    const downloaded = progress?.downloadedBytes ?? null;
+    const total = progress?.totalBytes ?? null;
+
+    return (
+      <Dialog open onClose={onClose} title={title} size="lg" dismissible={false}>
+        <div className="game-progress">
+          <ol className="game-phases" aria-label={el.a11y.phaseList}>
+            {MAIN_PHASES.map((item, index) => {
+              const state = phaseState(currentPhase, index);
+              return (
+                <li
+                  key={item}
+                  className={`game-phase game-phase--${state}`}
+                  aria-current={state === "active" ? "step" : undefined}
+                >
+                  <span className="game-phase__icon" aria-hidden="true">
+                    {state === "complete" ? (
+                      <Check size={16} />
+                    ) : state === "active" ? (
+                      <LoaderCircle size={16} />
+                    ) : (
+                      <Circle size={16} />
+                    )}
+                  </span>
+                  <span className="game-phase__label">{el.phases[item]}</span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="game-progress__bar">
+            <ProgressBar value={percent} label={el.a11y.progress} showValue />
+          </div>
+
+          {downloaded !== null && (
+            <p className="game-progress__bytes" aria-label={el.a11y.downloadProgress}>
+              {total !== null
+                ? `${formatBytes(downloaded)} / ${formatBytes(total)}`
+                : formatBytes(downloaded)}
+            </p>
+          )}
+
+          <p className="game-progress__message" role="status">
+            {message}
+          </p>
+          <p className="game-progress__note">{gameCopy.install.dontClose}</p>
+        </div>
+      </Dialog>
+    );
+  }
+
+  if (phase.kind === "success") {
+    return (
+      <Dialog
+        open
+        onClose={onDone}
+        title={gameCopy.install.successTitle}
+        size="lg"
+        footer={
+          <Button variant="primary" onClick={onDone}>
+            {el.common.done}
+          </Button>
+        }
+      >
+        <div className="game-success">
+          <p>{gameCopy.install.successBody}</p>
+          <CheckSummary report={phase.result.check} />
+          <p className="game-muted">{gameCopy.install.viewInManage}</p>
+          <p className="game-muted">{gameCopy.install.voiceNote}</p>
+        </div>
+      </Dialog>
+    );
+  }
+
+  const { error } = phase;
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={gameCopy.install.errorTitle}
+      size="lg"
+      footer={
+        <>
+          <Button variant="primary" onClick={onRetry}>
+            {el.common.retry}
+          </Button>
+          <Button variant="secondary" onClick={onChangeFolder}>
+            {gameCopy.install.changeFolder}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            {el.common.close}
+          </Button>
+        </>
+      }
+    >
+      <div className="game-error">
+        <p className="game-error__title">{error.title}</p>
+        <p>{error.message}</p>
+        <p className="game-error__hint">{error.hint}</p>
+        {error.detail && <TechnicalDetails detail={error.detail} />}
+        {!error.retryable && (
+          <Alert tone="info" icon={false}>
+            {gameCopy.install.retryHint}
+          </Alert>
+        )}
+      </div>
+    </Dialog>
+  );
+}

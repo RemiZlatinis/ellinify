@@ -1,0 +1,52 @@
+name: Αίτημα παιχνιδιού
+description: Ζήτησε ελληνική μετάφραση για ένα παιχνίδι PC που δεν είναι στη λίστα.
+title: "Αίτημα μετάφρασης: "
+labels:
+  - game-request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ευχαριστούμε για την πρόταση! Η μετάφραση αφορά μόνο κείμενο (η αγγλική φωνή μένει αγγλική).
+        Το αίτημα είναι πρόταση, όχι υπόσχεση — ο δημιουργός αποφασίζει ποια παιχνίδια θα μπουν.
+        Μη γράψεις προσωπικά δεδομένα: το θέμα είναι δημόσιο.
+  - type: input
+    id: game-title
+    attributes:
+      label: Τίτλος παιχνιδιού
+      description: Ποιο παιχνίδι θέλεις στα ελληνικά;
+      placeholder: "π.χ. Batman: Arkham Asylum"
+    validations:
+      required: true
+  - type: input
+    id: steam-link
+    attributes:
+      label: Σύνδεσμος Steam
+      description: Βάλε τη σελίδα του παιχνιδιού στο Steam (https://store.steampowered.com/app/...).
+      placeholder: "https://store.steampowered.com/app/..."
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Σημειώσεις (προαιρετικό)
+      description: Κάτι άλλο που πρέπει να ξέρουμε;
+      placeholder: "Γλώσσα, έκδοση, αν ξέρεις ότι υπάρχει μετάφραση, πόσο μεγάλο είναι το κείμενο."
+    validations:
+      required: false
+  - type: checkboxes
+    id: eligibility
+    attributes:
+      label: Έλεγχοι πριν την αποστολή
+      description: Επιβεβαίωσε ότι ισχύουν τα παρακάτω πριν στείλεις το αίτημα.
+      options:
+        - label: Το παιχνίδι δεν είναι ήδη στη λίστα των υποστηριζόμενων
+          required: true
+        - label: Το έχω νόμιμα στο Steam και υπάρχει σελίδα του παιχνιδιού εκεί
+          required: true
+        - label: Το κείμενο του παιχνιδιού μπορεί τεχνικά να αλλαχθεί
+          required: true
+        - label: Έψαξα και δεν υπάρχει ήδη ελληνική μετάφραση για αυτό
+          required: true
+        - label: Καταλαβαίνω ότι το αίτημα είναι πρόταση, όχι υπόσχεση
+          required: true

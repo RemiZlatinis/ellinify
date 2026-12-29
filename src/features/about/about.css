@@ -1,0 +1,129 @@
+.about-page {
+  gap: 20px;
+}
+
+.about-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.about-hero__copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.about-hero__name {
+  font-size: var(--text-2xl);
+}
+
+.about-hero__subtitle {
+  color: var(--color-text-soft);
+  font-size: var(--text-lg);
+}
+
+.about-hero__tagline {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.about-hero__version {
+  margin-top: 4px;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.about-intro {
+  max-width: 68ch;
+  margin-top: 16px;
+  color: var(--color-text-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.about-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+}
+
+.about-section {
+  display: grid;
+  gap: 10px;
+}
+
+.about-section > p {
+  max-width: 72ch;
+  color: var(--color-text-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.about-credits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.about-details {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.about-details summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.about-details__body {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.about-details__body h3 {
+  font-size: var(--text-sm);
+}
+
+.about-details__body p {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.about-license-text {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.about-no-telemetry {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}

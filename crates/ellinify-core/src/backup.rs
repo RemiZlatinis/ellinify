@@ -75,13 +75,42 @@ fn validate_backup_rel(field: &str, value: &str) -> CoreResult<()> {
     Ok(())
 }
 
+/// Archive-internal entry paths use the archive's own separator (`\` in LTAR),
+/// so they are not POSIX filesystem paths. They must still stay relative and
+/// free of traversal components.
+fn validate_archive_entry_path(field: &str, value: &str) -> CoreResult<()> {
+    let bad = |detail: &str| damaged(format!("manifest {field} {detail}: {value:?}"));
+    if value.is_empty() {
+        return Err(bad("is empty"));
+    }
+    if value.contains('\0') || value.contains('\r') || value.contains('\n') {
+        return Err(bad("contains control characters"));
+    }
+    let bytes = value.as_bytes();
+    if bytes[0] == b'/' || bytes[0] == b'\\' {
+        return Err(bad("is absolute"));
+    }
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        return Err(bad("has a drive prefix"));
+    }
+    for component in value.split(['/', '\\']) {
+        if component == ".." {
+            return Err(bad("contains a parent component"));
+        }
+        if component.is_empty() {
+            return Err(bad("contains an empty path component"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_archive_record(record: &ArchiveRecord) -> CoreResult<()> {
     validate_rel_path("archives.path", &record.path)?;
     validate_backup_rel("archives.backup", &record.backup)?;
     validate_sha("archives.original_sha256", &record.original_sha256)?;
     validate_sha("archives.installed_sha256", &record.installed_sha256)?;
     for entry in &record.entries {
-        validate_rel_path("archives.entries.path", &entry.path)?;
+        validate_archive_entry_path("archives.entries.path", &entry.path)?;
         validate_sha("archives.entries.original_sha256", &entry.original_sha256)?;
         validate_sha("archives.entries.installed_sha256", &entry.installed_sha256)?;
     }

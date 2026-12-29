@@ -1,15 +1,596 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Section from "../components/Section.astro";
-import { APP_NAME, SITE_DESCRIPTION_EL, SUBTITLE_EL } from "../config";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import Logo from "../components/Logo.astro";
+import DownloadButtons from "../components/sections/DownloadButtons.astro";
+import Faq from "../components/sections/Faq.astro";
+import CtaBand from "../components/sections/CtaBand.astro";
+import GameSummaryCard from "../components/sections/GameSummaryCard.astro";
+import { APP_NAME, SUBTITLE_EL } from "../config";
+import {
+  HOME_HERO,
+  HOW_STEPS,
+  HOW_COPY,
+  SAFETY_HIGHLIGHTS,
+  REQUEST_TEASER,
+  HOME_GAMES_COPY,
+  HOME_FAQ,
+} from "../content/home";
+import { DOWNLOAD_CTA, ROUTES } from "../content/site";
+import { getGames } from "../content/games";
+
+const games = getGames();
+const pageDescription =
+  "Ελληνικές μεταφράσεις για παιχνίδια PC: το Ellinify εγκαθιστά με ασφάλεια ελληνικό κείμενο σε παιχνίδια Steam, με αντίγραφο ασφαλείας και επαναφορά. Δωρεάν και ανοιχτού κώδικα.";
 ---
 
-<BaseLayout title={APP_NAME} description={SITE_DESCRIPTION_EL}>
-  <Section>
-    <p class="eyebrow">{SUBTITLE_EL}</p>
-    <h1>{APP_NAME}</h1>
-    <p class="lead">
-      Ελληνικές μεταφράσεις κειμένων για παιχνίδια PC, με ασφάλεια και δυνατότητα επαναφοράς.
-    </p>
+<BaseLayout title={APP_NAME} description={pageDescription}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow hero-eyebrow">
+          <span class="hero-brand-name">{APP_NAME}</span>
+          <span class="hero-eyebrow-sep" aria-hidden="true">·</span>
+          <span>{SUBTITLE_EL}</span>
+        </p>
+        <h1 id="hero-title" class="hero-title">{HOME_HERO.title}</h1>
+        <p class="hero-tagline">{HOME_HERO.tagline}</p>
+        <p class="lead hero-lead">{HOME_HERO.pitch}</p>
+        <div class="hero-actions">
+          <DownloadButtons />
+          <Button href={ROUTES.games} variant="ghost">
+            {HOME_HERO.secondaryCta}
+            <Icon name="arrow-right" size={18} />
+          </Button>
+        </div>
+        <p class="hero-note">
+          <Icon name="lock" size={15} />
+          {HOME_HERO.note}
+        </p>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-card">
+          <div class="hero-card-head">
+            <Logo class="hero-logo" size={64} />
+            <div class="hero-card-titles">
+              <p class="hero-card-name">{APP_NAME}</p>
+              <p class="hero-card-sub">{HOME_HERO.previewSubtitle}</p>
+            </div>
+          </div>
+          <ul class="hero-card-list">
+            {
+              HOME_HERO.previewItems.map((item) => (
+                <li>
+                  <span class="hero-card-icon">
+                    <Icon name={item.icon} size={18} />
+                  </span>
+                  <span>{item.label}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="hero-card-bar"></div>
+        </div>
+        <div class="hero-badge">
+          <Icon name="shield" size={17} />
+          <span>{HOME_HERO.previewBadge}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Section id="how-it-works" labelledBy="how-title">
+    <div class="section-head">
+      <p class="eyebrow">{HOW_COPY.eyebrow}</p>
+      <h2 id="how-title">{HOW_COPY.heading}</h2>
+    </div>
+    <ol class="steps">
+      {
+        HOW_STEPS.map((step) => (
+          <li class="step-card">
+            <div class="step-top">
+              <span class="step-number">{step.number}</span>
+              <span class="step-icon">
+                <Icon name={step.icon} size={22} />
+              </span>
+            </div>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
   </Section>
+
+  <Section id="games" tone="surface" labelledBy="games-title">
+    <div class="section-head section-head--row">
+      <div>
+        <h2 id="games-title">{HOME_GAMES_COPY.heading}</h2>
+        <p class="lead section-lead">{HOME_GAMES_COPY.intro}</p>
+      </div>
+      <a class="section-link" href={ROUTES.games}>
+        {HOME_GAMES_COPY.linkLabel}
+        <Icon name="arrow-right" size={17} />
+      </a>
+    </div>
+    <div class="game-grid">
+      {games.map((game) => <GameSummaryCard game={game} />)}
+    </div>
+  </Section>
+
+  <Section id="safety" tone="soft" labelledBy="safety-title">
+    <div class="safety-layout">
+      <div class="safety-copy">
+        <p class="eyebrow">Ασφάλεια</p>
+        <h2 id="safety-title">{SAFETY_HIGHLIGHTS.heading}</h2>
+        <p class="lead">{SAFETY_HIGHLIGHTS.lead}</p>
+        <a class="section-link" href={ROUTES.safety}>
+          {SAFETY_HIGHLIGHTS.linkLabel}
+          <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+      <div class="safety-panel">
+        <ul class="safety-list">
+          {
+            SAFETY_HIGHLIGHTS.bullets.map((bullet) => (
+              <li>
+                <span class="safety-check">
+                  <Icon name="check" size={15} />
+                </span>
+                <span>{bullet}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </Section>
+
+  <Section>
+    <div class="request-card">
+      <div class="request-text">
+        <h2>{REQUEST_TEASER.heading}</h2>
+        <p>{REQUEST_TEASER.body}</p>
+      </div>
+      <Button href={ROUTES.requests} variant="primary">
+        {REQUEST_TEASER.linkLabel}
+        <Icon name="arrow-right" size={17} />
+      </Button>
+    </div>
+  </Section>
+
+  <Section id="faq" labelledBy="faq-title">
+    <div class="faq-layout">
+      <div class="faq-intro">
+        <p class="eyebrow">Ερωτήσεις</p>
+        <h2 id="faq-title">Συχνές ερωτήσεις</h2>
+        <p class="lead">Σύντομες απαντήσεις για την εγκατάσταση, την επαναφορά και το τι αλλάζει στο παιχνίδι.</p>
+      </div>
+      <Faq items={HOME_FAQ} />
+    </div>
+  </Section>
+
+  <CtaBand id="download" heading={DOWNLOAD_CTA.heading} body={DOWNLOAD_CTA.body} note={DOWNLOAD_CTA.note} />
 </BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    padding-block: clamp(2.5rem, 6vw, 5rem) clamp(3rem, 7vw, 5.5rem);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    overflow: hidden;
+  }
+
+  .hero-inner {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4.5rem);
+    align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .hero-eyebrow {
+    flex-wrap: wrap;
+  }
+
+  .hero-eyebrow::before {
+    content: "";
+    width: 1.75rem;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+
+  .hero-brand-name {
+    color: var(--color-text);
+    font-weight: 700;
+  }
+
+  .hero-eyebrow-sep {
+    color: var(--color-accent);
+  }
+
+  .hero-title {
+    max-width: 15ch;
+    margin-bottom: 0.5rem;
+    font-size: clamp(2.5rem, 6.4vw, 4.1rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .hero-tagline {
+    margin: 0 0 1.35rem;
+    color: var(--color-primary);
+    font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-lead {
+    max-width: 54ch;
+    margin-bottom: 1.9rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .hero-note {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 1.35rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  .hero-visual {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    margin-inline: auto;
+    padding: 0.75rem 0.75rem 2.25rem;
+  }
+
+  .hero-visual::before {
+    content: "";
+    position: absolute;
+    inset: 1.75rem 0 1.1rem 1.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-2);
+  }
+
+  .hero-card {
+    position: relative;
+    padding: 1.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+  }
+
+  .hero-card-bar {
+    position: absolute;
+    left: 1.5rem;
+    right: 1.5rem;
+    bottom: 1.25rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    opacity: 0.85;
+  }
+
+  .hero-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding-bottom: 1.15rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .hero-logo {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 12px;
+  }
+
+  .hero-card-titles p {
+    margin: 0;
+  }
+
+  .hero-card-name {
+    font-size: 1.3rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .hero-card-sub {
+    color: var(--color-muted);
+    font-size: 0.88rem;
+  }
+
+  .hero-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0 0 2.25rem;
+    list-style: none;
+    font-size: 0.925rem;
+    font-weight: 500;
+  }
+
+  .hero-card-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    line-height: 1.4;
+  }
+
+  .hero-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 8px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .hero-badge {
+    position: absolute;
+    left: 0;
+    bottom: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--color-primary);
+    color: #ffffff;
+    border-radius: 999px;
+    box-shadow: var(--shadow-md);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .section-head {
+    margin-bottom: clamp(1.75rem, 4vw, 2.5rem);
+  }
+
+  .section-head h2 {
+    margin-bottom: 0;
+  }
+
+  .section-head--row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+
+  .section-head--row h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .section-lead {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .section-link:hover {
+    text-decoration: underline;
+  }
+
+  .steps {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step-card {
+    padding: 1.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.1rem;
+  }
+
+  .step-number {
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: 10px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .step-card h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+  }
+
+  .step-card p {
+    margin: 0;
+    color: var(--color-muted);
+    line-height: 1.65;
+  }
+
+  .game-grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .safety-layout {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .safety-copy h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .safety-copy .lead {
+    margin-bottom: 1.25rem;
+  }
+
+  .safety-panel {
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .safety-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .safety-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    line-height: 1.55;
+  }
+
+  .safety-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.55rem;
+    height: 1.55rem;
+    margin-top: 0.1rem;
+    border-radius: 999px;
+    background: #e3f1e8;
+    color: var(--color-success);
+  }
+
+  .request-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4vw, 2.25rem);
+    background: var(--color-primary);
+    color: #ffffff;
+    border-radius: var(--radius-card);
+  }
+
+  .request-text {
+    max-width: 56ch;
+  }
+
+  .request-card h2 {
+    margin-bottom: 0.5rem;
+    color: #ffffff;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+  }
+
+  .request-card p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.6;
+  }
+
+  .request-card :global(.btn--primary) {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: var(--color-primary);
+  }
+
+  .request-card :global(.btn--primary:hover) {
+    background: var(--color-surface-2);
+    border-color: var(--color-surface-2);
+    color: var(--color-primary-hover);
+  }
+
+  .faq-layout {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .faq-intro .lead {
+    margin: 0;
+  }
+
+  @media (min-width: 720px) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .game-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 900px) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+
+    .safety-layout {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(2rem, 5vw, 4rem);
+    }
+
+    .faq-layout {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: clamp(2rem, 5vw, 4rem);
+    }
+  }
+</style>

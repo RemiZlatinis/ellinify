@@ -1,0 +1,50 @@
+---
+import Section from "../Section.astro";
+import DownloadButtons from "./DownloadButtons.astro";
+
+interface Props {
+  heading: string;
+  body: string;
+  note?: string;
+  id?: string;
+}
+
+const {
+  heading,
+  body,
+  note = "Χωρίς λογαριασμό, χωρίς διαφημίσεις, χωρίς τηλεμετρία.",
+  id,
+} = Astro.props;
+
+const headingId = id ? `${id}-title` : undefined;
+---
+
+<Section id={id} tone="surface" class="cta-band" labelledBy={headingId}>
+  <div class="cta-band-inner">
+    <h2 id={headingId}>{heading}</h2>
+    <p class="lead cta-band-lead">{body}</p>
+    <DownloadButtons align="center" />
+    <p class="cta-band-note">{note}</p>
+  </div>
+</Section>
+
+<style>
+  .cta-band-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .cta-band-lead {
+    margin-bottom: 1.75rem;
+  }
+
+  .cta-band-note {
+    margin: 1.15rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+</style>

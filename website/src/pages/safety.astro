@@ -1,0 +1,236 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import Icon from "../components/Icon.astro";
+import PageIntro from "../components/sections/PageIntro.astro";
+import Faq from "../components/sections/Faq.astro";
+import CtaBand from "../components/sections/CtaBand.astro";
+import { SAFETY_INTRO, SAFETY_SECTIONS, SAFETY_FAQ } from "../content/safety";
+import { DOWNLOAD_CTA, EXTERNAL_LINKS, ROUTES } from "../content/site";
+
+const pageDescription =
+  "Πώς λειτουργεί η ασφάλεια στο Ellinify: τι αλλάζει στον φάκελο του παιχνιδιού, αντίγραφο ασφαλείας, επαναφορά ίδια byte με byte, επαλήθευση αρχείων στο Steam και ιδιωτικότητα.";
+---
+
+<BaseLayout title={SAFETY_INTRO.title} description={pageDescription}>
+  <PageIntro
+    eyebrow={SAFETY_INTRO.eyebrow}
+    title={SAFETY_INTRO.title}
+    lead={SAFETY_INTRO.lead}
+  />
+
+  <Section>
+    <div class="safety-grid">
+      {
+        SAFETY_SECTIONS.map((section) => (
+          <section class="safety-card" aria-labelledby={`safety-${section.id}`}>
+            <div class="safety-card-head">
+              <span class="safety-card-icon">
+                <Icon name={section.icon} size={21} />
+              </span>
+              <h2 id={`safety-${section.id}`}>{section.heading}</h2>
+            </div>
+            {section.body && <p class="safety-card-body">{section.body}</p>}
+
+            {section.id === "what-changes" && (
+              <figure class="folder-figure">
+                <pre tabindex="0" aria-label="Δομή φακέλου παιχνιδιού μετά την εγκατάσταση">
+{`παιχνίδι/
+├── el_overlay/          αρχεία μετάφρασης
+├── _ellinify_backup/    αντίγραφο ασφαλείας
+└── x64/default.archcfg  + μία γραμμή ..\\el_overlay`}
+                </pre>
+                <figcaption>Τι προσθέτει η κανονική εγκατάσταση μέσα στον φάκελο του παιχνιδιού.</figcaption>
+              </figure>
+            )}
+
+            {section.bullets && (
+              <ul class="safety-bullets">
+                {section.bullets.map((bullet) => (
+                  <li>
+                    <span class="safety-bullet-icon">
+                      <Icon name="check" size={14} />
+                    </span>
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {section.id === "privacy" && (
+              <p class="safety-links">
+                <a href={EXTERNAL_LINKS.github} target="_blank" rel="noopener noreferrer">
+                  Αποθετήριο στο GitHub
+                  <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+                </a>
+                <span aria-hidden="true">·</span>
+                <a href={EXTERNAL_LINKS.license} target="_blank" rel="noopener noreferrer">
+                  Άδεια MIT
+                  <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+                </a>
+                <span aria-hidden="true">·</span>
+                <a href={ROUTES.credits}>Ευχαριστίες</a>
+              </p>
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section tone="surface" id="faq" labelledBy="safety-faq-title">
+    <div class="faq-layout">
+      <div class="faq-intro">
+        <p class="eyebrow">Ερωτήσεις</p>
+        <h2 id="safety-faq-title">Συχνές ερωτήσεις για την ασφάλεια</h2>
+        <p class="lead">
+          Απαντήσεις για το αντίγραφο ασφαλείας, την επαναφορά και το τι γίνεται μετά από ενημέρωση στο Steam.
+        </p>
+        <p class="faq-more">
+          <a href={ROUTES.games}>Δες τα παιχνίδια</a>
+        </p>
+      </div>
+      <Faq items={SAFETY_FAQ} />
+    </div>
+  </Section>
+
+  <CtaBand id="download" heading={DOWNLOAD_CTA.heading} body={DOWNLOAD_CTA.body} note={DOWNLOAD_CTA.note} />
+</BaseLayout>
+
+<style>
+  .safety-grid {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .safety-card {
+    padding: clamp(1.35rem, 3vw, 1.85rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .safety-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .safety-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 10px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .safety-card h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+    letter-spacing: -0.015em;
+  }
+
+  .safety-card-body {
+    color: var(--color-muted);
+    line-height: 1.68;
+  }
+
+  .folder-figure {
+    margin: 0 0 1.15rem;
+  }
+
+  .folder-figure pre {
+    margin: 0;
+    padding: 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    line-height: 1.65;
+  }
+
+  .folder-figure figcaption {
+    margin-top: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .safety-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .safety-bullets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    line-height: 1.6;
+  }
+
+  .safety-bullet-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.45rem;
+    height: 1.45rem;
+    margin-top: 0.15rem;
+    border-radius: 999px;
+    background: #e3f1e8;
+    color: var(--color-success);
+  }
+
+  .safety-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+    margin: 1.1rem 0 0;
+    font-size: 0.93rem;
+    font-weight: 500;
+  }
+
+  .safety-links span {
+    color: var(--color-border);
+  }
+
+  .faq-layout {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .faq-intro .lead {
+    margin-bottom: 1rem;
+  }
+
+  .faq-more {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  @media (min-width: 760px) {
+    .safety-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 900px) {
+    .faq-layout {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: clamp(2rem, 5vw, 4rem);
+    }
+  }
+</style>

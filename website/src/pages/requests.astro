@@ -1,0 +1,163 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import Prose from "../components/Prose.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import RequestForm from "../components/RequestForm.astro";
+import { GITHUB_URL } from "../config";
+import { buildIssueTemplateUrl } from "../scripts/requests";
+
+const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
+const pageTitle = "Ζήτα ένα παιχνίδι";
+const pageDescription =
+  "Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Δες τη λίστα ελέγχου και στείλε αίτημα μέσω GitHub.";
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <Section class="requests-hero">
+    <p class="eyebrow">Αιτήματα</p>
+    <h1>{pageTitle}</h1>
+    <p class="lead">
+      Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Στείλε μας αίτημα. Ο
+      δημιουργός αποφασίζει ποια παιχνίδια θα μπουν, με βάση τη ζήτηση και το αν είναι εφικτό.
+    </p>
+  </Section>
+
+  <Section tone="surface" id="ti-einai" labelledBy="heading-what">
+    <div class="requests-columns">
+      <div>
+        <h2 id="heading-what">Τι είναι τα αιτήματα</h2>
+        <Prose>
+          <p>
+            Τα αιτήματα είναι προτάσεις για νέα παιχνίδια στον κατάλογο του Ellinify. Ο δημιουργός
+            αποφασίζει ποια παιχνίδια θα πάρουν ελληνική μετάφραση, με βάση τη ζήτηση και τον
+            διαθέσιμο χρόνο.
+          </p>
+          <p>
+            Η μετάφραση αφορά μόνο κείμενο. Δεν αλλάζουμε φωνή ή ήχο: η αγγλική φωνή μένει αγγλική.
+          </p>
+          <p class="request-promise">
+            Κανένα αίτημα δεν είναι υπόσχεση. <strong>Δεν υπόσχεται κάθε αίτημα</strong> — ο
+            δημιουργός αποφασίζει τι μπορεί να φτιάξει σωστά και με ασφάλεια.
+          </p>
+          <p>
+            Δες πρώτα τα <a href="/games/">υποστηριζόμενα παιχνίδια</a> και διάβασε τι αλλάζει στη
+            σελίδα <a href="/safety/">Ασφάλεια</a>.
+          </p>
+        </Prose>
+      </div>
+
+      <div class="eligibility">
+        <h2 id="heading-eligibility">Πριν στείλεις αίτημα</h2>
+        <Prose>
+          <ul class="eligibility-list">
+            <li>Το παιχνίδι δεν είναι ήδη στη λίστα των υποστηριζόμενων.</li>
+            <li>Το έχεις νόμιμα στο Steam και υπάρχει σελίδα του παιχνιδιού εκεί.</li>
+            <li>Το κείμενο του παιχνιδιού μπορεί τεχνικά να αλλαχθεί.</li>
+            <li>Έχεις ψάξει και δεν υπάρχει ήδη ελληνική μετάφραση για αυτό.</li>
+            <li>
+              Είναι παιχνίδι PC για έναν παίκτη, με προσβάσιμα αρχεία κειμένου ή γνωστή μορφή
+              μετάφρασης.
+            </li>
+            <li>Κατά προτίμηση κυκλοφορεί στο Steam.</li>
+            <li>
+              Δεν είναι αποκλειστικά online και δεν έχει anti-cheat που εμποδίζει αλλαγές αρχείων.
+            </li>
+            <li>Ο δημιουργός έχει τον χρόνο να φτιάξει και να δοκιμάσει τη μετάφραση.</li>
+            <li>Καταλαβαίνεις ότι το αίτημα είναι πρόταση, όχι υπόσχεση.</li>
+          </ul>
+        </Prose>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="forma" labelledBy="heading-form">
+    <div class="requests-form-layout">
+      <div class="requests-form-intro">
+        <h2 id="heading-form">Στείλε το αίτημα</h2>
+        <Prose>
+          <p>
+            Συμπλήρωσε τη φόρμα και πάτα «Άνοιγμα αιτήματος στο GitHub». Η φόρμα φτιάχνει μόνη της
+            ένα έτοιμο θέμα στο GitHub με όσα έγραψες. Δεν στέλνει τίποτα σε δικό μας διακομιστή.
+          </p>
+          <p>
+            Δεν θέλεις να χρησιμοποιήσεις τη φόρμα; Άνοιξε νέο θέμα απευθείας στο GitHub με τη φόρμα
+            αιτήματος.
+          </p>
+          <p>
+            <Button
+              href={templateIssueUrl}
+              external
+              variant="secondary"
+              size="sm"
+              ariaLabel="Άνοιγμα αίτηματος απευθείας στο GitHub"
+            >
+              <Icon name="github" size={16} />
+              Άνοιξε αίτημα απευθείας στο GitHub
+            </Button>
+          </p>
+        </Prose>
+      </div>
+
+      <RequestForm />
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .requests-hero {
+    padding-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .requests-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .eligibility {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-bg);
+  }
+
+  .eligibility h2 {
+    font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  }
+
+  .eligibility-list {
+    margin-bottom: 0;
+  }
+
+  .request-promise {
+    padding: 0.85rem 1rem;
+    border-left: 3px solid var(--color-accent);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    background: var(--color-surface-2);
+  }
+
+  .requests-form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .requests-form-intro :global(.prose) {
+    max-width: 46ch;
+  }
+
+  @media (min-width: 880px) {
+    .requests-columns {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 3rem;
+    }
+
+    .requests-form-layout {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 3rem;
+    }
+  }
+</style>

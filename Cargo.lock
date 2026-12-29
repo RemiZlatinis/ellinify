@@ -351,6 +351,7 @@ name = "ellinify-api"
 version = "0.1.0"
 dependencies = [
  "ellinify-core",
+ "reqwest",
  "serde",
  "serde_json",
  "thiserror",
