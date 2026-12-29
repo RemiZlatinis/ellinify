@@ -1,0 +1,59 @@
+=== 00-environment-install: Environment probe and frozen dependency install ===
+started_at: 2026-12-29T17:56:22.361Z
+finished_at: 2026-12-29T17:56:23.529Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 1168
+
+os: Linux 7.0.0-56-generic x64 (cpus=12)
+os.version: #56-Ubuntu SMP PREEMPT_DYNAMIC Mon Dec  7 15:38:14 UTC 2026
+repo_root: /home/remi/.t3/projects/ellinify
+HOME: /home/remi
+cargo_bin_dir: /home/remi/.cargo/bin
+cargo_exe_exists: true
+PATH (for child cargo commands): /home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/run/user/1000/fnm_multishells/2572994_1798471316799/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023
+$ bun --version
+  exit=0 (2ms)
+  --- stdout ---
+    1.4.3
+$ node --version
+  exit=0 (6ms)
+  --- stdout ---
+    v26.14.0
+$ python3 --version
+  exit=0 (25ms)
+  --- stdout ---
+    Python 3.14.4
+$ git --version
+  exit=0 (1ms)
+  --- stdout ---
+    git version 2.53.0
+$ rustc --version
+  exit=0 (450ms)
+  --- stdout ---
+    rustc 1.101.0 (4fe83d837 2026-12-22)
+$ cargo --version
+  exit=0 (81ms)
+  --- stdout ---
+    cargo 1.101.0 (6b5fa4792 2026-12-16)
+$ rustfmt --version
+  exit=0 (72ms)
+  --- stdout ---
+    rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)
+$ cargo clippy --version
+  exit=0 (90ms)
+  --- stdout ---
+    clippy 0.1.101 (4fe83d837d 2026-12-22)
+  [ok] cargo binary exists at /home/remi/.cargo/bin/cargo
+  [ok] bun version reported
+  [ok] rustc version reported
+  [ok] cargo version reported
+$ bun install --frozen-lockfile
+  exit=0 (431ms)
+  --- stdout ---
+    bun install v1.4.3 (c6da4a4d3)
+    
+    Checked 374 installs across 467 packages (no changes) [428.00ms]
+
+=== status: PASS ===

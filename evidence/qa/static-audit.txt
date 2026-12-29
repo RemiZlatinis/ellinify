@@ -1,0 +1,58 @@
+PASS tauri commands present — found get_app_state, refresh_catalog, refresh_detection, set_manual_game_dir, clear_manual_game_dir, install_mod, restore_mod, check_mod, open_known_path
+PASS tauri invoke_handler lists all 9 commands — get_app_state, refresh_catalog, refresh_detection, set_manual_game_dir, clear_manual_game_dir, install_mod, restore_mod, check_mod, open_known_path
+PASS tauri commands use rename_all camelCase — 9 annotations
+PASS command get_app_state args — rust=[refresh_catalog, refresh_detection] expected=[refresh_catalog, refresh_detection]
+PASS contract CommandName includes get_app_state
+PASS api.ts references get_app_state
+PASS command refresh_catalog args — rust=[] expected=[]
+PASS contract CommandName includes refresh_catalog
+PASS api.ts references refresh_catalog
+PASS command refresh_detection args — rust=[] expected=[]
+PASS contract CommandName includes refresh_detection
+PASS api.ts references refresh_detection
+PASS command set_manual_game_dir args — rust=[game_id, path] expected=[game_id, path]
+PASS contract CommandName includes set_manual_game_dir
+PASS api.ts references set_manual_game_dir
+PASS command clear_manual_game_dir args — rust=[game_id] expected=[game_id]
+PASS contract CommandName includes clear_manual_game_dir
+PASS api.ts references clear_manual_game_dir
+PASS command install_mod args — rust=[game_id, mode] expected=[game_id, mode]
+PASS contract CommandName includes install_mod
+PASS api.ts references install_mod
+PASS command restore_mod args — rust=[game_id] expected=[game_id]
+PASS contract CommandName includes restore_mod
+PASS api.ts references restore_mod
+PASS command check_mod args — rust=[game_id] expected=[game_id]
+PASS contract CommandName includes check_mod
+PASS api.ts references check_mod
+PASS command open_known_path args — rust=[game_id, kind] expected=[game_id, kind]
+PASS contract CommandName includes open_known_path
+PASS api.ts references open_known_path
+PASS api.ts sends camelCase arg refreshCatalog
+PASS api.ts sends camelCase arg refreshDetection
+PASS api.ts sends camelCase arg gameId
+PASS api.ts sends camelCase arg path
+PASS api.ts sends camelCase arg mode
+PASS api.ts sends camelCase arg kind
+PASS install-progress event name matches
+PASS capabilities minimal (core:default + dialog:allow-open) — ["core:default","dialog:allow-open"]
+PASS CSP default-src 'self' — default-src 'self'; script-src 'self'; style-src 'self' 'uns
+PASS CSP script-src 'self'
+PASS CSP no unsafe-eval
+PASS CSP connect-src ipc
+PASS frontendDist exists (dist/index.html)
+PASS all bundle icons exist
+PASS bundle targets include deb/rpm/appimage/nsis
+PASS NSIS installMode currentUser
+PASS crate lib name matches main.rs
+PASS src-tauri excluded from root workspace
+PASS src-tauri own workspace + lockfile
+PASS no DOM injection sinks in product TS/Astro sources
+PASS no remote JS/CSS/font assets in sources
+PASS std::os::unix usages are inside cfg(unix)
+PASS winreg dependency gated to cfg(windows)
+PASS winreg import gated behind cfg(windows)
+PASS no private keys/tokens in sources
+PASS release workflow uses no repository secrets — GITHUB_TOKEN only
+PASS main.tsx wraps App in AppStateProvider
+STATIC_AUDIT: PASS

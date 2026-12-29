@@ -1,0 +1,70 @@
+== typecheck ==
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+== test:ui ==
+$ vitest run
+
+ RUN  v5.1.2 /home/remi/.t3/projects/ellinify
+
+
+ Test Files  18 passed (18)
+      Tests  264 passed (264)
+   Start at  19:34:32
+   Duration  7.29s (tests 46%, environment 34%, import 9%, setup 8%, transform 3%)
+
+Environment  jsdom was created 18 times · 15.61s total, 34% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+TEST_UI_EXIT=0
+== test:scripts ==
+$ bun test scripts
+bun test v1.4.3 (c6da4a4d3)
+
+ 47 pass
+ 0 fail
+ 455 expect() calls
+Ran 47 tests across 5 files. [14.71s]
+TEST_SCRIPTS_EXIT=0
+== build:web ==
+$ vite build
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2303 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              1.42 kB │ gzip:   0.75 kB
+dist/assets/inter-vietnamese-wght-normal-BnELliOh.woff2      9.44 kB
+dist/assets/inter-greek-ext-wght-normal-C3crNfvN.woff2      10.53 kB
+dist/assets/inter-cyrillic-wght-normal-D0yUc97B.woff2       18.08 kB
+dist/assets/inter-greek-wght-normal-BtSaepdR.woff2          18.30 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BG0jYTdU.woff2   25.00 kB
+dist/assets/inter-latin-wght-normal-CYcOjjCb.woff2          49.08 kB
+dist/assets/inter-latin-ext-wght-normal-DZcvxkTI.woff2      81.76 kB
+dist/assets/inter-extra-wght-normal-DV7v7bcN.woff2         105.64 kB
+dist/assets/index-Cq5iSH6A.css                              36.21 kB │ gzip:   7.59 kB
+dist/assets/index-CYbGHiq9.js                              348.39 kB │ gzip: 103.79 kB
+
+✓ built in 1.81s
+BUILD_WEB_EXIT=0
+== payloads:verify ==
+$ bun test scripts/payloads
+bun test v1.4.3 (c6da4a4d3)
+
+ 6 pass
+ 0 fail
+ 90 expect() calls
+Ran 6 tests across 1 file. [5.67s]
+PAYLOADS_VERIFY_EXIT=0
+== catalog:validate ==
+$ bun run scripts/catalog/validate.ts
+catalog:validate ok: 2 games, 2 mods, 2 payloads (8 payload files)
+CATALOG_VALIDATE_EXIT=0
+== catalog:build ==
+$ bun run scripts/catalog/build.ts --site-url "http://127.0.0.1:8787"
+catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+CATALOG_BUILD_EXIT=0
+== catalog:build --check ==
+$ bun run scripts/catalog/build.ts --site-url "http://127.0.0.1:8787" --check
+catalog:build --check ok
+CATALOG_CHECK_EXIT=0

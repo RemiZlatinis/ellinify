@@ -1,0 +1,749 @@
+{
+  "schemaVersion": 1,
+  "tool": "scripts/release/verify_rc.ts",
+  "startedAt": "2026-12-29T17:56:22.360Z",
+  "finishedAt": "2026-12-29T17:59:58.220Z",
+  "durationMs": 215860,
+  "repoRoot": "/home/remi/.t3/projects/ellinify",
+  "environment": {
+    "os": {
+      "type": "Linux",
+      "release": "7.0.0-56-generic",
+      "version": "#56-Ubuntu SMP PREEMPT_DYNAMIC Mon Dec  7 15:38:14 UTC 2026",
+      "arch": "x64",
+      "platform": "linux",
+      "cpus": 12
+    },
+    "versions": {
+      "bun": "1.4.3",
+      "node": "v26.14.0",
+      "python3": "Python 3.14.4",
+      "git": "git version 2.53.0",
+      "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+      "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+      "rustfmt": "rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)",
+      "cargo-clippy": "clippy 0.1.101 (4fe83d837d 2026-12-22)"
+    },
+    "cargoBinDir": "/home/remi/.cargo/bin",
+    "PATH": "/home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/run/user/1000/fnm_multishells/2572994_1798471316799/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023"
+  },
+  "config": {
+    "siteUrl": "http://127.0.0.1:8787",
+    "sitePort": 8787,
+    "sourceDateEpoch": "1798416000",
+    "catalogGeneratedAt": "2026-12-28T00:00:00Z",
+    "catalogUrl": "http://127.0.0.1:8787/catalog/v1/catalog.json",
+    "workDir": "target/rc-work"
+  },
+  "overall": "fail",
+  "fatalError": null,
+  "counts": {
+    "total": 20,
+    "pass": 18,
+    "fail": 2,
+    "skip": 0
+  },
+  "failures": [
+    {
+      "id": "03-cargo-test",
+      "error": "command failed (exit 101): cargo test --workspace --locked\n...(truncated 29521 chars)...\nrchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----\n\nthread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4149338) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:\nassertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: \"shadow-of-mordor-goty\", mod_id: \"greek-el\", mod_version: \"0.1.0\", already_installed: false, patched_archives: [PatchArchiveSummary { path: \"hotchunk_Patch.arch05\", entries: [\"globalbundles\\\\globalresources_en.embb\", \"globalbundles\\\\globalresources_en.bndlxml05\"], backend: \"rust-ltar05\" }, PatchArchiveSummary { path: \"ui_assets.arch05\", entries: [\"interface\\\\bundles\\\\gfx\\\\font_latin.embb\", \"interface\\\\bundles\\\\gfx\\\\font_latin.bndlxml05\"], backend: \"rust-ltar05\" }], replaced_loose: [\"game/globalbundles/globalresources_en.embb\", \"game/interface/bundles/gfx/font_latin.embb\"], payload_files: [\"globalresources_en.embb\", \"globalresources_en.bndlxml05\", \"font_latin.embb\", \"font_latin.bndlxml05\"], warnings: [] }))\n  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]\n right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]\n\n\nfailures:\n    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent\n    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir\n    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n\ntest result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+    },
+    {
+      "id": "19-root-check",
+      "error": "command failed (exit 101): SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check\n...(truncated 30415 chars)...\nrchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----\n\nthread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4157819) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:\nassertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: \"shadow-of-mordor-goty\", mod_id: \"greek-el\", mod_version: \"0.1.0\", already_installed: false, patched_archives: [PatchArchiveSummary { path: \"hotchunk_Patch.arch05\", entries: [\"globalbundles\\\\globalresources_en.embb\", \"globalbundles\\\\globalresources_en.bndlxml05\"], backend: \"rust-ltar05\" }, PatchArchiveSummary { path: \"ui_assets.arch05\", entries: [\"interface\\\\bundles\\\\gfx\\\\font_latin.embb\", \"interface\\\\bundles\\\\gfx\\\\font_latin.bndlxml05\"], backend: \"rust-ltar05\" }], replaced_loose: [\"game/globalbundles/globalresources_en.embb\", \"game/interface/bundles/gfx/font_latin.embb\"], payload_files: [\"globalresources_en.embb\", \"globalresources_en.bndlxml05\", \"font_latin.embb\", \"font_latin.bndlxml05\"], warnings: [] }))\n  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]\n right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]\n\n\nfailures:\n    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent\n    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir\n    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n\ntest result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+    }
+  ],
+  "steps": [
+    {
+      "id": "00-environment-install",
+      "title": "Environment probe and frozen dependency install",
+      "status": "pass",
+      "durationMs": 1168,
+      "logFile": "evidence/rc/00-environment-install.log",
+      "commands": [
+        "bun --version",
+        "node --version",
+        "python3 --version",
+        "git --version",
+        "rustc --version",
+        "cargo --version",
+        "rustfmt --version",
+        "cargo clippy --version",
+        "bun install --frozen-lockfile"
+      ],
+      "notes": [],
+      "details": {
+        "versions": {
+          "bun": "1.4.3",
+          "node": "v26.14.0",
+          "python3": "Python 3.14.4",
+          "git": "git version 2.53.0",
+          "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+          "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+          "rustfmt": "rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)",
+          "cargo-clippy": "clippy 0.1.101 (4fe83d837d 2026-12-22)"
+        },
+        "os": {
+          "type": "Linux",
+          "release": "7.0.0-56-generic",
+          "version": "#56-Ubuntu SMP PREEMPT_DYNAMIC Mon Dec  7 15:38:14 UTC 2026",
+          "arch": "x64",
+          "platform": "linux",
+          "cpus": 12
+        },
+        "cargoPath": "/home/remi/.cargo/bin"
+      },
+      "error": null
+    },
+    {
+      "id": "01-cargo-fmt",
+      "title": "cargo fmt --all --check",
+      "status": "pass",
+      "durationMs": 436,
+      "logFile": "evidence/rc/01-cargo-fmt.log",
+      "commands": [
+        "cargo fmt --all --check"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "02-cargo-clippy",
+      "title": "cargo clippy --workspace --all-targets -- -D warnings",
+      "status": "pass",
+      "durationMs": 6035,
+      "logFile": "evidence/rc/02-cargo-clippy.log",
+      "commands": [
+        "cargo clippy --workspace --all-targets -- -D warnings"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "03-cargo-test",
+      "title": "cargo test --workspace --locked",
+      "status": "fail",
+      "durationMs": 43932,
+      "logFile": "evidence/rc/03-cargo-test.log",
+      "commands": [
+        "cargo test --workspace --locked"
+      ],
+      "notes": [],
+      "details": {},
+      "error": "command failed (exit 101): cargo test --workspace --locked\n...(truncated 29521 chars)...\nrchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----\n\nthread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4149338) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:\nassertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: \"shadow-of-mordor-goty\", mod_id: \"greek-el\", mod_version: \"0.1.0\", already_installed: false, patched_archives: [PatchArchiveSummary { path: \"hotchunk_Patch.arch05\", entries: [\"globalbundles\\\\globalresources_en.embb\", \"globalbundles\\\\globalresources_en.bndlxml05\"], backend: \"rust-ltar05\" }, PatchArchiveSummary { path: \"ui_assets.arch05\", entries: [\"interface\\\\bundles\\\\gfx\\\\font_latin.embb\", \"interface\\\\bundles\\\\gfx\\\\font_latin.bndlxml05\"], backend: \"rust-ltar05\" }], replaced_loose: [\"game/globalbundles/globalresources_en.embb\", \"game/interface/bundles/gfx/font_latin.embb\"], payload_files: [\"globalresources_en.embb\", \"globalresources_en.bndlxml05\", \"font_latin.embb\", \"font_latin.bndlxml05\"], warnings: [] }))\n  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]\n right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]\n\n\nfailures:\n    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent\n    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir\n    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n\ntest result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+    },
+    {
+      "id": "04-app-typecheck",
+      "title": "bun run typecheck (app TS)",
+      "status": "pass",
+      "durationMs": 5293,
+      "logFile": "evidence/rc/04-app-typecheck.log",
+      "commands": [
+        "bun run typecheck"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "05-test-ui",
+      "title": "bun run test:ui (Vitest)",
+      "status": "pass",
+      "durationMs": 7811,
+      "logFile": "evidence/rc/05-test-ui.log",
+      "commands": [
+        "bun run test:ui"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "06-test-scripts",
+      "title": "bun run test:scripts (Bun tests incl. release helpers)",
+      "status": "pass",
+      "durationMs": 12727,
+      "logFile": "evidence/rc/06-test-scripts.log",
+      "commands": [
+        "bun run test:scripts"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "07-build-web",
+      "title": "bun run build:web (Vite dist/)",
+      "status": "pass",
+      "durationMs": 1020,
+      "logFile": "evidence/rc/07-build-web.log",
+      "commands": [
+        "bun run build:web"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "08-payloads-verify",
+      "title": "bun run payloads:verify (real committed payload zips)",
+      "status": "pass",
+      "durationMs": 2288,
+      "logFile": "evidence/rc/08-payloads-verify.log",
+      "commands": [
+        "bun run payloads:verify"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "09-catalog-validate",
+      "title": "bun run catalog:validate (catalog sources)",
+      "status": "pass",
+      "durationMs": 1025,
+      "logFile": "evidence/rc/09-catalog-validate.log",
+      "commands": [
+        "bun run catalog:validate"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "10-catalog-build-local",
+      "title": "catalog:build with fixed epoch + local site URL",
+      "status": "pass",
+      "durationMs": 1080,
+      "logFile": "evidence/rc/10-catalog-build-local.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787"
+      ],
+      "notes": [],
+      "details": {
+        "catalogSha256": "1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4",
+        "catalogGeneratedAt": "2026-12-28T00:00:00Z",
+        "siteUrl": "http://127.0.0.1:8787",
+        "payloads": {
+          "shadow-of-mordor-greek-0.1.0.zip": {
+            "archive": "shadow-of-mordor-greek-0.1.0.zip",
+            "sha256": "61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2",
+            "size": 2978714,
+            "gameId": "shadow-of-mordor-goty"
+          },
+          "shadow-of-war-greek-0.1.0.zip": {
+            "archive": "shadow-of-war-greek-0.1.0.zip",
+            "sha256": "9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604",
+            "size": 17241509,
+            "gameId": "shadow-of-war"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "11-site-typecheck",
+      "title": "bun run site:typecheck (Astro check, catalog generated)",
+      "status": "pass",
+      "durationMs": 4780,
+      "logFile": "evidence/rc/11-site-typecheck.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:typecheck"
+      ],
+      "notes": [],
+      "details": {},
+      "error": null
+    },
+    {
+      "id": "12-site-build",
+      "title": "bun run site:build (site + catalog + payloads)",
+      "status": "pass",
+      "durationMs": 3169,
+      "logFile": "evidence/rc/12-site-build.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build"
+      ],
+      "notes": [],
+      "details": {
+        "catalogSha256": "1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4",
+        "zipHashes": {
+          "shadow-of-mordor-greek-0.1.0.zip": {
+            "sha256": "61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2",
+            "size": 2978714
+          },
+          "shadow-of-war-greek-0.1.0.zip": {
+            "sha256": "9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604",
+            "size": 17241509
+          }
+        },
+        "pages": [
+          "index.html",
+          "games/index.html",
+          "safety/index.html",
+          "requests/index.html",
+          "credits/index.html",
+          "404.html"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "13-site-test",
+      "title": "bun run site:test (site tests + verify_site)",
+      "status": "pass",
+      "durationMs": 3946,
+      "logFile": "evidence/rc/13-site-test.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test"
+      ],
+      "notes": [],
+      "details": {
+        "siteCatalogSha256": "1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4",
+        "distCatalogSha256": "1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4",
+        "deterministic": true
+      },
+      "error": null
+    },
+    {
+      "id": "14-catalog-build-check",
+      "title": "catalog:build --check deterministic outputs",
+      "status": "pass",
+      "durationMs": 1121,
+      "logFile": "evidence/rc/14-catalog-build-check.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --check --site-url http://127.0.0.1:8787"
+      ],
+      "notes": [],
+      "details": {
+        "checkPassed": true,
+        "siteUrl": "http://127.0.0.1:8787",
+        "sourceDateEpoch": "1798416000"
+      },
+      "error": null
+    },
+    {
+      "id": "15-http-site",
+      "title": "Serve website/dist on 127.0.0.1:8787 + HTTP catalog/zips/pages checks",
+      "status": "pass",
+      "durationMs": 56,
+      "logFile": "evidence/rc/15-http-site.log",
+      "commands": [],
+      "notes": [],
+      "details": {
+        "server": {
+          "host": "127.0.0.1",
+          "port": 8787,
+          "dist": "website/dist"
+        },
+        "catalog": {
+          "status": 200,
+          "sha256": "1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4",
+          "bytes": 10718
+        },
+        "zips": [
+          {
+            "gameId": "shadow-of-mordor-goty",
+            "url": "http://127.0.0.1:8787/downloads/shadow-of-mordor-greek-0.1.0.zip",
+            "status": 200,
+            "sha256": "61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2",
+            "size": 2978714
+          },
+          {
+            "gameId": "shadow-of-war",
+            "url": "http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.1.0.zip",
+            "status": 200,
+            "sha256": "9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604",
+            "size": 17241509
+          }
+        ],
+        "pages": [
+          {
+            "route": "/",
+            "status": 200,
+            "markers": [
+              "Ελληνικά στα παιχνίδια σου.",
+              "Ellinify"
+            ]
+          },
+          {
+            "route": "/games/",
+            "status": 200,
+            "markers": [
+              "Παιχνίδια",
+              "Shadow of Mordor",
+              "Shadow of War"
+            ]
+          },
+          {
+            "route": "/safety/",
+            "status": 200,
+            "markers": [
+              "Ασφάλεια"
+            ]
+          },
+          {
+            "route": "/requests/",
+            "status": 200,
+            "markers": [
+              "Ζήτα ένα παιχνίδι"
+            ]
+          },
+          {
+            "route": "/credits/",
+            "status": 200,
+            "markers": [
+              "Ευχαριστίες"
+            ]
+          }
+        ],
+        "robots": {
+          "status": 200
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "16-cli-build",
+      "title": "cargo build -p ellinify-cli --locked",
+      "status": "pass",
+      "durationMs": 449,
+      "logFile": "evidence/rc/16-cli-build.log",
+      "commands": [
+        "cargo build -p ellinify-cli --locked",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --version"
+      ],
+      "notes": [],
+      "details": {
+        "binary": "target/debug/ellinify-cli",
+        "version": "ellinify-cli 0.1.0"
+      },
+      "error": null
+    },
+    {
+      "id": "17-cli-e2e-http-catalog",
+      "title": "CLI real-payload E2E over HTTP catalog (SoM + SoW)",
+      "status": "pass",
+      "durationMs": 12365,
+      "logFile": "evidence/rc/17-cli-e2e-http-catalog.log",
+      "commands": [
+        "bun run fixtures:make -- --out /home/remi/.t3/projects/ellinify/target/rc-work/fixtures --site-url http://127.0.0.1:8787",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs detect --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs status --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs install --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs check --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs install --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs restore --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs detect --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs status --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs install --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs check --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs install --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json",
+        "/home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs restore --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json"
+      ],
+      "notes": [],
+      "details": {
+        "fixturesDir": "target/rc-work/fixtures",
+        "catalogUrl": "http://127.0.0.1:8787/catalog/v1/catalog.json",
+        "games": {
+          "som": {
+            "gameId": "shadow-of-mordor-goty",
+            "fixtureGameDir": "target/rc-work/fixtures/games/som",
+            "payload": {
+              "archive": "shadow-of-mordor-greek-0.1.0.zip",
+              "url": "http://127.0.0.1:8787/downloads/shadow-of-mordor-greek-0.1.0.zip",
+              "sha256": "61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2",
+              "size": 2978714,
+              "cachePath": "target/rc-work/apps/som/cache/payloads/downloads/61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2.zip",
+              "cacheVerified": true
+            },
+            "archcfg": {
+              "originalSha256": "e1be550f66e855f42ff8d5b31ec84e312c6ba3bef91333abd3282ae0169e3f6d",
+              "installedSha256": "37f42b498b2cf1fd1a907a6b84759cdcea1d5ba15fca3d816173d2d0b4816515",
+              "restoredSha256": "e1be550f66e855f42ff8d5b31ec84e312c6ba3bef91333abd3282ae0169e3f6d",
+              "originalSize": 140,
+              "installedSize": 155,
+              "markerLineCountInstalled": 1,
+              "restoredByteIdentical": true
+            },
+            "tree": {
+              "originalDigest": "e0fe0a108b5b7cc0d1ae99c466d75db9f69f241e2f41de51ea87bf09d290fb81",
+              "restoredDigest": "e0fe0a108b5b7cc0d1ae99c466d75db9f69f241e2f41de51ea87bf09d290fb81",
+              "restoredIdentical": true
+            },
+            "manifest": {
+              "createdAt": "2026-12-29T17:57:59.285889069Z",
+              "installedSha256": "37f42b498b2cf1fd1a907a6b84759cdcea1d5ba15fca3d816173d2d0b4816515",
+              "createdCount": 2,
+              "backupOriginalSha256": "e1be550f66e855f42ff8d5b31ec84e312c6ba3bef91333abd3282ae0169e3f6d"
+            },
+            "states": {
+              "detectCatalogSource": "remote",
+              "statusCatalogSource": "cache",
+              "statusBefore": "not_installed",
+              "installStatus": "installed",
+              "installMode": "overlay",
+              "installVersion": "0.1.0",
+              "installedAt": "2026-12-29T17:57:59.285889069+00:00",
+              "checkStatus": "installed",
+              "checkOk": true,
+              "checkItemCount": 8,
+              "checkItems": [
+                {
+                  "id": "manifest",
+                  "status": "ok"
+                },
+                {
+                  "id": "backup",
+                  "status": "ok"
+                },
+                {
+                  "id": "overlay_files",
+                  "status": "ok"
+                },
+                {
+                  "id": "overlay_foreign",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_line",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_crlf",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_original_match",
+                  "status": "ok"
+                },
+                {
+                  "id": "config_matches_manifest",
+                  "status": "ok"
+                }
+              ],
+              "reinstallStatus": "installed",
+              "reinstallCheckOk": true,
+              "restoreKind": "app",
+              "restoreOutcome": "restored",
+              "restoreKeptBackup": false,
+              "restoreStatus": "not_installed"
+            },
+            "idempotence": {
+              "sameNormalizedState": true,
+              "archcfgBytesUnchanged": true,
+              "markerLineCountAfterReinstall": 1,
+              "backupOriginalUnchanged": true,
+              "overlayFilesUnchanged": true,
+              "installedAtUnchanged": true,
+              "manifestCreatedAtUnchanged": true
+            },
+            "jsonSha256": {
+              "detect": "615454a6cf0f0c21e7ea3570aa02e4ddcaaa777af0c4ff93e9cffb8ff63a8aa5",
+              "statusBefore": "e3e27fa00fed6268a2e6775d870e21aeb7e9bc3bb74fd069984e13ffe231558e",
+              "install": "fae4dd7fb21882f64229849b146e3b7d4009b9f39a832fd47fffae089120f5c4",
+              "check": "321314095c09582e5e7ad46440d75d7a20df62b84023e91f1eddc3ec692e907b",
+              "reinstall": "fae4dd7fb21882f64229849b146e3b7d4009b9f39a832fd47fffae089120f5c4",
+              "restore": "14a2dc6d6668d66151ddd77cdd8a530bac3e7b44f8ca97c146e2bb39e217313a"
+            }
+          },
+          "sow": {
+            "gameId": "shadow-of-war",
+            "fixtureGameDir": "target/rc-work/fixtures/games/sow",
+            "payload": {
+              "archive": "shadow-of-war-greek-0.1.0.zip",
+              "url": "http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.1.0.zip",
+              "sha256": "9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604",
+              "size": 17241509,
+              "cachePath": "target/rc-work/apps/sow/cache/payloads/downloads/9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604.zip",
+              "cacheVerified": true
+            },
+            "archcfg": {
+              "originalSha256": "4e0640b6eaeba5ae5881b9ce6aa1ecce8e5781ef266aa9c8aab0a248412ff9e8",
+              "installedSha256": "a5e6cbf540cfcf2a7362270b118a6899983c622b0af84753b2d64b2c0de7b4fe",
+              "restoredSha256": "4e0640b6eaeba5ae5881b9ce6aa1ecce8e5781ef266aa9c8aab0a248412ff9e8",
+              "originalSize": 287,
+              "installedSize": 302,
+              "markerLineCountInstalled": 1,
+              "restoredByteIdentical": true
+            },
+            "tree": {
+              "originalDigest": "509cf68fdf495638043ac96e39d464ce89da0b34eecae74fe4ea4e5e31fe8f1b",
+              "restoredDigest": "509cf68fdf495638043ac96e39d464ce89da0b34eecae74fe4ea4e5e31fe8f1b",
+              "restoredIdentical": true
+            },
+            "manifest": {
+              "createdAt": "2026-12-29T17:58:03.408199833Z",
+              "installedSha256": "a5e6cbf540cfcf2a7362270b118a6899983c622b0af84753b2d64b2c0de7b4fe",
+              "createdCount": 4,
+              "backupOriginalSha256": "4e0640b6eaeba5ae5881b9ce6aa1ecce8e5781ef266aa9c8aab0a248412ff9e8"
+            },
+            "states": {
+              "detectCatalogSource": "remote",
+              "statusCatalogSource": "cache",
+              "statusBefore": "not_installed",
+              "installStatus": "installed",
+              "installMode": "overlay",
+              "installVersion": "0.1.0",
+              "installedAt": "2026-12-29T17:58:03.408199833+00:00",
+              "checkStatus": "installed",
+              "checkOk": true,
+              "checkItemCount": 8,
+              "checkItems": [
+                {
+                  "id": "manifest",
+                  "status": "ok"
+                },
+                {
+                  "id": "backup",
+                  "status": "ok"
+                },
+                {
+                  "id": "overlay_files",
+                  "status": "ok"
+                },
+                {
+                  "id": "overlay_foreign",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_line",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_crlf",
+                  "status": "ok"
+                },
+                {
+                  "id": "archcfg_original_match",
+                  "status": "ok"
+                },
+                {
+                  "id": "config_matches_manifest",
+                  "status": "ok"
+                }
+              ],
+              "reinstallStatus": "installed",
+              "reinstallCheckOk": true,
+              "restoreKind": "app",
+              "restoreOutcome": "restored",
+              "restoreKeptBackup": false,
+              "restoreStatus": "not_installed"
+            },
+            "idempotence": {
+              "sameNormalizedState": true,
+              "archcfgBytesUnchanged": true,
+              "markerLineCountAfterReinstall": 1,
+              "backupOriginalUnchanged": true,
+              "overlayFilesUnchanged": true,
+              "installedAtUnchanged": true,
+              "manifestCreatedAtUnchanged": true
+            },
+            "jsonSha256": {
+              "detect": "b615e5719e4f2aa902ea5214a733ff7453b3b3757e81c483dfabec6dac332718",
+              "statusBefore": "be76c70505756aa340b4f094c0c6ed668f0a83d3ec2b312f2d24249ce4d21a9f",
+              "install": "1bc07904e74af9e39a92a218b3c921dd72f183e928d594f373b074f62cf8f4f2",
+              "check": "cdc0be810f62b8468941fa2fbb225d88cc857ec5f6bba1d4bb1b03afab4bf99a",
+              "reinstall": "1bc07904e74af9e39a92a218b3c921dd72f183e928d594f373b074f62cf8f4f2",
+              "restore": "03e5cf76d83911b974122e9c240534d7b975191bd3395094fbdf3861230170b6"
+            }
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "18-legacy-parity",
+      "title": "Legacy parity harness --no-build",
+      "status": "pass",
+      "durationMs": 56230,
+      "logFile": "evidence/rc/18-legacy-parity.log",
+      "commands": [
+        "bun run scripts/parity/run_parity.ts --no-build"
+      ],
+      "notes": [],
+      "details": {
+        "resultsFile": "evidence/parity/results.json",
+        "finishedAt": "2026-12-29T17:59:07.279Z",
+        "scenarioCount": 8,
+        "passedScenarios": 8,
+        "totalChecks": 92,
+        "passedChecks": 92,
+        "totalDiffs": 0,
+        "scenarios": [
+          {
+            "id": "1-som-overlay-install",
+            "ok": true,
+            "checks": "7/7",
+            "diffs": 0,
+            "notes": 1
+          },
+          {
+            "id": "2-sow-overlay-install",
+            "ok": true,
+            "checks": "7/7",
+            "diffs": 0,
+            "notes": 1
+          },
+          {
+            "id": "3-som-archive-mode",
+            "ok": true,
+            "checks": "12/12",
+            "diffs": 0,
+            "notes": 11
+          },
+          {
+            "id": "4-reinstall-idempotent",
+            "ok": true,
+            "checks": "14/14",
+            "diffs": 0,
+            "notes": 2
+          },
+          {
+            "id": "5-restore-untouched",
+            "ok": true,
+            "checks": "10/10",
+            "diffs": 0,
+            "notes": 2
+          },
+          {
+            "id": "6-restore-partial-other-mod",
+            "ok": true,
+            "checks": "12/12",
+            "diffs": 0,
+            "notes": 4
+          },
+          {
+            "id": "7-preflight-failures",
+            "ok": true,
+            "checks": "22/22",
+            "diffs": 0,
+            "notes": 2
+          },
+          {
+            "id": "8-legacy-overlay-restore",
+            "ok": true,
+            "checks": "8/8",
+            "diffs": 0,
+            "notes": 2
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "19-root-check",
+      "title": "bun run check aggregate gate",
+      "status": "fail",
+      "durationMs": 50901,
+      "logFile": "evidence/rc/19-root-check.log",
+      "commands": [
+        "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check"
+      ],
+      "notes": [],
+      "details": {},
+      "error": "command failed (exit 101): SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check\n...(truncated 30415 chars)...\nrchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----\n\nthread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4157819) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:\nassertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: \"shadow-of-mordor-goty\", mod_id: \"greek-el\", mod_version: \"0.1.0\", already_installed: false, patched_archives: [PatchArchiveSummary { path: \"hotchunk_Patch.arch05\", entries: [\"globalbundles\\\\globalresources_en.embb\", \"globalbundles\\\\globalresources_en.bndlxml05\"], backend: \"rust-ltar05\" }, PatchArchiveSummary { path: \"ui_assets.arch05\", entries: [\"interface\\\\bundles\\\\gfx\\\\font_latin.embb\", \"interface\\\\bundles\\\\gfx\\\\font_latin.bndlxml05\"], backend: \"rust-ltar05\" }], replaced_loose: [\"game/globalbundles/globalresources_en.embb\", \"game/interface/bundles/gfx/font_latin.embb\"], payload_files: [\"globalresources_en.embb\", \"globalresources_en.bndlxml05\", \"font_latin.embb\", \"font_latin.bndlxml05\"], warnings: [] }))\n  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]\n right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]\n\n\nfailures:\n    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent\n    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir\n    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent\n\ntest result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+    }
+  ]
+}

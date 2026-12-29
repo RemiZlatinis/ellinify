@@ -1,0 +1,271 @@
+===== FINAL GATES (A28) =====
+2026-12-29T17:47:56Z
+== cargo fmt --all --check ==
+FMT_EXIT=0
+== cargo clippy --workspace --all-targets -- -D warnings ==
+   = note: `-D clippy::type-complexity` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: could not compile `ellinify-core` (test "qa_catalog") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+CLIPPY_EXIT=101
+== cargo test --workspace --locked ==
+     Running unittests src/lib.rs (target/debug/build/ellinify-api/c2d1db384ddf63eb/out/ellinify_api-c2d1db384ddf63eb)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/dto_contract.rs (target/debug/build/ellinify-api/1395daa9801dee80/out/dto_contract-1395daa9801dee80)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/errors_greek.rs (target/debug/build/ellinify-api/c61f21a03a405211/out/errors_greek-c61f21a03a405211)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/qa_api.rs (target/debug/build/ellinify-api/0111050be3711431/out/qa_api-0111050be3711431)
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.00s
+     Running tests/service_archive_legacy.rs (target/debug/build/ellinify-api/83c2931a2f6a9d8d/out/service_archive_legacy-83c2931a2f6a9d8d)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.88s
+     Running tests/service_catalog.rs (target/debug/build/ellinify-api/b031f731c7ca4edb/out/service_catalog-b031f731c7ca4edb)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/service_state.rs (target/debug/build/ellinify-api/c18436d504d23e63/out/service_state-c18436d504d23e63)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.64s
+     Running unittests src/main.rs (target/debug/build/ellinify-cli/c8dda7e1c05d0ce0/out/ellinify_cli-c8dda7e1c05d0ce0)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli.rs (target/debug/build/ellinify-cli/b982a2ce675dcac2/out/cli-b982a2ce675dcac2)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.15s
+     Running tests/qa_cli.rs (target/debug/build/ellinify-cli/ad95ded21dc50b66/out/qa_cli-ad95ded21dc50b66)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+     Running unittests src/lib.rs (target/debug/build/ellinify-core/1f284840ecdb5c8b/out/ellinify_core-1f284840ecdb5c8b)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/archcfg_vectors.rs (target/debug/build/ellinify-core/4344bacaa6c0e945/out/archcfg_vectors-4344bacaa6c0e945)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/archive_ltar05.rs (target/debug/build/ellinify-core/0677aa08ada4c1e2/out/archive_ltar05-0677aa08ada4c1e2)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/archive_mode.rs (target/debug/build/ellinify-core/e50590a80a932110/out/archive_mode-e50590a80a932110)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/catalog_loader.rs (target/debug/build/ellinify-core/6d5bc819ec49042f/out/catalog_loader-6d5bc819ec49042f)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/catalog_repo.rs (target/debug/build/ellinify-core/dae56e61333f149e/out/catalog_repo-dae56e61333f149e)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/contracts_schema.rs (target/debug/build/ellinify-core/58344aaf69b8602d/out/contracts_schema-58344aaf69b8602d)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/contracts_serde.rs (target/debug/build/ellinify-core/72bb5dc832855157/out/contracts_serde-72bb5dc832855157)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/contracts_testkit.rs (target/debug/build/ellinify-core/21dcbb660f5a7e38/out/contracts_testkit-21dcbb660f5a7e38)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/coordinator_archive_manifest.rs (target/debug/build/ellinify-core/6be33a2d4af721eb/out/coordinator_archive_manifest-6be33a2d4af721eb)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_steam.rs (target/debug/build/ellinify-core/ca59d472c184d9ce/out/detect_steam-ca59d472c184d9ce)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_validation.rs (target/debug/build/ellinify-core/5de08b99fa01ca04/out/detect_validation-5de08b99fa01ca04)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_vdf.rs (target/debug/build/ellinify-core/1e2d3717526a7cfb/out/detect_vdf-1e2d3717526a7cfb)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/install_backup.rs (target/debug/build/ellinify-core/040da53614cf60ff/out/install_backup-040da53614cf60ff)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/install_overlay.rs (target/debug/build/ellinify-core/3b0082e02cc7a450/out/install_overlay-3b0082e02cc7a450)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/install_restore.rs (target/debug/build/ellinify-core/32cbf197d9e9e570/out/install_restore-32cbf197d9e9e570)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/install_state.rs (target/debug/build/ellinify-core/330671c21d25a1cd/out/install_state-330671c21d25a1cd)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/payload_download.rs (target/debug/build/ellinify-core/b2ceb43cc8c51755/out/payload_download-b2ceb43cc8c51755)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/payload_extract.rs (target/debug/build/ellinify-core/8cfb3afc76857e27/out/payload_extract-8cfb3afc76857e27)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_archive.rs (target/debug/build/ellinify-core/843f100732627b5a/out/qa_archive-843f100732627b5a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_catalog.rs (target/debug/build/ellinify-core/b1f287a2a19b2ae1/out/qa_catalog-b1f287a2a19b2ae1)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_engine.rs (target/debug/build/ellinify-core/017f7bc0967863b5/out/qa_engine-017f7bc0967863b5)
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_security.rs (target/debug/build/ellinify-core/940043b2190ba7c0/out/qa_security-940043b2190ba7c0)
+test install_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
+test restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
+test restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir ... FAILED
+test install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent ... FAILED
+failures:
+failures:
+    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent
+    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent
+    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir
+    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent
+test result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+CARGO_TEST_EXIT=101
+== cargo build -p ellinify-cli --locked ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+BUILD_CLI_EXIT=0
+== bun run typecheck ==
+$ tsc --noEmit
+src/test/qa_ui.test.tsx(10,3): error TS6133: 'setMockScenario' is declared but its value is never read.
+TYPECHECK_EXIT=2
+== bun run test:ui ==
+   Start at  19:48:33
+   Duration  10.73s (tests 64%, environment 19%, import 10%, setup 4%, transform 2%)
+
+    Isolate  19 workers spawned · ~1.03s startup each (spawn + environment, per file)
+             at least ~749ms faster with isolate: false — reuses workers across files instead of one per file
+
+TEST_UI_EXIT=0
+== bun run test:scripts ==
+ 53 pass
+ 0 fail
+ 479 expect() calls
+Ran 53 tests across 6 files. [13.20s]
+TEST_SCRIPTS_EXIT=0
+== bun run build:web ==
+dist/assets/index-CYbGHiq9.js                              348.39 kB │ gzip: 103.79 kB
+
+✓ built in 287ms
+BUILD_WEB_EXIT=0
+== bun run payloads:verify ==
+ 0 fail
+ 90 expect() calls
+Ran 6 tests across 1 file. [2.40s]
+PAYLOADS_VERIFY_EXIT=0
+== bun run catalog:validate ==
+$ bun run scripts/catalog/validate.ts
+catalog:validate ok: 2 games, 2 mods, 2 payloads (8 payload files)
+CATALOG_VALIDATE_EXIT=0
+== catalog build ==
+$ bun run scripts/catalog/build.ts --site-url "http://127.0.0.1:8787"
+catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+CATALOG_BUILD_EXIT=0
+== catalog build --check ==
+$ bun run scripts/catalog/build.ts --site-url "http://127.0.0.1:8787" --check
+catalog:build --check ok
+CATALOG_CHECK_EXIT=0
+== bun run site:typecheck ==
+- 0 warnings
+- 2 hints
+
+SITE_TYPECHECK_EXIT=0
+== site:build ==
+19:49:14 [build] ✓ Completed in 1.29s.
+19:49:14 [build] 6 page(s) built in 1.38s
+19:49:14 [build] Complete!
+SITE_BUILD_EXIT=0
+== site:test ==
+19:49:19 ✓ Completed in 56ms.
+
+19:49:19 [build] ✓ Completed in 1.46s.
+19:49:19 [build] 6 page(s) built in 1.59s
+19:49:19 [build] Complete!
+bun test v1.4.3 (c6da4a4d3)
+
+ 69 pass
+ 0 fail
+ 991 expect() calls
+Ran 69 tests across 4 files. [682.00ms]
+verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
+SITE_TEST_EXIT=0
+== parity --no-build ==
+
+=== SUMMARY ===
+PASS  1-som-overlay-install — Shadow of Mordor overlay fresh install (7/7 checks, 0 diffs)
+PASS  2-sow-overlay-install — Shadow of War overlay fresh install (7/7 checks, 0 diffs)
+PASS  3-som-archive-mode — Shadow of Mordor archive mode (LTAR v3 patch + restore) (12/12 checks, 0 diffs)
+PASS  4-reinstall-idempotent — Reinstall / idempotency both games (14/14 checks, 0 diffs)
+PASS  5-restore-untouched — Restore untouched byte-identical both games (10/10 checks, 0 diffs)
+PASS  6-restore-partial-other-mod — Restore with another mod line added after install (12/12 checks, 0 diffs)
+PASS  7-preflight-failures — Preflight failures (LF-only, foreign overlay, legacy install present) (22/22 checks, 0 diffs)
+PASS  8-legacy-overlay-restore — Legacy overlay restore parity (SoM + SoW) (8/8 checks, 0 diffs)
+overall: PASS
+finished: 2026-12-29T17:50:25.473Z
+PARITY_EXIT=0
+
+===== POST-FIX RECHECK (QA test lint/import fixed) =====
+== cargo fmt --all --check ==
+FMT_RECHECK_EXIT=0
+== cargo clippy --workspace --all-targets -- -D warnings ==
+    Checking ellinify-api v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-api)
+    Checking ellinify-cli v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.96s
+CLIPPY_RECHECK_EXIT=0
+== bun run typecheck ==
+$ tsc --noEmit
+TYPECHECK_RECHECK_EXIT=0
+== bun run test:ui (qa file only) ==
+      Tests  6 passed (6)
+   Start at  19:51:22
+   Duration  2.83s (tests 60%, environment 22%, import 7%, setup 6%, transform 5%)
+
+QA_UI_RECHECK_EXIT=0
+
+===== cargo test --workspace --locked --no-fail-fast (full QA + baseline counts) =====
+     Running unittests src/lib.rs (target/debug/build/ellinify-api/c2d1db384ddf63eb/out/ellinify_api-c2d1db384ddf63eb)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/dto_contract.rs (target/debug/build/ellinify-api/1395daa9801dee80/out/dto_contract-1395daa9801dee80)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/errors_greek.rs (target/debug/build/ellinify-api/c61f21a03a405211/out/errors_greek-c61f21a03a405211)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/qa_api.rs (target/debug/build/ellinify-api/0111050be3711431/out/qa_api-0111050be3711431)
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.89s
+     Running tests/service_archive_legacy.rs (target/debug/build/ellinify-api/83c2931a2f6a9d8d/out/service_archive_legacy-83c2931a2f6a9d8d)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s
+     Running tests/service_catalog.rs (target/debug/build/ellinify-api/b031f731c7ca4edb/out/service_catalog-b031f731c7ca4edb)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/service_state.rs (target/debug/build/ellinify-api/c18436d504d23e63/out/service_state-c18436d504d23e63)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.26s
+     Running unittests src/main.rs (target/debug/build/ellinify-cli/c8dda7e1c05d0ce0/out/ellinify_cli-c8dda7e1c05d0ce0)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli.rs (target/debug/build/ellinify-cli/b982a2ce675dcac2/out/cli-b982a2ce675dcac2)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.65s
+     Running tests/qa_cli.rs (target/debug/build/ellinify-cli/ad95ded21dc50b66/out/qa_cli-ad95ded21dc50b66)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+     Running unittests src/lib.rs (target/debug/build/ellinify-core/1f284840ecdb5c8b/out/ellinify_core-1f284840ecdb5c8b)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/archcfg_vectors.rs (target/debug/build/ellinify-core/4344bacaa6c0e945/out/archcfg_vectors-4344bacaa6c0e945)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/archive_ltar05.rs (target/debug/build/ellinify-core/0677aa08ada4c1e2/out/archive_ltar05-0677aa08ada4c1e2)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/archive_mode.rs (target/debug/build/ellinify-core/e50590a80a932110/out/archive_mode-e50590a80a932110)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/catalog_loader.rs (target/debug/build/ellinify-core/6d5bc819ec49042f/out/catalog_loader-6d5bc819ec49042f)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/catalog_repo.rs (target/debug/build/ellinify-core/dae56e61333f149e/out/catalog_repo-dae56e61333f149e)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/contracts_schema.rs (target/debug/build/ellinify-core/58344aaf69b8602d/out/contracts_schema-58344aaf69b8602d)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/contracts_serde.rs (target/debug/build/ellinify-core/72bb5dc832855157/out/contracts_serde-72bb5dc832855157)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/contracts_testkit.rs (target/debug/build/ellinify-core/21dcbb660f5a7e38/out/contracts_testkit-21dcbb660f5a7e38)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/coordinator_archive_manifest.rs (target/debug/build/ellinify-core/6be33a2d4af721eb/out/coordinator_archive_manifest-6be33a2d4af721eb)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_steam.rs (target/debug/build/ellinify-core/ca59d472c184d9ce/out/detect_steam-ca59d472c184d9ce)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_validation.rs (target/debug/build/ellinify-core/5de08b99fa01ca04/out/detect_validation-5de08b99fa01ca04)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/detect_vdf.rs (target/debug/build/ellinify-core/1e2d3717526a7cfb/out/detect_vdf-1e2d3717526a7cfb)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/install_backup.rs (target/debug/build/ellinify-core/040da53614cf60ff/out/install_backup-040da53614cf60ff)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/install_overlay.rs (target/debug/build/ellinify-core/3b0082e02cc7a450/out/install_overlay-3b0082e02cc7a450)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/install_restore.rs (target/debug/build/ellinify-core/32cbf197d9e9e570/out/install_restore-32cbf197d9e9e570)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/install_state.rs (target/debug/build/ellinify-core/330671c21d25a1cd/out/install_state-330671c21d25a1cd)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/payload_download.rs (target/debug/build/ellinify-core/b2ceb43cc8c51755/out/payload_download-b2ceb43cc8c51755)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+     Running tests/payload_extract.rs (target/debug/build/ellinify-core/8cfb3afc76857e27/out/payload_extract-8cfb3afc76857e27)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_archive.rs (target/debug/build/ellinify-core/843f100732627b5a/out/qa_archive-843f100732627b5a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_catalog.rs (target/debug/build/ellinify-core/b1f287a2a19b2ae1/out/qa_catalog-b1f287a2a19b2ae1)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_engine.rs (target/debug/build/ellinify-core/017f7bc0967863b5/out/qa_engine-017f7bc0967863b5)
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/qa_security.rs (target/debug/build/ellinify-core/940043b2190ba7c0/out/qa_security-940043b2190ba7c0)
+test restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir ... FAILED
+test install_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
+test restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
+test install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent ... FAILED
+failures:
+failures:
+test result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/settings_cache.rs (target/debug/build/ellinify-core/9b1722e64f72bc84/out/settings_cache-9b1722e64f72bc84)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/settings_paths.rs (target/debug/build/ellinify-core/504a6c26a62db72a/out/settings_paths-504a6c26a62db72a)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/settings_store.rs (target/debug/build/ellinify-core/c07681f76a79dbc5/out/settings_store-c07681f76a79dbc5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+CARGO_TEST_NOFAILFAST_EXIT=101

@@ -1,0 +1,20 @@
+=== 16-cli-build: cargo build -p ellinify-cli --locked ===
+started_at: 2026-12-29T17:57:58.261Z
+finished_at: 2026-12-29T17:57:58.710Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 449
+
+$ cargo build -p ellinify-cli --locked
+  exit=0 (443ms)
+  --- stderr ---
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+  [ok] CLI binary exists: target/debug/ellinify-cli
+$ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --version
+  exit=0 (5ms)
+  --- stdout ---
+    ellinify-cli 0.1.0
+  [ok] CLI --version reports ellinify-cli (ellinify-cli 0.1.0)
+
+=== status: PASS ===

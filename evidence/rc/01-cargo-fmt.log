@@ -1,0 +1,12 @@
+=== 01-cargo-fmt: cargo fmt --all --check ===
+started_at: 2026-12-29T17:56:23.530Z
+finished_at: 2026-12-29T17:56:23.965Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 436
+
+$ cargo fmt --all --check
+  exit=0 (435ms)
+
+=== status: PASS ===

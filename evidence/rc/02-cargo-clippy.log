@@ -1,0 +1,23 @@
+=== 02-cargo-clippy: cargo clippy --workspace --all-targets -- -D warnings ===
+started_at: 2026-12-29T17:56:23.965Z
+finished_at: 2026-12-29T17:56:30.000Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 6035
+
+$ cargo clippy --workspace --all-targets -- -D warnings
+  exit=0 (6035ms)
+  --- stderr ---
+       Compiling ring v0.17.14
+       Compiling rustls v0.23.49
+        Checking rustls-webpki v0.103.17
+        Checking tokio-rustls v0.26.6
+        Checking hyper-rustls v0.27.11
+        Checking reqwest v0.12.28
+        Checking ellinify-core v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-core)
+        Checking ellinify-api v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-api)
+        Checking ellinify-cli v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-cli)
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.98s
+
+=== status: PASS ===

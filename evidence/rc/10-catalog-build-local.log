@@ -1,0 +1,54 @@
+=== 10-catalog-build-local: catalog:build with fixed epoch + local site URL ===
+started_at: 2026-12-29T17:57:44.108Z
+finished_at: 2026-12-29T17:57:45.188Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 1080
+
+$ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787
+  exit=0 (1010ms)
+  --- stdout ---
+    catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+  --- stderr ---
+    $ bun run scripts/catalog/build.ts --site-url "http://127.0.0.1:8787"
+  [ok] catalog build output exists: dist/catalog/v1/catalog.json
+  [ok] catalog build output exists: website/public/catalog/v1/catalog.json
+  [ok] catalog build output exists: website/src/generated/catalog.json
+  [ok] built catalog schema_version == 1
+  [ok] built catalog site_url == http://127.0.0.1:8787
+  [ok] built catalog generated_at == 2026-12-28T00:00:00Z
+  [ok] website/public catalog copy byte-identical to dist catalog
+  [ok] built catalog has 2 games
+  [ok] built catalog game ids are shadow-of-mordor-goty and shadow-of-war
+  [ok] game shadow-of-mordor-goty has 1 mod
+  [ok] shadow-of-mordor-goty payload URL is local site URL (http://127.0.0.1:8787/downloads/shadow-of-mordor-greek-0.1.0.zip)
+  [ok] shadow-of-mordor-goty payload URL ends with .zip
+  [ok] shadow-of-mordor-goty payload sha256 is 64 hex chars
+  [ok] shadow-of-mordor-goty payload size is positive
+  [ok] payload zip exists: dist/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] sha256 matches catalog: dist/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] size matches catalog: dist/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] payload zip exists: website/public/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] sha256 matches catalog: website/public/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] size matches catalog: website/public/downloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] payload zip exists: catalog/payloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] sha256 matches catalog: catalog/payloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] size matches catalog: catalog/payloads/shadow-of-mordor-greek-0.1.0.zip
+  [ok] game shadow-of-war has 1 mod
+  [ok] shadow-of-war payload URL is local site URL (http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.1.0.zip)
+  [ok] shadow-of-war payload URL ends with .zip
+  [ok] shadow-of-war payload sha256 is 64 hex chars
+  [ok] shadow-of-war payload size is positive
+  [ok] payload zip exists: dist/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] sha256 matches catalog: dist/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] size matches catalog: dist/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] payload zip exists: website/public/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] sha256 matches catalog: website/public/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] size matches catalog: website/public/downloads/shadow-of-war-greek-0.1.0.zip
+  [ok] payload zip exists: catalog/payloads/shadow-of-war-greek-0.1.0.zip
+  [ok] sha256 matches catalog: catalog/payloads/shadow-of-war-greek-0.1.0.zip
+  [ok] size matches catalog: catalog/payloads/shadow-of-war-greek-0.1.0.zip
+built catalog sha256=1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4 generated_at=2026-12-28T00:00:00Z
+
+=== status: PASS ===
