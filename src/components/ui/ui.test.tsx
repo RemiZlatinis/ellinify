@@ -309,6 +309,32 @@ describe("Dialog", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("falls back to <main> when the trigger unmounted while the dialog was open", async () => {
+    const user = userEvent.setup();
+    function UnmountingTrigger() {
+      const [open, setOpen] = useState(false);
+      return (
+        <main id="main-content" tabIndex={-1}>
+          {!open ? (
+            <button type="button" onClick={() => setOpen(true)}>
+              Άνοιγμα παραθύρου
+            </button>
+          ) : null}
+          <Dialog open={open} onClose={() => setOpen(false)} title="Επαναφορά;">
+            <button type="button" onClick={() => setOpen(false)}>
+              Κλείσιμο
+            </button>
+          </Dialog>
+        </main>
+      );
+    }
+    render(<UnmountingTrigger />);
+    await user.click(screen.getByRole("button", { name: "Άνοιγμα παραθύρου" }));
+    await user.click(screen.getByRole("button", { name: "Κλείσιμο" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
   it("closes on backdrop click but not when clicking inside the panel", async () => {
     const user = userEvent.setup();
     const { container } = render(<DialogHarness />);

@@ -68,8 +68,9 @@ success on surface/success-soft = 5.05 / 4.36; danger on surface/danger-soft = 6
 ## Known limitations / future polish
 
 - After a successful install/restore the original trigger button may be replaced by the new state
-  (`ManageSection`), so closing the dialog cannot restore focus to that removed button; focus falls
-  back to `document.body`. The cancel/Esc/abort paths restore focus correctly.
+  (`ManageSection`), so closing the dialog cannot restore focus to that removed button; A30 fixed
+  this with a fallback focus to `<main id="main-content">` (tested in `ui.test.tsx`). The
+  cancel/Esc/abort paths still restore focus to the opener.
 - `axe-core` automated rules and real Tauri/WebKit rendering were not run in this container
   (Tauri native build unavailable here); visual screenshots are from mock-mode Chromium.
 - Mock progress uses real timers; tests use generous `findBy` timeouts.

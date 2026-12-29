@@ -60,7 +60,9 @@ loose records add `payload`. Legacy `_greek_mod_backup` manifests are parsed sep
 `legacy.rs`; `testkit` builds fixture versions.
 
 Settings (`settings.json`, schema `#/$defs/settings`): `{schema_version: 1, manual_game_dirs:
-{gameId: path}, catalog_url_override?: string | null}`.
+{gameId: path}, catalog_url_override?: string | null}`. Manual game folders are stored as
+canonical absolute paths. The catalog cache is only served when its recorded URL matches the
+configured catalog URL (normalized).
 
 ## Rust (`ellinify-core`)
 
@@ -85,7 +87,9 @@ Settings (`settings.json`, schema `#/$defs/settings`): `{schema_version: 1, manu
 
 - DTOs are camelCase exactly as in `PLAN.md` §4.7 (`AppStateView`, `GameView`, `ModView`,
   `InstallStateView`, `CheckReportView`, `InstallProgressEvent`, `InstallResultView`,
-  `RestoreResultView`, `ApiError`, …).
+  `RestoreResultView`, `ApiError`, …). `RestoreResultView` includes `keptFiles: string[]`: overlay
+  files left in place by restore because their content changed since install (empty otherwise;
+  outcome semantics still match legacy parity).
 - Catalog types mirror snake_case JSON (`SourceGame`, `SourceMod`, `BuiltCatalog`, `PayloadIndex`,
   `PayloadSpec`); `BuiltMod` replaces `payload` with `PayloadSpec`.
 - `ERROR_CODES` / `ErrorCode` cover the error union; `isErrorCode` narrows strings.

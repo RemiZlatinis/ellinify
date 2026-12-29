@@ -41,8 +41,10 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   (`CatalogOrigin::LocalFile`, used by CLI/tests). Other schemes are rejected. The build pipeline
   always emits `https`-able absolute URLs and rejects non-http(s) payload URLs in built catalogs.
 - **Failure isolation:** `get_app_state` never throws for catalog network errors; it reports
-  `catalog.error` and falls back to the cached catalog marked `stale` when available. Install
-  operations fail closed if no valid catalog is available.
+  `catalog.error` and falls back to the cached catalog marked `stale` when available. The cache is
+  keyed by normalized catalog URL: a cache written for a different URL is ignored and not served
+  (fetch is attempted; failure reports no cache/error). Install operations fail closed if no valid
+  catalog is available.
 
 ### Malicious payload archive
 
@@ -67,21 +69,33 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 ### Path traversal and writes outside the game folder
 
 - `fsutil::safe_join(root, rel)` rejects empty paths, NUL, leading `/`, backslashes, empty/`.`/`..`
-  components, and Windows drive prefixes; all recipe, backup, and archive entry paths go through
-  it.
-- `path_is_within(root, path)` combines lexical normalization and canonicalized existing-ancestor
-  checks so symlinked parents cannot be used to escape the game directory. Overlay destination
-  parents are checked to be real directories (not files/symlinks).
+  components, and Windows drive prefixes in **any** component; all recipe, backup, and archive
+  entry paths go through it.
+- `fsutil::path_is_within(root, path)` combines lexical normalization and canonicalized
+  existing-ancestor checks so symlinked parents cannot escape a root. `fsutil::safe_game_file_path`
+  is enforced before every game-file read/write/delete: existing parent components must be real
+  directories (symlinks rejected) and their resolved paths must stay within the canonical game
+  root. It covers overlay config/overlay-file install and stale removals, check/config reads,
+  overlay restore config writes and created-file deletion, legacy restore config/created paths and
+  backup paths, archive loose-file scan/writes, archive backup files, and archive restore targets.
+  A symlinked parent or escaped path returns `PAYLOAD_UNSAFE_PATH` (or `OVERLAY_FOREIGN_FILES` /
+  `BACKUP_DAMAGED` where the flow classifies foreign/damaged structures) before any outside file is
+  read/written/deleted. Overlay destination parents must be real directories; overlay final
+  components must be regular files (not symlinks).
+- `_ellinify_backup` and `_greek_mod_backup` directories/manifests are inspected with
+  `symlink_metadata`; symlinked backup directories/manifests are rejected (`BACKUP_DAMAGED`).
 - Recipe destinations for overlay installs **must** start with `el_overlay/`; config line path is
   restricted to `x64/default.archcfg` and the marker line to `..\el_overlay` (or `../el_overlay`).
 - Writes happen only in the game directory (`el_overlay/`, `x64/default.archcfg`,
   `_ellinify_backup/`, archive target files) and app directories (config/cache/logs resolved by
   `paths.rs`). `open_known_path` in the app accepts only a closed enum of known directories;
   the frontend cannot pass arbitrary paths to open. The folder picker returns a directory path,
-  which is validated by the backend as a game folder before use.
+  which is validated by the backend as a game folder before use; manual paths are canonicalized
+  (absolute normalized paths) before storage.
 - Archive mode scans `*.arch05` up to depth 3, skips backup/overlay directories and symlinks, and
-  rejects paths escaping the game directory. LTAR parsing bounds-checks tables/chunks and errors
-  on malformed data; patched archives are verified by re-reading before the atomic rename.
+  rejects unsafe loose paths/parents/targets. Archive manifests are validated with the same strict
+  `backup::validate_manifest` as overlay manifests. LTAR parsing bounds-checks tables/chunks and
+  errors on malformed data; patched archives are verified by re-reading before the atomic rename.
 
 ### Backup tampering and restore safety
 
@@ -91,20 +105,26 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   files first; failure returns `BACKUP_DAMAGED` without touching game files.
 - **Manifest validation** (`backup::validate_manifest`): strict schema, known tool/version, safe
   relative paths for all recorded paths/backup entries, valid SHA-256 strings, archive entry paths
-  validated (allowing LTAR backslash paths), no unknown fields. Legacy manifests are separately
-  validated (`legacy.rs`: known tools, modes, safe paths/hashes).
+  validated (allowing LTAR backslash paths), no unknown fields. Archive mode uses the same
+  validator. Legacy manifests are separately validated (`legacy.rs`: known tools, modes, safe
+  paths/hashes).
 - **Pristine backup preservation:** update/repair never overwrites the original backup bytes;
   if other edits changed the config outside Ellinify, the old backup is moved aside to
   `_ellinify_backup.superseded-*` and a new pristine backup is taken.
 - **Non-destructive restore:** restore writes original config bytes only when current bytes
   match the recorded original or installed hash; otherwise it strips only marker line(s), keeps
   other edits, keeps the backup, and reports `partial`. Created overlay files are deleted only if
-  their SHA-256 still matches; modified files are kept and reported. Archive restore verifies
+  their SHA-256 still matches; modified files are kept and exposed in `RestoreResultView.keptFiles`
+  with a Greek message/UI warning that does not claim the game is fully back to its previous state
+  (legacy outcome semantics stay `restored` when config was untouched). Archive restore verifies
   backups and restores from them atomically (matching legacy archive behavior of overwriting
   tampered targets from the verified backup).
-- **Refusals:** damaged backup, foreign overlay files, LF-only configs, missing archcfg, legacy
-  install present, interrupted install (`status: installing`), wrong game/mode backup, or
-  non-regular config/target files return explicit error codes instead of "fixing" data silently.
+- **Refusals:** damaged backup, foreign overlay files, symlinked/escaping game paths, LF-only
+  configs, missing archcfg, legacy install present (when no valid app backup exists), interrupted
+  install (`status: installing`), wrong game/mode backup, or non-regular config/target files return
+  explicit error codes instead of "fixing" data silently. When both a valid `_ellinify_backup` and
+  a legacy `_greek_mod_backup` exist, the app backup consistently takes precedence in state,
+  install, and restore; the legacy folder is preserved.
 - **Rollback:** overlay install keeps an in-memory journal of prior bytes and applied writes,
   rolls back config/overlay/stale-removal/backup changes on failure, and leaves the manifest
   `installing` if rollback itself fails so restore can recover. Archive install rolls back
@@ -173,9 +193,15 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - **Game updates / Steam "Verify integrity":** these can revert the config or overlay/archive
   targets. Ellinify detects this as `needs_repair` or missing files and offers reinstall/restore;
   it does not prevent the game/Steam from modifying files.
+- **Catalog cache TTL:** cache entries are keyed by URL and persist until a refresh failure or URL
+  change, with no automatic TTL refresh in v1 (offline-first behavior); this is documented and not
+  a path-safety issue.
 - **TOCTOU:** a local attacker with concurrent write access to the game folder could race file
   checks/writes; OS permissions on the user's account are the boundary. No privileged daemon is
-  used.
+  used. Path containment checks reject symlinked components present at check time.
+- **HTTP redirects:** catalog/payload clients follow up to 5 redirects without re-validating
+  scheme/host/credentials on each hop (contract-permitted; hash verification still protects
+  payload bytes). Defense-in-depth redirect policy remains a future hardening option.
 - **Game/fan-patch provenance:** localizations are unofficial and in-game confirmation is still
   pending; third-party provenance and licenses are documented in `catalog/credits/` and
   `THIRD_PARTY_NOTICES.md`. Users must own the games; no game files are distributed.

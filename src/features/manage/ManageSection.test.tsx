@@ -207,6 +207,7 @@ describe("ManageSection restore flow", () => {
       kind: "app",
       outcome: "restored",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Η επαναφορά ολοκληρώθηκε.",
       state: afterRestore,
     };
@@ -284,6 +285,7 @@ describe("ManageSection restore flow", () => {
         kind: "app",
         outcome: "restored",
         keptBackup: false,
+        keptFiles: [],
         messageEl: "Η επαναφορά ολοκληρώθηκε.",
         state: afterRestore,
       });
@@ -301,6 +303,7 @@ describe("ManageSection restore flow", () => {
       kind: "app",
       outcome: "partial",
       keptBackup: true,
+      keptFiles: [],
       messageEl: "Έγινε μερική επαναφορά.",
       state: afterPartial,
     };
@@ -328,6 +331,42 @@ describe("ManageSection restore flow", () => {
     expect(alert).toHaveClass("ui-alert--warn");
   });
 
+  it("warns and names kept modified files when restored with keptFiles", async () => {
+    const installed = await loadInstalledState();
+    const afterRestore = setNotInstalled(installed);
+    const kept = "el_overlay/globalbundles/globalresources_en.embb";
+    const restored: RestoreResultView = {
+      gameId: SOM,
+      kind: "app",
+      outcome: "restored",
+      keptBackup: false,
+      keptFiles: [kept],
+      messageEl: "Η επαναφορά ολοκληρώθηκε, αλλά κρατήθηκαν αρχεία που είχαν αλλάξει.",
+      state: afterRestore,
+    };
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: async () => clone(installed),
+        restoreMod: async () => restored,
+      }),
+    );
+    const user = userEvent.setup();
+    renderManage();
+
+    await screen.findByRole("heading", { level: 2, name: manageCopy.heading });
+    await user.click(screen.getByRole("button", { name: el.common.restore }));
+    const dialog = screen.getByRole("dialog", { name: manageCopy.restoreDialogTitle });
+    await user.click(within(dialog).getByRole("button", { name: el.common.restore }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("ui-alert--warn");
+    expect(alert).toHaveTextContent(manageCopy.restoredKeptTitle);
+    expect(alert).toHaveTextContent(kept);
+    expect(alert).toHaveTextContent(manageCopy.keptFilesNote);
+    expect(screen.queryByText(manageCopy.restoredTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(manageCopy.restoredBody)).not.toBeInTheDocument();
+  });
+
   it("shows an info alert when there is nothing to restore", async () => {
     const installed = await loadInstalledState();
     const nothing: RestoreResultView = {
@@ -335,6 +374,7 @@ describe("ManageSection restore flow", () => {
       kind: "none",
       outcome: "nothing_to_restore",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Δεν υπάρχει κάτι να επανέλθει.",
       state: clone(installed),
     };

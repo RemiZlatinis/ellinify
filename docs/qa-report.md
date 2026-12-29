@@ -6,6 +6,11 @@ React UI, catalog/payload pipeline, Astro website, docs/contracts, CI workflows.
 Method: fresh gate run, independent adversarial tests, source review, static Tauri/Windows audit.
 Evidence logs: [`../evidence/A28.md`](../evidence/A28.md), `evidence/qa/`.
 
+> **A30 resolution note:** all Blocker/High/Medium findings and Low findings L1–L6 in this
+> historical audit report were fixed or resolved after A28; see
+> [`resolution-log.md`](resolution-log.md) for finding → fix → test mapping and final evidence in
+> [`../VERIFICATION.md`](../VERIFICATION.md). Original audit text is preserved below.
+
 ## Summary
 
 - Product gates pass fresh: fmt, clippy, typecheck, 264 baseline UI tests (270 with QA tests),
@@ -239,6 +244,6 @@ and become green when H1 is fixed; the 3 ignored tests document L1, M1, M2 (un-i
 | `cargo test --workspace` (core, api, cli, real-payload E2E) | **FAIL (expected)** | `--no-fail-fast`: 38 suites, 249 passed / 4 failed (only the new H1 regression tests) / 3 ignored; all 220 baseline tests + 29 new QA tests pass |
 | CLI real-payload E2E fake SoM/SoW overlay, SoM archive, legacy restore | PASS | `ellinify-cli/tests/cli.rs` + QA `qa_cli.rs` |
 | Legacy parity report all scenarios PASS | PASS | fresh run 8/8, 92/92, 0 diffs |
-| `docs/qa-report.md` has no open Blocker/High; `docs/resolution-log.md` maps fixes | **OPEN** | H1 open; resolution log is A30 deliverable |
-| `VERIFICATION.md` + `STATUS.md` honest + operator TODOs | PENDING (A29) | Not present at audit time |
+| `docs/qa-report.md` has no open Blocker/High; `docs/resolution-log.md` maps fixes | **RESOLVED (A30)** | H1/M1/M2/L1–L6 fixed or accepted/documented; [`resolution-log.md`](resolution-log.md); final `cargo test` 267 passed / 0 failed / 0 ignored |
+| `VERIFICATION.md` + `STATUS.md` honest + operator TODOs | **DONE (A30)** | Final 20/20 PASS addendum + honest limits in `VERIFICATION.md`; `STATUS.md` final status |
 | Git status clean at final commit, evidence committed, generated dirs ignored | PENDING (coordinator) | Only intended new files/evidence; generated dirs ignored |

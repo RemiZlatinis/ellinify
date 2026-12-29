@@ -1,13 +1,13 @@
 === 06-test-scripts: bun run test:scripts (Bun tests incl. release helpers) ===
-started_at: 2026-12-29T17:57:27.047Z
-finished_at: 2026-12-29T17:57:39.774Z
+started_at: 2026-12-29T18:27:22.546Z
+finished_at: 2026-12-29T18:27:37.147Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 12727
+duration_ms: 14601
 
 $ bun run test:scripts
-  exit=0 (12727ms)
+  exit=0 (14600ms)
   --- stdout ---
     bun test v1.4.3 (c6da4a4d3)
   --- stderr ---
@@ -16,6 +16,6 @@ $ bun run test:scripts
      53 pass
      0 fail
      479 expect() calls
-    Ran 53 tests across 6 files. [12.67s]
+    Ran 53 tests across 6 files. [14.55s]
 
 === status: PASS ===

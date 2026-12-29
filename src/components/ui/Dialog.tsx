@@ -91,7 +91,12 @@ export function Dialog({
       document.body.style.overflow = previousOverflow;
       const previous = previousFocusRef.current;
       previousFocusRef.current = null;
-      if (previous && document.contains(previous)) previous.focus();
+      if (previous && document.contains(previous)) {
+        previous.focus();
+      } else {
+        const fallback = document.querySelector<HTMLElement>("#main-content, main");
+        fallback?.focus();
+      }
     };
   }, [open, initialFocusRef]);
 

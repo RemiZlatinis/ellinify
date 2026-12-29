@@ -1,13 +1,13 @@
 === 09-catalog-validate: bun run catalog:validate (catalog sources) ===
-started_at: 2026-12-29T17:57:43.083Z
-finished_at: 2026-12-29T17:57:44.108Z
+started_at: 2026-12-29T18:27:44.936Z
+finished_at: 2026-12-29T18:27:45.958Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 1025
+duration_ms: 1022
 
 $ bun run catalog:validate
-  exit=0 (1025ms)
+  exit=0 (1022ms)
   --- stdout ---
     catalog:validate ok: 2 games, 2 mods, 2 payloads (8 payload files)
   --- stderr ---

@@ -322,6 +322,7 @@ fn progress_install_and_restore_views_match_contracts() {
         kind: RestoreKind::Legacy,
         outcome: RestoreOutcome::NothingToRestore,
         kept_backup: true,
+        kept_files: vec!["el_overlay/globalbundles/globalresources_en.embb".to_string()],
         message_el: "Δεν υπάρχει κάτι να επανέλθει.".to_string(),
         state: sample_state(),
     };
@@ -332,6 +333,7 @@ fn progress_install_and_restore_views_match_contracts() {
             "kind",
             "outcome",
             "keptBackup",
+            "keptFiles",
             "messageEl",
             "state"
         ])
@@ -340,6 +342,10 @@ fn progress_install_and_restore_views_match_contracts() {
     assert_eq!(restore_json["kind"], "legacy");
     assert_eq!(restore_json["outcome"], "nothing_to_restore");
     assert_eq!(restore_json["keptBackup"], true);
+    assert_eq!(
+        restore_json["keptFiles"][0],
+        "el_overlay/globalbundles/globalresources_en.embb"
+    );
     assert_eq!(restore_json["gameId"], "shadow-of-mordor-goty");
 }
 

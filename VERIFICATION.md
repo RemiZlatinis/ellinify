@@ -7,11 +7,13 @@ Evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json) + per-step logs
 [`evidence/rc/`](evidence/rc/); parity output in [`evidence/parity/`](evidence/parity/);
 audit context in [`docs/qa-report.md`](docs/qa-report.md) and [`evidence/A28.md`](evidence/A28.md).
 
-**RC gate result: FAIL — 18/20 steps PASS, 2 FAIL (blocked by one open High product finding H1).**
-The two failing steps (`cargo test`, root `bun run check`) are blocked by the same four failing QA
-security regression tests in `crates/ellinify-core/tests/qa_security.rs`; all other runnable gates,
-the real-payload CLI E2E over HTTP, and the legacy parity harness pass. A30 must fix H1, re-run
-the gate, and append a final addendum below.
+**Final status (A30): PASS — 20/20 steps PASS, 0 FAIL, 0 skipped** (`evidence/rc/summary.json`,
+run 2026-12-29T18:18:16Z → 18:22:42Z; see [A30 addendum](#a30-addendum-final-status) below).
+
+Historical A29 snapshot (before A30 fixes): **FAIL — 18/20 steps PASS, 2 FAIL**, blocked only by
+the open High product finding H1 and its four failing QA security regression tests. The A29 table
+below is retained as the pre-hardening baseline; the A30 addendum records final counts and the
+resolution of all A28 findings (see [`docs/resolution-log.md`](docs/resolution-log.md)).
 
 ## Environment
 
@@ -67,27 +69,21 @@ duplicate marker lines. Raw JSON response hashes per game are recorded in
 `evidence/rc/summary.json` (`steps[17].details.games.*.jsonSha256`); `install` and `reinstall`
 responses hash identically for both games (`fae4dd7fb218…` SoM, `1bc07904e74a…` SoW).
 
-## Open failure — must be fixed by A30
+## Historical A29 blocker — fixed by A30
 
 **H1 (High, product bug): symlinked parent directories inside a game folder escape the game
-directory.** Overlay install/restore can write/delete `x64/default.archcfg` or `el_overlay` files
-through a symlinked parent; archive install can overwrite loose files behind a symlinked `game/`
-folder. Repro/expected fix: [`docs/qa-report.md`](docs/qa-report.md) §H1 and
-[`evidence/A28.md`](evidence/A28.md). The four failing regression tests in
-`crates/ellinify-core/tests/qa_security.rs` must stay and turn green. This is the sole reason
-steps 03 and 19 fail.
+directory.** Overlay install/restore could write/delete `x64/default.archcfg` or `el_overlay` files
+through a symlinked parent; archive install could overwrite loose files behind a symlinked `game/`
+folder. Fixed in A30 with `fsutil::safe_game_file_path` containment + `symlink_metadata` guards
+(see [`docs/resolution-log.md`](docs/resolution-log.md)). The four regression tests in
+`crates/ellinify-core/tests/qa_security.rs` stay and now pass.
 
-Other A28 findings (not blocking this gate; triage in A30): M1 catalog cache URL-keying, M2
-legacy+app backup precedence disagreement, L1 `safe_join` nested drive prefix (Windows), L2 restore
-kept-file reporting, L3 website `http:` Steam link, L4 relative manual path persistence, L5 archive
-manifest validation, L6 dialog focus fallback. M1/M2/L1 have `#[ignore]` tests ready.
-
-Handoff note (not verified as a failure of this run): `package.json` `check` runs `site:typecheck`
-before any `catalog:build`, while `website/src/content/games.ts` imports the gitignored
-`website/src/generated/catalog.json`. In this run our script generated the catalog first, so
-`site:typecheck` passed; a fresh clone running `bun run check` directly fails at `site:typecheck`
-(reproduced manually: `Cannot find module '../generated/catalog.json'`). Consider inserting
-`bun run catalog:build` before `site:typecheck` in the `check` script.
+All other A28 findings were also resolved in A30: M1 catalog cache URL-keying, M2 legacy+app
+backup precedence, L1 `safe_join` nested drive prefix, L2 restore `keptFiles` reporting, L3 website
+`https:`-only Steam links, L4 manual path canonicalization, L5 archive strict manifest validation +
+symlink guard, L6 dialog `<main>` focus fallback. A29 handoff note: root `check` now runs
+`bun run catalog:build` before `site:typecheck`; verified from deleted generated dirs
+(`evidence/final/fresh-check.log`).
 
 ## Known limitations (environment / honest scope)
 
@@ -139,8 +135,9 @@ before any `catalog:build`, while `website/src/content/games.ts` imports the git
    create the `game-request` label, keep blank issues enabled.
 9. **First CI/release run:** run CI on a real runner (Tauri compile on Linux + Windows), build and
    review bundles, verify SHA256SUMS, publish draft manually.
-10. **Optional hygiene:** adjust root `check` script ordering for fresh clones (see handoff note
-    above); triage A28 Medium/Low findings (M1/M2/L1–L6).
+10. **Done in A30 (historical A29 item):** root `check` ordering fixed and verified from a fresh
+    generated-dir state; A28 findings M1/M2/L1–L6 resolved (see
+    [`docs/resolution-log.md`](docs/resolution-log.md)).
 
 ## Exact commands to reproduce
 
@@ -183,7 +180,75 @@ built with the local site URL and run `fixtures:make` + `target/debug/ellinify-c
 http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir … --cache-dir … --log-dir … install
 --game-id <id> --game-dir <fake> --json` (see [`docs/cli.md`](docs/cli.md)).
 
-## A30 addendum
+## A30 addendum (final status)
 
-_(A30: after fixing H1 (and any chosen QA findings), re-run `bun run scripts/release/verify_rc.ts`
-and append final status / remaining known limitations here.)_
+Date: 2026-12-29 · Verifier: A30 (release hardening & final gate)
+
+**Result: PASS — `bun run scripts/release/verify_rc.ts` → 20/20 steps PASS, 0 FAIL, 0 skipped**
+(run `2026-12-29T18:18:16Z` → `18:22:42Z`, duration 265,846 ms;
+[`evidence/rc/summary.json`](evidence/rc/summary.json), per-step logs in
+[`evidence/rc/`](evidence/rc/), full console capture in
+[`evidence/final/verify-rc.log`](evidence/final/verify-rc.log)).
+
+### Final gate evidence
+
+| Gate | Result | Counts / notes |
+|---|---|---|
+| `cargo fmt --all --check` | PASS | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | PASS | exit 0 |
+| `cargo test --workspace --locked` | PASS | 38 suites: **267 passed, 0 failed, 0 ignored** (was 229/4/3 at A29); H1 tests green; M1/M2/L1 un-ignored |
+| `bun run typecheck` / `bun run site:typecheck` | PASS | exit 0 (Astro 0 errors / 0 warnings) |
+| `bun run test:ui` | PASS | 19 files, **273 passed** (was 270; +keptFiles warnings, +dialog focus fallback) |
+| `bun run test:scripts` | PASS | 6 files, **53 passed, 0 failed** (479 expect calls) |
+| `bun run build:web` | PASS | Vite `dist/index.html` |
+| `bun run payloads:verify` | PASS | 6 passed |
+| `bun run catalog:validate` | PASS | 2 games, 2 mods, 2 payloads (8 files) |
+| deterministic `catalog:build` + `--check` | PASS | catalog sha256 `1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4`, `generated_at=2026-12-28T00:00:00Z` |
+| `bun run site:build` + `bun run site:test` | PASS | 69 website tests + `verify_site ok` (6 pages, 72 links, 29 resources, 7 assets, 2 payloads sha256+size) |
+| CLI real-payload E2E over HTTP catalog (SoM + SoW) | PASS | install → check 8/8 ok → idempotent reinstall → restore `restored`/`keptFiles: []` byte-identical tree/config |
+| Legacy parity `run_parity.ts --no-build` | PASS | **8/8 scenarios, 92/92 checks, 0 diffs** (`evidence/parity/results.json`) |
+| `bun run check` after deleting `dist`, `website/dist`, `website/public/{catalog,downloads}`, `website/src/generated` | PASS | exit 0, `evidence/final/fresh-check.log` |
+| `bun run scripts/qa/static_audit.ts` | PASS | 57 checks |
+
+### Findings resolution
+
+All A28 findings are fixed or accepted/documented; full mapping (file/test per finding) is in
+[`docs/resolution-log.md`](docs/resolution-log.md):
+
+- **H1 (High, Fixed):** real-path containment (`safe_game_file_path` + `symlink_metadata` guards)
+  before game-file reads/writes/deletes across overlay install/check/restore, legacy restore,
+  archive loose/backup/target paths; four original QA tests pass plus new symlink/error-code tests.
+- **M1 (Fixed):** catalog cache is served only when its normalized `meta.url` matches the configured
+  catalog URL; mismatched cache is ignored and fetch is attempted.
+- **M2 (Fixed):** valid app `_ellinify_backup` takes precedence over `_greek_mod_backup` in state,
+  install/repair preflight, and restore; legacy folder preserved.
+- **L1–L6 (Fixed):** `safe_join` nested drive prefixes; `keptFiles` in `RestoreResultView` + honest
+  Greek/UI warnings; website `https:`-only Steam links; manual path canonicalization; archive
+  `validate_manifest` + symlink backup guard; dialog `<main>` focus fallback.
+- **Root `check` fresh-clone ordering (Fixed):** `catalog:build` runs before `site:typecheck`.
+
+### Remaining limitations / honest scope (unchanged unless noted)
+
+- **Tauri desktop shell NOT compiled locally:** no `pkg-config`/`webkit2gtk-4.1-dev`/`gtk+-3.0` dev
+  headers and no sudo; `src-tauri` is excluded from the root workspace and only statically reviewed
+  (A28) plus configured for CI's `tauri` job; no bundles/installers were produced locally.
+- **Windows not executed:** registry/Steam detection, Windows path handling, NSIS install, and
+  UAC/admin hints are covered by injected unit tests, static review, and CI config only.
+- **No real game launch / no real Steam folder touched:** all tests use fake game trees and the
+  real committed payloads; in-game confirmation of both localizations is still pending.
+- **CI/release workflows not executed on GitHub:** statically validated; draft release/bundles/
+  signing/upload not run here.
+- **Unsigned builds:** Windows NSIS/Linux packages are unsigned; code signing is an operator TODO.
+- **Legacy archive restore unsupported** (`RESTORE_REFUSED`); legacy overlay restore supported and
+  parity-tested. Archive mode is SoM-only.
+- **Accepted residual risks (documented):** contract-permitted HTTP catalog/payload URLs and
+  ≤5 redirects without per-hop re-validation; catalog cache has no TTL (now URL-keyed);
+  TOCTOU with concurrent local writers; trusted local catalog/settings/env overrides; mock mode
+  forceable via `?mock=1`/localStorage; unsigned binaries rely on HTTPS + catalog hashes.
+- **Operator TODOs remain:** replace placeholder `https://ellinify.example` and
+  `https://github.com/ellinify/ellinify`, set real download URLs, code signing, confirm both
+  localizations in-game, configure GitHub release permissions/label, run first CI/release and
+  publish draft manually.
+
+Evidence summary also in [`evidence/A30.md`](evidence/A30.md); QA fix mapping in
+[`docs/resolution-log.md`](docs/resolution-log.md).

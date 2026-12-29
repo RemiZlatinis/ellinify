@@ -345,6 +345,7 @@ describe("GamePage legacy, interrupted and archive flows", () => {
       kind: "app",
       outcome: "partial",
       keptBackup: true,
+      keptFiles: [],
       messageEl: "Αφαιρέσαμε μόνο τη γραμμή της μετάφρασης.",
       state: restoredState,
     };
@@ -364,6 +365,52 @@ describe("GamePage legacy, interrupted and archive flows", () => {
     await screen.findByText(gameCopy.restore.partialHeading);
     expect(screen.getByText(gameCopy.restore.partialBody)).toBeInTheDocument();
     expect(screen.getByText(gameCopy.restore.partialNote)).toBeInTheDocument();
+  });
+
+  it("warns and names kept files instead of claiming the game is as before", async () => {
+    const user = userEvent.setup();
+    resetMock("legacy");
+    const base = await mockApi.mockGetAppState();
+    const restoredState = withInstallState(base, SOM, {
+      status: "not_installed",
+      installedModId: null,
+      installedVersion: null,
+      installedAt: null,
+      mode: null,
+      check: null,
+      messageEl: null,
+    });
+    const kept = "el_overlay/globalbundles/globalresources_en.embb";
+    const result: RestoreResultView = {
+      gameId: SOM,
+      kind: "app",
+      outcome: "restored",
+      keptBackup: false,
+      keptFiles: [kept],
+      messageEl: "Η επαναφορά ολοκληρώθηκε, αλλά κρατήθηκαν αρχεία που είχαν αλλάξει.",
+      state: restoredState,
+    };
+    setApiAdapter(
+      mockSpyAdapter({
+        getAppState: async () => base,
+        restoreMod: vi.fn(async () => result),
+      }),
+    );
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    await user.click(screen.getByRole("button", { name: gameCopy.legacy.button }));
+    const dialog = await screen.findByRole("dialog", { name: gameCopy.legacy.confirmTitle });
+    await user.click(within(dialog).getByRole("button", { name: el.common.restore }));
+
+    const heading = await screen.findByText(gameCopy.restore.keptHeading);
+    const alert = heading.closest(".ui-alert");
+    expect(alert).not.toBeNull();
+    expect(alert).toHaveClass("ui-alert--warn");
+    expect(within(alert as HTMLElement).getByText(kept)).toBeInTheDocument();
+    expect(within(alert as HTMLElement).getByText(gameCopy.restore.keptNote)).toBeInTheDocument();
+    expect(screen.queryByText(gameCopy.restore.restoredHeading)).not.toBeInTheDocument();
+    expect(screen.queryByText(gameCopy.restore.restoredBody)).not.toBeInTheDocument();
   });
 
   it("cleans up an interrupted install after confirmation", async () => {
@@ -392,6 +439,7 @@ describe("GamePage legacy, interrupted and archive flows", () => {
       kind: "app",
       outcome: "restored",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Η ημιτελής εγκατάσταση καθαρίστηκε.",
       state: restoredState,
     };

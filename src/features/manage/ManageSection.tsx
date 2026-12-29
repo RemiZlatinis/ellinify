@@ -63,6 +63,22 @@ function joinBackupPath(gamePath: string): string {
   return `${gamePath}${separator}_ellinify_backup`;
 }
 
+function KeptFilesList({ files }: { files: string[] }) {
+  if (files.length === 0) return null;
+  return (
+    <>
+      <p>{manageCopy.keptFilesLabel}</p>
+      <ul>
+        {files.map((file) => (
+          <li key={file}>
+            <CodeText wrap>{file}</CodeText>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function RestoreOutcomeAlert({
   result,
   gamePath,
@@ -70,6 +86,15 @@ function RestoreOutcomeAlert({
   result: RestoreResultView;
   gamePath: string | null;
 }) {
+  if (result.outcome === "restored" && result.keptFiles.length > 0) {
+    return (
+      <Alert tone="warn" title={manageCopy.restoredKeptTitle}>
+        <p>{manageCopy.restoredKeptBody}</p>
+        <KeptFilesList files={result.keptFiles} />
+        <p>{manageCopy.keptFilesNote}</p>
+      </Alert>
+    );
+  }
   if (result.outcome === "restored") {
     return (
       <Alert tone="success" title={manageCopy.restoredTitle}>
@@ -81,6 +106,7 @@ function RestoreOutcomeAlert({
     return (
       <Alert tone="warn" title={manageCopy.partialTitle}>
         <p>{manageCopy.partialBody}</p>
+        <KeptFilesList files={result.keptFiles} />
         {gamePath ? (
           <p>
             {manageCopy.partialWhere} <CodeText wrap>{joinBackupPath(gamePath)}</CodeText>

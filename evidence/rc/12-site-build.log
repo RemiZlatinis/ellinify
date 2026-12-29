@@ -1,38 +1,38 @@
 === 12-site-build: bun run site:build (site + catalog + payloads) ===
-started_at: 2026-12-29T17:57:49.968Z
-finished_at: 2026-12-29T17:57:53.137Z
+started_at: 2026-12-29T18:27:52.656Z
+finished_at: 2026-12-29T18:27:57.476Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 3169
+duration_ms: 4819
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build
-  exit=0 (3144ms)
+  exit=0 (4791ms)
   --- stdout ---
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
-    19:57:52 [types] Generated 77ms
-    19:57:52 [build] output: "static"
-    19:57:52 [build] mode: "static"
-    19:57:52 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
-    19:57:52 [build] Collecting build info...
-    19:57:52 [build] ✓ Completed in 107ms.
-    19:57:52 [build] Building static entrypoints...
-    19:57:52 [vite] ✓ built in 378ms
-    19:57:52 [vite] ✓ built in 280ms
-    19:57:53 [build] Rearranging server assets...
+    20:27:54 [types] Generated 181ms
+    20:27:54 [build] output: "static"
+    20:27:54 [build] mode: "static"
+    20:27:54 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    20:27:54 [build] Collecting build info...
+    20:27:54 [build] ✓ Completed in 201ms.
+    20:27:54 [build] Building static entrypoints...
+    20:27:57 [vite] ✓ built in 2.09s
+    20:27:57 [vite] ✓ built in 52ms
+    20:27:57 [build] Rearranging server assets...
     
      generating static routes 
-    19:57:53   ├─ /404.html (+14ms) 
-    19:57:53   ├─ /credits/index.html (+4ms) 
-    19:57:53   ├─ /games/index.html (+5ms) 
-    19:57:53   ├─ /requests/index.html (+5ms) 
-    19:57:53   ├─ /safety/index.html (+4ms) 
-    19:57:53   ├─ /index.html (+4ms) 
-    19:57:53 ✓ Completed in 47ms.
+    20:27:57   ├─ /404.html (+15ms) 
+    20:27:57   ├─ /credits/index.html (+7ms) 
+    20:27:57   ├─ /games/index.html (+20ms) 
+    20:27:57   ├─ /requests/index.html (+4ms) 
+    20:27:57   ├─ /safety/index.html (+4ms) 
+    20:27:57   ├─ /index.html (+4ms) 
+    20:27:57 ✓ Completed in 65ms.
     
-    19:57:53 [build] ✓ Completed in 947ms.
-    19:57:53 [build] 6 page(s) built in 1.06s
-    19:57:53 [build] Complete!
+    20:27:57 [build] ✓ Completed in 2.49s.
+    20:27:57 [build] 6 page(s) built in 2.69s
+    20:27:57 [build] Complete!
   --- stderr ---
     $ bun run catalog:build && cd website && bun run build
     $ bun run scripts/catalog/build.ts

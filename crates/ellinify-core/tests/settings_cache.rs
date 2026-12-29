@@ -1,7 +1,9 @@
 use std::fs;
 
 use ellinify_core::paths::AppPaths;
-use ellinify_core::settings::{read_catalog_cache, write_catalog_cache, CatalogCacheMeta};
+use ellinify_core::settings::{
+    read_catalog_cache, read_catalog_cache_for_url, write_catalog_cache, CatalogCacheMeta,
+};
 use serde_json::Value;
 
 fn temp_paths(temp: &tempfile::TempDir) -> AppPaths {
@@ -62,6 +64,26 @@ fn cache_round_trip_preserves_meta_and_catalog() {
     let stored_value: Value = serde_json::from_str(&stored_catalog).unwrap();
     let expected_value: Value = serde_json::from_str(catalog_json).unwrap();
     assert_eq!(stored_value, expected_value);
+}
+
+#[test]
+fn cache_lookup_can_require_matching_url() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = temp_paths(&temp);
+    let catalog_json = r#"{"schema_version":1,"generated_at":"2026-12-29T00:00:00Z","games":[]}"#;
+    write_catalog_cache(&paths, &meta(), catalog_json).unwrap();
+
+    assert!(
+        read_catalog_cache_for_url(&paths, "https://ellinify.example/catalog/v1/catalog.json")
+            .is_some()
+    );
+    assert!(read_catalog_cache_for_url(&paths, "https://old.example/catalog.json").is_none());
+    // URL normalization treats host casing and default ports consistently.
+    assert!(read_catalog_cache_for_url(
+        &paths,
+        "https://ELLINIFY.example:443/catalog/v1/catalog.json"
+    )
+    .is_some());
 }
 
 #[test]

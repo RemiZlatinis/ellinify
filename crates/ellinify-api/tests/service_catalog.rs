@@ -43,13 +43,13 @@ fn cached_catalog_is_used_and_refresh_failure_keeps_cache() {
     let temp = common::TempDir::new();
     let paths = temp_paths(temp.path());
     let remote_json = common::build_catalog_json(PayloadUrlMode::Https);
+    let dead_url = closed_port_url();
     let meta = CatalogCacheMeta {
         fetched_at: "2026-12-29T10:00:00Z".to_string(),
-        url: "http://127.0.0.1:9/catalog.json".to_string(),
+        url: dead_url.clone(),
     };
     write_catalog_cache(&paths, &meta, &remote_json).unwrap();
 
-    let dead_url = closed_port_url();
     let service = AppService::new(paths.clone())
         .with_detect_env(common::empty_detect_env(temp.path()))
         .with_catalog_url(dead_url.clone());
@@ -137,10 +137,10 @@ fn http_catalog_fetch_succeeds_and_writes_cache() {
         Some(meta.fetched_at.as_str())
     );
 
-    // New service instance reads the freshly written cache without network.
+    // New service instance targeting the same URL reads the freshly written cache without network.
     let offline = AppService::new(paths)
         .with_detect_env(common::empty_detect_env(temp.path()))
-        .with_catalog_url(closed_port_url());
+        .with_catalog_url(url);
     let state = offline.get_app_state(GetAppStateOptions::default());
     assert_eq!(state.catalog.source, CatalogSource::Cache);
     assert_eq!(state.catalog.error, None);

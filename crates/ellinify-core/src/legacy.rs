@@ -8,8 +8,8 @@ use crate::archcfg::strip_marker_lines;
 use crate::config::{LEGACY_BACKUP_DIR, LEGACY_TOOLS, MANIFEST_FILE};
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
-    atomic_write_bytes, path_is_within, remove_empty_dirs_bottom_up, safe_join, sha256_bytes,
-    sha256_file,
+    atomic_write_bytes, path_is_within, remove_empty_dirs_bottom_up, safe_game_file_path,
+    sha256_bytes, sha256_file,
 };
 use crate::types::{
     is_safe_file_name, is_safe_posix_rel_path, is_sha256_hex, InstallMode, RestoreOutcome,
@@ -216,9 +216,46 @@ pub fn validate_legacy_manifest(manifest: &LegacyManifest) -> CoreResult<()> {
     Ok(())
 }
 
+fn check_legacy_backup_dir(backup_dir: &Path) -> CoreResult<bool> {
+    match fs::symlink_metadata(backup_dir) {
+        Ok(metadata) if metadata.file_type().is_dir() => Ok(true),
+        Ok(_) => Err(damaged(format!(
+            "legacy backup path {} is not a real directory",
+            backup_dir.display()
+        ))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(damaged(format!(
+            "legacy backup path {} is unreadable: {error}",
+            backup_dir.display()
+        ))),
+    }
+}
+
+fn check_regular_manifest(path: &Path) -> CoreResult<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_file() => Ok(true),
+        Ok(_) => Err(damaged(format!(
+            "legacy manifest {} is not a regular file",
+            path.display()
+        ))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(damaged(format!(
+            "legacy manifest {} is unreadable: {error}",
+            path.display()
+        ))),
+    }
+}
+
 /// Parse and validate the legacy manifest; `Ok(None)` when `manifest.json` is absent.
 pub fn load_legacy_manifest(game_dir: &Path) -> CoreResult<Option<LegacyManifest>> {
+    let backup_dir = legacy_backup_dir(game_dir);
+    if !check_legacy_backup_dir(&backup_dir)? {
+        return Ok(None);
+    }
     let path = legacy_manifest_path(game_dir);
+    if !check_regular_manifest(&path)? {
+        return Ok(None);
+    }
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -241,7 +278,14 @@ pub fn load_legacy_manifest(game_dir: &Path) -> CoreResult<Option<LegacyManifest
 
 /// Raw legacy manifest JSON for archive-mode tooling (A11).
 pub fn load_legacy_manifest_raw(game_dir: &Path) -> CoreResult<Option<serde_json::Value>> {
+    let backup_dir = legacy_backup_dir(game_dir);
+    if !check_legacy_backup_dir(&backup_dir)? {
+        return Ok(None);
+    }
     let path = legacy_manifest_path(game_dir);
+    if !check_regular_manifest(&path)? {
+        return Ok(None);
+    }
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -305,7 +349,7 @@ fn write_verified(path: &Path, bytes: &[u8]) -> CoreResult<()> {
 fn verify_legacy_backup(backup_dir: &Path, manifest: &LegacyManifest) -> CoreResult<()> {
     let mut problems = Vec::new();
     for item in &manifest.backed_up {
-        let path = match safe_join(backup_dir, &item.backup) {
+        let path = match safe_game_file_path(backup_dir, &item.backup) {
             Ok(path) if path_is_within(backup_dir, &path) => path,
             Ok(_) => {
                 problems.push(format!(
@@ -375,6 +419,7 @@ fn verify_legacy_backup(backup_dir: &Path, manifest: &LegacyManifest) -> CoreRes
 /// Restore a legacy overlay installation using legacy restore semantics.
 pub fn restore_legacy_overlay(game_dir: &Path) -> CoreResult<LegacyRestoreReport> {
     let backup_dir = legacy_backup_dir(game_dir);
+    check_legacy_backup_dir(&backup_dir)?;
     let Some(manifest) = load_legacy_manifest(game_dir)? else {
         if fs::symlink_metadata(&backup_dir).is_ok() {
             return Err(damaged(format!(
@@ -403,15 +448,23 @@ pub fn restore_legacy_overlay(game_dir: &Path) -> CoreResult<LegacyRestoreReport
         .iter()
         .find(|item| item.path == archcfg.path)
     {
-        safe_join(&backup_dir, &entry.backup)
-            .map_err(|error| damaged(format!("legacy backup path: {}", error.detail())))?
+        let path = safe_game_file_path(&backup_dir, &entry.backup)
+            .map_err(|error| damaged(format!("legacy backup path: {}", error.detail())))?;
+        if !path_is_within(&backup_dir, &path) {
+            return Err(damaged("legacy backup path escapes backup directory"));
+        }
+        path
     } else {
         let fallback_rel = format!("files/{}", archcfg.path);
         if !is_safe_posix_rel_path(&fallback_rel) {
             return Err(damaged("legacy archcfg path is unsafe"));
         }
-        safe_join(&backup_dir, &fallback_rel)
-            .map_err(|error| damaged(format!("legacy backup path: {}", error.detail())))?
+        let path = safe_game_file_path(&backup_dir, &fallback_rel)
+            .map_err(|error| damaged(format!("legacy backup path: {}", error.detail())))?;
+        if !path_is_within(&backup_dir, &path) {
+            return Err(damaged("legacy backup path escapes backup directory"));
+        }
+        path
     };
     let original = fs::read(&original_path).map_err(|error| {
         damaged(format!(
@@ -429,8 +482,20 @@ pub fn restore_legacy_overlay(game_dir: &Path) -> CoreResult<LegacyRestoreReport
         ));
     }
 
-    let archcfg_path = safe_join(game_dir, &archcfg.path)
+    let archcfg_path = safe_game_file_path(game_dir, &archcfg.path)
         .map_err(|error| damaged(format!("legacy archcfg path: {}", error.detail())))?;
+    // Reject unsafe/symlinked overlay paths before touching config or deleting anything.
+    for item in &manifest.created {
+        if !is_safe_posix_rel_path(&item.path) {
+            return Err(damaged(format!(
+                "legacy manifest created path is unsafe: {:?}",
+                item.path
+            )));
+        }
+        safe_game_file_path(game_dir, &item.path).map_err(|error| {
+            damaged(format!("legacy created path is unsafe: {}", error.detail()))
+        })?;
+    }
     let metadata = fs::symlink_metadata(&archcfg_path).map_err(|_| {
         CoreError::restore_refused(format!(
             "{} is missing; cannot restore safely",
@@ -495,7 +560,7 @@ pub fn restore_legacy_overlay(game_dir: &Path) -> CoreResult<LegacyRestoreReport
             )));
         }
         cleanup_dirs.extend(collect_ancestors(game_dir, &item.path));
-        let dest = safe_join(game_dir, &item.path)
+        let dest = safe_game_file_path(game_dir, &item.path)
             .map_err(|error| damaged(format!("legacy created path: {}", error.detail())))?;
         let metadata = match fs::symlink_metadata(&dest) {
             Ok(metadata) => metadata,

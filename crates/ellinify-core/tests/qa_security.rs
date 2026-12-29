@@ -18,7 +18,6 @@ fn som_fixture(tmp: &tempfile::TempDir) -> (BuiltGame, PathBuf) {
 }
 
 #[test]
-#[ignore = "Low finding L1 (defense-in-depth, Windows): safe_join only checks drive prefixes on first component"]
 fn safe_join_rejects_drive_prefix_in_any_component() {
     let root = std::path::Path::new("/tmp/game");
     // A drive-relative component inside a nested path is as dangerous as at index 0 on Windows:
@@ -223,6 +222,97 @@ fn install_overlay_rejects_symlinked_config_file_and_overlay_dir() {
     let err = install_overlay(&game_dir2, &game2, &mod2, &payload_dir2).unwrap_err();
     assert_eq!(err.code(), "OVERLAY_FOREIGN_FILES");
     assert_eq!(fs::read_dir(&outside_overlay).unwrap().count(), 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_paths_return_unsafe_errors_and_leave_outside_untouched() {
+    use std::os::unix::fs::symlink;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let outside = tmp.path().join("outside");
+    fs::create_dir_all(outside.join("x64")).unwrap();
+    let outside_cfg = outside.join("x64/default.archcfg");
+    fs::write(&outside_cfg, testkit::som_stock_archcfg()).unwrap();
+    let game_dir = tmp.path().join("game");
+    fs::create_dir_all(&game_dir).unwrap();
+    symlink(outside.join("x64"), game_dir.join("x64")).unwrap();
+    fs::write(game_dir.join("ShadowOfMordor.exe"), b"launcher").unwrap();
+    let (game, payload_dir) = som_fixture(&tmp);
+    let mod_ = game.mods[0].clone();
+    let err = install_overlay(&game_dir, &game, &mod_, &payload_dir).unwrap_err();
+    assert_eq!(err.code(), "PAYLOAD_UNSAFE_PATH");
+    assert_eq!(
+        fs::read(&outside_cfg).unwrap(),
+        testkit::som_stock_archcfg()
+    );
+
+    let tmp2 = tempfile::tempdir().unwrap();
+    let game_dir2 = testkit::make_som_game(tmp2.path().join("game"));
+    let (game2, payload_dir2) = som_fixture(&tmp2);
+    let mod2 = game2.mods[0].clone();
+    install_overlay(&game_dir2, &game2, &mod2, &payload_dir2).unwrap();
+    let outside2 = tmp2.path().join("outside");
+    fs::create_dir_all(&outside2).unwrap();
+    fs::rename(game_dir2.join("x64"), outside2.join("x64")).unwrap();
+    symlink(outside2.join("x64"), game_dir2.join("x64")).unwrap();
+    let outside_cfg2 = outside2.join("x64/default.archcfg");
+    let before = fs::read(&outside_cfg2).unwrap();
+    let err = restore_overlay(&game_dir2, &game2).unwrap_err();
+    assert_eq!(err.code(), "PAYLOAD_UNSAFE_PATH");
+    assert_eq!(fs::read(&outside_cfg2).unwrap(), before);
+
+    let tmp3 = tempfile::tempdir().unwrap();
+    let game_dir3 = testkit::make_som_game(tmp3.path().join("game"));
+    let (game3, payload_dir3) = som_fixture(&tmp3);
+    let mod3 = game3.mods[0].clone();
+    install_overlay(&game_dir3, &game3, &mod3, &payload_dir3).unwrap();
+    let outside3 = tmp3.path().join("outside");
+    fs::create_dir_all(&outside3).unwrap();
+    let moved = outside3.join("el_overlay");
+    fs::rename(game_dir3.join("el_overlay"), &moved).unwrap();
+    symlink(&moved, game_dir3.join("el_overlay")).unwrap();
+    let outside_file = moved.join("globalbundles/globalresources_en.embb");
+    let before3 = fs::read(&outside_file).unwrap();
+    let err = restore_overlay(&game_dir3, &game3).unwrap_err();
+    assert_eq!(err.code(), "PAYLOAD_UNSAFE_PATH");
+    assert_eq!(fs::read(&outside_file).unwrap(), before3);
+}
+
+#[cfg(unix)]
+#[test]
+fn legacy_restore_must_not_write_or_delete_outside_via_symlinked_paths() {
+    use std::os::unix::fs::symlink;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let game_dir = testkit::make_som_legacy_installed(tmp.path().join("game"));
+    let outside = tmp.path().join("outside");
+    fs::create_dir_all(&outside).unwrap();
+    fs::rename(game_dir.join("x64"), outside.join("x64")).unwrap();
+    symlink(outside.join("x64"), game_dir.join("x64")).unwrap();
+    let outside_cfg = outside.join("x64/default.archcfg");
+    let before = fs::read(&outside_cfg).unwrap();
+    let err = ellinify_core::install::restore_legacy(&game_dir).unwrap_err();
+    assert_eq!(err.code(), "BACKUP_DAMAGED");
+    assert_eq!(fs::read(&outside_cfg).unwrap(), before);
+
+    let tmp2 = tempfile::tempdir().unwrap();
+    let game_dir2 = testkit::make_som_legacy_installed(tmp2.path().join("game"));
+    let outside2 = tmp2.path().join("outside");
+    fs::create_dir_all(&outside2).unwrap();
+    let moved = outside2.join("el_overlay");
+    fs::rename(game_dir2.join("el_overlay"), &moved).unwrap();
+    symlink(&moved, game_dir2.join("el_overlay")).unwrap();
+    let outside_file = moved.join("globalbundles/globalresources_en.embb");
+    let before2 = fs::read(&outside_file).unwrap();
+    let config_before = fs::read(game_dir2.join("x64/default.archcfg")).unwrap();
+    let err = ellinify_core::install::restore_legacy(&game_dir2).unwrap_err();
+    assert_eq!(err.code(), "BACKUP_DAMAGED");
+    assert_eq!(fs::read(&outside_file).unwrap(), before2);
+    assert_eq!(
+        fs::read(game_dir2.join("x64/default.archcfg")).unwrap(),
+        config_before
+    );
 }
 
 #[test]

@@ -198,6 +198,7 @@ export interface RestoreResultView {
   kind: RestoreKind;
   outcome: RestoreOutcome;
   keptBackup: boolean;
+  keptFiles: string[];
   messageEl: string;
   state: AppStateView;
 }

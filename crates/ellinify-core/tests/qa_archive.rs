@@ -184,3 +184,118 @@ fn payload_bytes_are_real_and_archive_targets_are_required() {
     assert!(!payload_bytes("font_latin.embb").is_empty());
     let _ = fixture().tmp;
 }
+
+#[cfg(unix)]
+#[test]
+fn archive_rejects_symlinked_backup_dir_without_touching_outside_files() {
+    use std::os::unix::fs::symlink;
+
+    let fx = fixture();
+    install_archive(&fx.root, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
+    let outside = fx.tmp.path().join("outside-backup");
+    fs::rename(fx.root.join(BACKUP_DIR), &outside).unwrap();
+    symlink(&outside, fx.root.join(BACKUP_DIR)).unwrap();
+    let outside_manifest = fs::read(backup::manifest_path(&outside)).unwrap();
+    let outside_archive = fs::read(outside.join("files/hotchunk_Patch.arch05")).unwrap();
+
+    assert!(!check_archive(&fx.root, &fx.game, &fx.mod_).ok);
+    assert_eq!(
+        restore_archive(&fx.root, &fx.game).unwrap_err().code(),
+        "BACKUP_DAMAGED"
+    );
+    assert_eq!(
+        install_archive(&fx.root, &fx.game, &fx.mod_, &fx.payload_dir)
+            .unwrap_err()
+            .code(),
+        "BACKUP_DAMAGED"
+    );
+    assert_eq!(
+        detect_archive_state(&fx.root, &fx.game, &fx.mod_)
+            .unwrap()
+            .status,
+        InstallStatus::BackupDamaged
+    );
+    assert_eq!(
+        fs::read(backup::manifest_path(&outside)).unwrap(),
+        outside_manifest
+    );
+    assert_eq!(
+        fs::read(outside.join("files/hotchunk_Patch.arch05")).unwrap(),
+        outside_archive
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn archive_restore_rejects_symlinked_loose_parent_without_touching_outside() {
+    use std::os::unix::fs::symlink;
+
+    let fx = fixture();
+    fs::create_dir_all(fx.root.join("game/globalbundles")).unwrap();
+    fs::create_dir_all(fx.root.join("game/interface/bundles/gfx")).unwrap();
+    fs::write(
+        fx.root.join("game/globalbundles/globalresources_en.embb"),
+        b"STOCK-LOOSE-GLOBAL",
+    )
+    .unwrap();
+    fs::write(
+        fx.root.join("game/interface/bundles/gfx/font_latin.embb"),
+        b"STOCK-LOOSE-FONT",
+    )
+    .unwrap();
+    install_archive(&fx.root, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
+
+    let outside = fx.tmp.path().join("outside-game-dir");
+    fs::rename(fx.root.join("game"), &outside).unwrap();
+    symlink(&outside, fx.root.join("game")).unwrap();
+    let loose1 = outside.join("globalbundles/globalresources_en.embb");
+    let loose2 = outside.join("interface/bundles/gfx/font_latin.embb");
+    let before1 = fs::read(&loose1).unwrap();
+    let before2 = fs::read(&loose2).unwrap();
+
+    assert!(!check_archive(&fx.root, &fx.game, &fx.mod_).ok);
+    let err = restore_archive(&fx.root, &fx.game).unwrap_err();
+    assert_eq!(err.code(), "BACKUP_DAMAGED");
+    assert_eq!(fs::read(&loose1).unwrap(), before1);
+    assert_eq!(fs::read(&loose2).unwrap(), before2);
+}
+
+#[test]
+fn archive_manifest_strict_validation_rejects_tampered_entries() {
+    let fx = fixture();
+    install_archive(&fx.root, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
+    let manifest_path = backup::manifest_path(&fx.root.join(BACKUP_DIR));
+    let original: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+
+    let mut bad_entry = original.clone();
+    bad_entry["archives"][0]["entries"][0]["path"] = serde_json::json!("../escape");
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&bad_entry).unwrap(),
+    )
+    .unwrap();
+    assert!(!check_archive(&fx.root, &fx.game, &fx.mod_).ok);
+    assert_eq!(
+        restore_archive(&fx.root, &fx.game).unwrap_err().code(),
+        "BACKUP_DAMAGED"
+    );
+    assert_eq!(
+        install_archive(&fx.root, &fx.game, &fx.mod_, &fx.payload_dir)
+            .unwrap_err()
+            .code(),
+        "BACKUP_DAMAGED"
+    );
+
+    let mut bad_hash = original;
+    bad_hash["backed_up"][0]["sha256"] = serde_json::json!("not-a-sha256");
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&bad_hash).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        restore_archive(&fx.root, &fx.game).unwrap_err().code(),
+        "BACKUP_DAMAGED"
+    );
+}

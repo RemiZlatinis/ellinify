@@ -31,12 +31,29 @@ type RestoreFeedback =
 const ARCHIVE_STATUSES = new Set(["not_installed", "needs_repair", "update_available"]);
 const MANAGE_SECTION_STATUSES = new Set(["installed", "update_available", "needs_repair"]);
 
+function KeptFilesList({ files }: { files: string[] }) {
+  if (files.length === 0) return null;
+  return (
+    <>
+      <p>{gameCopy.restore.keptFilesLabel}</p>
+      <ul>
+        {files.map((file) => (
+          <li key={file}>
+            <CodeText wrap>{file}</CodeText>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function RestoreFeedbackAlert({ result }: { result: RestoreResultView }) {
   const partial = result.outcome === "partial" || result.keptBackup;
   if (partial) {
     return (
       <Alert tone="warn" title={gameCopy.restore.partialHeading}>
         <p>{gameCopy.restore.partialBody}</p>
+        <KeptFilesList files={result.keptFiles} />
         {result.messageEl && result.messageEl !== gameCopy.restore.partialBody && (
           <p className="game-muted">{result.messageEl}</p>
         )}
@@ -48,6 +65,15 @@ function RestoreFeedbackAlert({ result }: { result: RestoreResultView }) {
     return (
       <Alert tone="info" title={gameCopy.restore.nothingHeading}>
         <p>{result.messageEl || gameCopy.restore.nothingBody}</p>
+      </Alert>
+    );
+  }
+  if (result.keptFiles.length > 0) {
+    return (
+      <Alert tone="warn" title={gameCopy.restore.keptHeading}>
+        <p>{gameCopy.restore.keptBody}</p>
+        <KeptFilesList files={result.keptFiles} />
+        <p>{gameCopy.restore.keptNote}</p>
       </Alert>
     );
   }

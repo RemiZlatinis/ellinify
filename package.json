@@ -23,7 +23,7 @@
     "catalog:validate": "bun run scripts/catalog/validate.ts",
     "catalog:build": "bun run scripts/catalog/build.ts",
     "fixtures:make": "bun run scripts/fixtures/make_fixtures.ts",
-    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
+    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

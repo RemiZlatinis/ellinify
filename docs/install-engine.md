@@ -45,9 +45,10 @@ platform, optional registry reader).
   (`*.arch05`, `*.arch06`, `x64/*.arch06`; simple `*`, case-insensitive, confined to the folder).
   Reading errors never panic. `x64/default.archcfg` is still checked separately at install time.
 - **Manual override:** a validated manual folder stored in settings wins over the first valid
-  Steam detection. A stored manual path that no longer validates makes the install location
-  `invalid`; clearing it restores automatic detection. Setting an invalid manual path returns
-  `GAME_DIR_INVALID`.
+  Steam detection. `set_manual_game_dir` canonicalizes the path (relative paths resolved against
+  the process CWD, e.g. CLI `--game-dir ./game`) and stores the normalized absolute path. A stored
+  manual path that no longer validates makes the install location `invalid`; clearing it restores
+  automatic detection. Setting an invalid or missing manual path returns `GAME_DIR_INVALID`.
 - **Platform:** games whose `platforms` do not include the current OS are reported `unsupported`
   and install refuses `UNSUPPORTED_PLATFORM`.
 
@@ -60,17 +61,24 @@ Before any modification, `install_overlay_with_options` verifies:
 3. Recipe plan is valid: `game_id` matches, `recipe.kind == overlay`, safe config path/line, every
    destination starts with `el_overlay/`, payload files exist in the spec.
 4. The payload staging directory contains every expected file with exact size + SHA-256.
-5. `x64/default.archcfg` exists and is a regular file (`CONFIG_ARCHCFG_MISSING`).
-6. Every existing line of `default.archcfg` ends with CRLF when `require_crlf` is true
+5. Every path is contained: `safe_game_file_path` rejects symlinked/non-directory parent
+   components and paths escaping the canonical game directory before any game read/write/delete
+   (`PAYLOAD_UNSAFE_PATH`; foreign overlay entries/symlinks still classify as
+   `OVERLAY_FOREIGN_FILES`). This applies to config, overlay files, stale removals, restore, legacy
+   restore, and archive loose/backup/target paths.
+6. `x64/default.archcfg` exists and is a regular file (`CONFIG_ARCHCFG_MISSING`).
+7. Every existing line of `default.archcfg` ends with CRLF when `require_crlf` is true
    (`CONFIG_INVALID_CRLF`; LF-only lines counted).
-7. No `_greek_mod_backup` directory exists (`LEGACY_INSTALL_PRESENT`).
 8. Existing `_ellinify_backup` (if any) is a valid Ellinify overlay backup for the same
    game/mod, `status: installed`, with verified backup hashes and matching original config
    (`BACKUP_DAMAGED` / `BACKUP_EXISTS` / `INSTALL_INTERRUPTED`).
-9. No foreign files in `el_overlay/`: files are allowed only if listed in the recipe or in the
-   existing manifest's `created[]` (`OVERLAY_FOREIGN_FILES`). Parent path components must be
-   directories, not files/symlinks.
-10. The game directory is writable via a create/delete temp probe (`GAME_DIR_NOT_WRITABLE`).
+9. If there is no app backup, a `_greek_mod_backup` directory refuses `LEGACY_INSTALL_PRESENT`.
+   When both a valid app backup and a legacy folder exist, the app backup takes precedence:
+   repair/update is allowed and the legacy folder is preserved untouched.
+10. No foreign files in `el_overlay/`: files are allowed only if listed in the recipe or in the
+    existing manifest's `created[]` (`OVERLAY_FOREIGN_FILES`). Parent path components must be
+    directories, not files/symlinks.
+11. The game directory is writable via a create/delete temp probe (`GAME_DIR_NOT_WRITABLE`).
 
 If an existing overlay backup exists and the current config hashes to neither the recorded
 original nor installed state (other edits happened), the old backup is moved aside to
@@ -215,12 +223,12 @@ as:
 
 | Status | Condition |
 |---|---|
-| `legacy_installed` | `_greek_mod_backup` exists with a valid legacy manifest (overlay or archive) |
-| `backup_damaged` | legacy dir with invalid manifest, or `_ellinify_backup` missing manifest/invalid or backup hash mismatch |
+| `backup_damaged` | `_ellinify_backup` present but missing manifest/invalid/backup hash mismatch, or (only when no app backup) legacy dir with invalid manifest |
 | `interrupted` | manifest `status != installed` |
 | `update_available` | manifest `mod_version` differs from catalog mod version |
 | `needs_repair` | check fails (for example Steam "Verify integrity" reverted config, deleted/modified overlay file) |
 | `installed` | check passes, version matches |
+| `legacy_installed` | no `_ellinify_backup`, but `_greek_mod_backup` exists with a valid legacy manifest (overlay or archive) |
 | `foreign_overlay` | no backup/legacy, but `el_overlay/` has any entries |
 | `not_installed` | none of the above |
 | `unsupported` | mod missing or backup belongs to another game/mod/mode |
@@ -246,11 +254,15 @@ existing `_ellinify_backup` → `install::restore_overlay`; else existing `_gree
      resulting bytes differ from the original.
    - If `kept_backup` is false, verify the config is byte-identical to the original.
 3. Overlay files in `created[]`: delete only those whose current sha256 equals the recorded hash;
-   modified or non-regular entries are kept and reported. Remove empty ancestor directories
-   bottom-up.
+   modified or non-regular entries are kept and reported in `RestoreResultView.keptFiles` (and the
+   Greek restore message names them without claiming the game returned fully to its previous
+   state). Remove empty ancestor directories bottom-up.
 4. If `kept_backup` → keep `_ellinify_backup`, return `outcome: partial`, `keptBackup: true`.
-   Else remove `_ellinify_backup` and return `outcome: restored`, `keptBackup: false`.
+   Else remove `_ellinify_backup` and return `outcome: restored`, `keptBackup: false`. Outcome
+   semantics intentionally match legacy parity even if `keptFiles` is non-empty.
    If config is missing or not a regular file, restore refuses `RESTORE_REFUSED`.
+5. If both `_ellinify_backup` (valid app manifest) and `_greek_mod_backup` exist, state, install,
+   and restore all prefer the app backup; legacy folder is preserved/documented.
 
 ### Legacy restore
 
@@ -268,7 +280,10 @@ refused while `_greek_mod_backup` exists (`LEGACY_INSTALL_PRESENT`).
 refuses other recipe kinds/games (`RESTORE_REFUSED`), then restores every backed-up archive and
 loose file from backup atomically with hash verification; files already equal to the original are
 skipped. It removes `_ellinify_backup` and returns `outcome: restored` (no partial mode; it
-overwrites modified targets from the verified backup, matching legacy archive semantics).
+overwrites modified targets from the verified backup, matching legacy archive semantics). Archive
+manifest reads use `backup::validate_manifest` (strict entries/hashes/paths) and reject a
+symlinked `_ellinify_backup` directory or manifest (`BACKUP_DAMAGED`); target/loose paths reject
+symlinked parents and escapes before writes.
 
 ## Archive mode (Shadow of Mordor GOTY, LTAR v3)
 
@@ -305,11 +320,13 @@ Archive mode is an advanced compatibility fallback for SoM only, enabled by the 
   `globalresources_en.embb` or `font_latin.embb` is not found, install fails with
   `ARCHIVE_MODE_UNAVAILABLE` and a diagnostic (nothing changed). Missing `.bndlxml05` files only
   warn.
-- **Preflight:** game dir exists; legacy backup present → `LEGACY_INSTALL_PRESENT`; existing
-  `_ellinify_backup` must be a valid archive backup for this game/mod (overlay/other →
-  `BACKUP_EXISTS`, corrupt → `BACKUP_DAMAGED`, interrupted → `INSTALL_INTERRUPTED`); files modified
-  since the last archive install (neither original nor installed hash) are refused with
-  `INSTALL_FAILED`; writable probe.
+- **Preflight:** game dir exists; with no `_ellinify_backup`, a legacy backup manifest →
+  `LEGACY_INSTALL_PRESENT` (a valid app archive backup takes precedence and allows repair while
+  preserving a legacy folder); existing `_ellinify_backup` must be a real (non-symlink) directory
+  with a strict-validated archive backup for this game/mod (overlay/other → `BACKUP_EXISTS`,
+  corrupt/malformed/symlinked → `BACKUP_DAMAGED`, interrupted → `INSTALL_INTERRUPTED`); files
+  modified since the last archive install (neither original nor installed hash) are refused with
+  `INSTALL_FAILED`; symlinked loose/archive paths → `PAYLOAD_UNSAFE_PATH`; writable probe.
 - **Backup/install:** copies originals of every archive/loose file to
   `_ellinify_backup/files/<rel>` verified, writes manifest `status: installing`
   (`recipe_kind: "archive"`, `archcfg` omitted), re-reads/verifies it, then patches archives and
@@ -326,9 +343,13 @@ Archive mode is an advanced compatibility fallback for SoM only, enabled by the 
 
 ## Legacy detection and migration
 
-A game folder with `_greek_mod_backup/manifest.json` shows status `legacy_installed`; overlay
+A game folder with only `_greek_mod_backup/manifest.json` shows status `legacy_installed`; overlay
 restore works for both games' legacy manifests. Fresh installs (overlay or archive) refuse while
-the legacy folder exists. A legacy folder without a valid manifest is reported `backup_damaged`.
+the legacy folder exists and no `_ellinify_backup` exists. When both a valid app backup and a
+legacy folder exist, the app backup takes precedence for state/install/restore and the legacy
+folder is preserved. A legacy folder without a valid manifest (and no app backup) is reported
+`backup_damaged`; symlinked legacy backup dirs/manifests are refused and legacy restore rejects
+symlinked game paths before writing or deleting.
 
 ## Error codes (install/restore relevant)
 
@@ -344,7 +365,7 @@ All official codes are defined in `crates/ellinify-core/src/error.rs`; Greek mes
 | `LEGACY_INSTALL_PRESENT` | `_greek_mod_backup` exists during install |
 | `BACKUP_EXISTS`, `BACKUP_DAMAGED`, `BACKUP_MISSING` | wrong-mode/foreign backup, corrupt manifest/backup hashes, missing manifest |
 | `INSTALL_INTERRUPTED` | manifest `status: installing` from a prior interrupted run |
-| `PAYLOAD_DOWNLOAD_FAILED`, `PAYLOAD_HASH_MISMATCH`, `PAYLOAD_EXTRACT_FAILED`, `PAYLOAD_UNSAFE_PATH` | download/cache/zip verification/safety failures |
+| `PAYLOAD_DOWNLOAD_FAILED`, `PAYLOAD_HASH_MISMATCH`, `PAYLOAD_EXTRACT_FAILED`, `PAYLOAD_UNSAFE_PATH` | download/cache/zip verification/safety failures; symlinked or escaping game paths |
 | `ARCHIVE_MODE_UNAVAILABLE` | archive mode not configured or required SoM assets not found |
 | `INSTALL_FAILED`, `RESTORE_REFUSED`, `RESTORE_FAILED` | engine failure (rolled back/partial), unsafe restore, write failure during restore |
 | `NOT_INSTALLED` | check against a folder with no installation |

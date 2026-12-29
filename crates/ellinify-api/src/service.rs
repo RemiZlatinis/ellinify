@@ -11,7 +11,7 @@ use ellinify_core::catalog::Catalog;
 use ellinify_core::config;
 use ellinify_core::detect::{self, DetectEnv};
 use ellinify_core::error::{CoreError, CoreResult};
-use ellinify_core::fsutil::{safe_join, write_probe_writable};
+use ellinify_core::fsutil::{safe_game_file_path, write_probe_writable};
 use ellinify_core::install::{self, InstallState};
 use ellinify_core::legacy;
 use ellinify_core::paths::{self, AppPaths};
@@ -170,8 +170,8 @@ impl AppService {
         }
     }
 
-    fn read_cached_catalog(&self) -> Option<LoadedCatalog> {
-        let (meta, json) = settings::read_catalog_cache(&self.paths)?;
+    fn read_cached_catalog(&self, expected_url: &str) -> Option<LoadedCatalog> {
+        let (meta, json) = settings::read_catalog_cache_for_url(&self.paths, expected_url)?;
         let catalog = Catalog::from_json_str_remote(&json).ok()?;
         Some(LoadedCatalog {
             catalog,
@@ -222,7 +222,7 @@ impl AppService {
         match self.catalog_target() {
             CatalogTarget::LocalFile(path) => Self::load_local_catalog(&path),
             CatalogTarget::Url(url) => {
-                if let Some(cached) = self.read_cached_catalog() {
+                if let Some(cached) = self.read_cached_catalog(&url) {
                     return Ok(cached);
                 }
                 self.fetch_and_cache(&url)
@@ -249,7 +249,7 @@ impl AppService {
                         Ok(loaded) => self.build_state(&loaded.catalog, loaded.status),
                         Err(error) => {
                             let api_error = ApiError::from_core(error);
-                            if let Some(mut cached) = self.read_cached_catalog() {
+                            if let Some(mut cached) = self.read_cached_catalog(&url) {
                                 cached.status.stale = true;
                                 cached.status.error = Some(api_error);
                                 self.build_state(&cached.catalog, cached.status)
@@ -263,7 +263,7 @@ impl AppService {
                             }
                         }
                     }
-                } else if let Some(cached) = self.read_cached_catalog() {
+                } else if let Some(cached) = self.read_cached_catalog(&url) {
                     self.build_state(&cached.catalog, cached.status)
                 } else {
                     match self.fetch_and_cache(&url) {
@@ -298,16 +298,22 @@ impl AppService {
                 "manual game folder path is empty",
             )));
         }
-        let candidate = detect::detect_manual(game, Path::new(path));
+        let canonical = fs::canonicalize(Path::new(path)).map_err(|error| {
+            ApiError::from_core(CoreError::game_dir_invalid(format!(
+                "{path}: cannot resolve folder: {error}"
+            )))
+        })?;
+        let candidate = detect::detect_manual(game, &canonical);
         if !candidate.valid {
             return Err(ApiError::from_core(CoreError::game_dir_invalid(format!(
                 "{}: {}",
-                path,
+                canonical.display(),
                 candidate.problems.join("; ")
             ))));
         }
+        let normalized = display_canonical_path(&canonical);
         self.mutate_settings(|settings| {
-            settings.set_manual_game_dir(game.id.clone(), path.to_string());
+            settings.set_manual_game_dir(game.id.clone(), normalized);
         })
         .map_err(ApiError::from_core)?;
         Ok(self.build_state(&loaded.catalog, loaded.status))
@@ -554,16 +560,17 @@ impl AppService {
                 game_dir.display()
             )));
         }
+        let app_backup_present = fs::symlink_metadata(paths::backup_dir(game_dir)).is_ok();
         match mode {
             InstallMode::Overlay => {
-                if legacy::legacy_backup_present(game_dir) {
+                if !app_backup_present && legacy::legacy_backup_present(game_dir) {
                     return Err(CoreError::legacy_install_present(format!(
                         "found legacy backup directory {}",
                         legacy::legacy_backup_dir(game_dir).display()
                     )));
                 }
                 let config_rel = &game_mod.recipe.config_line.path;
-                let archcfg_path = safe_join(game_dir, config_rel)?;
+                let archcfg_path = safe_game_file_path(game_dir, config_rel)?;
                 let config_meta = match fs::symlink_metadata(&archcfg_path) {
                     Ok(meta) => meta,
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -590,7 +597,7 @@ impl AppService {
                 }
             }
             InstallMode::Archive => {
-                if legacy::legacy_manifest_path(game_dir).is_file() {
+                if !app_backup_present && legacy::legacy_manifest_path(game_dir).is_file() {
                     return Err(CoreError::legacy_install_present(format!(
                         "found legacy backup directory {}",
                         legacy::legacy_backup_dir(game_dir).display()
@@ -631,7 +638,7 @@ impl AppService {
         let backup_dir = paths::backup_dir(&game_dir);
         let backup_exists = fs::symlink_metadata(&backup_dir).is_ok();
 
-        let (kind, outcome, kept_backup) = if backup_exists {
+        let (kind, outcome, kept_backup, kept_files) = if backup_exists {
             if manifest_recipe_kind(&game_dir) == Some(RecipeKind::Archive) {
                 let report =
                     archive::restore_archive(&game_dir, game).map_err(ApiError::from_core)?;
@@ -640,26 +647,42 @@ impl AppService {
                 } else {
                     RestoreKind::App
                 };
-                (kind, report.outcome, report.kept_backup)
+                (kind, report.outcome, report.kept_backup, Vec::new())
             } else {
                 let report =
                     install::restore_overlay(&game_dir, game).map_err(ApiError::from_core)?;
-                (report.kind, report.outcome, report.kept_backup)
+                (
+                    report.kind,
+                    report.outcome,
+                    report.kept_backup,
+                    report.kept_files,
+                )
             }
         } else if legacy::legacy_backup_present(&game_dir) {
             let report = install::restore_legacy(&game_dir).map_err(ApiError::from_core)?;
-            (report.kind, report.outcome, report.kept_backup)
+            (
+                report.kind,
+                report.outcome,
+                report.kept_backup,
+                report.kept_files,
+            )
         } else {
-            (RestoreKind::None, RestoreOutcome::NothingToRestore, false)
+            (
+                RestoreKind::None,
+                RestoreOutcome::NothingToRestore,
+                false,
+                Vec::new(),
+            )
         };
 
-        let message_el = messages_el::restore_message(kind, outcome).to_string();
+        let message_el = messages_el::restore_message_with_kept(kind, outcome, &kept_files);
         let state = self.build_state(&loaded.catalog, loaded.status);
         Ok(RestoreResultView {
             game_id: game.id.clone(),
             kind,
             outcome,
             kept_backup,
+            kept_files,
             message_el,
             state,
         })
@@ -930,13 +953,33 @@ impl<'a> ProgressEmitter<'a> {
 /// Reads `recipe_kind` straight from the manifest JSON so archive manifests with backslash entry
 /// paths are still routed to archive-mode detection/restore.
 fn manifest_recipe_kind(game_dir: &Path) -> Option<RecipeKind> {
-    let path = backup::manifest_path(&paths::backup_dir(game_dir));
+    let backup_dir = paths::backup_dir(game_dir);
+    let backup_meta = fs::symlink_metadata(&backup_dir).ok()?;
+    if !backup_meta.file_type().is_dir() {
+        return None;
+    }
+    let path = backup::manifest_path(&backup_dir);
+    let manifest_meta = fs::symlink_metadata(&path).ok()?;
+    if !manifest_meta.file_type().is_file() {
+        return None;
+    }
     let bytes = fs::read(path).ok()?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     match value.get("recipe_kind").and_then(|kind| kind.as_str()) {
         Some("archive") => Some(RecipeKind::Archive),
         Some("overlay") => Some(RecipeKind::Overlay),
         _ => None,
+    }
+}
+
+fn display_canonical_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        text.into_owned()
     }
 }
 

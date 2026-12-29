@@ -380,7 +380,6 @@ fn legacy_archive_manifest_is_detected_and_restore_is_refused_safely() {
 }
 
 #[test]
-#[ignore = "finding M2: when legacy and app backups both exist, state reports legacy_installed while restore restores the app backup"]
 fn both_legacy_and_app_backup_state_agrees_with_restore_target() {
     let fx = som_fixture();
     install_overlay(&fx.game_dir, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
@@ -397,4 +396,36 @@ fn both_legacy_and_app_backup_state_agrees_with_restore_target() {
     }
     let report = restore_mod(&fx.game_dir, &fx.game).unwrap();
     assert_eq!(report.kind, ellinify_core::types::RestoreKind::App);
+}
+
+#[test]
+fn both_legacy_and_app_backup_allows_repair_and_preserves_legacy_dir() {
+    let fx = som_fixture();
+    install_overlay(&fx.game_dir, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
+    write_legacy_manifest(&fx.game_dir, "overlay");
+
+    // Remove one overlay file to force a repair while both backup dirs exist.
+    let missing = fx
+        .game_dir
+        .join("el_overlay/interface/bundles/gfx/font_latin.embb");
+    fs::remove_file(&missing).unwrap();
+    let state = detect_install_state(&fx.game_dir, &fx.game, &fx.mod_.id);
+    assert_ne!(state.status, InstallStatus::LegacyInstalled);
+    assert_eq!(state.status, InstallStatus::NeedsRepair);
+
+    let report = install_overlay(&fx.game_dir, &fx.game, &fx.mod_, &fx.payload_dir).unwrap();
+    assert_eq!(
+        report.outcome,
+        ellinify_core::install::InstallOutcome::Repaired
+    );
+    assert!(missing.is_file());
+    assert!(fx.game_dir.join(LEGACY_BACKUP_DIR).exists());
+    let state = detect_install_state(&fx.game_dir, &fx.game, &fx.mod_.id);
+    assert_eq!(state.status, InstallStatus::Installed);
+    assert_eq!(state.mode, Some(InstallMode::Overlay));
+
+    let restored = restore_mod(&fx.game_dir, &fx.game).unwrap();
+    assert_eq!(restored.kind, ellinify_core::types::RestoreKind::App);
+    assert!(fx.game_dir.join(LEGACY_BACKUP_DIR).exists());
+    assert!(!fx.game_dir.join(BACKUP_DIR).exists());
 }

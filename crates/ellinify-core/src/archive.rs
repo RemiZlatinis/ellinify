@@ -7,13 +7,14 @@ use chrono::Utc;
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
+use crate::backup;
 use crate::config::{
     APP_VERSION, BACKUP_DIR, BACKUP_FILES_DIR, LEGACY_BACKUP_DIR, MANIFEST_FILE, OVERLAY_DIR,
 };
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
-    atomic_write_bytes, path_is_within, safe_join, sha256_bytes, sha256_file, unique_temp_suffix,
-    write_probe_writable,
+    atomic_write_bytes, path_is_within, safe_game_file_path, safe_join, sha256_bytes, sha256_file,
+    unique_temp_suffix, write_probe_writable,
 };
 use crate::ltar05;
 use crate::types::{
@@ -283,8 +284,46 @@ fn load_payloads(
     Ok(loaded)
 }
 
+fn ensure_real_backup_dir(game_dir: &Path) -> CoreResult<bool> {
+    let backup_dir = backup_dir_path(game_dir);
+    match fs::symlink_metadata(&backup_dir) {
+        Ok(metadata) if metadata.file_type().is_dir() => Ok(true),
+        Ok(_) => Err(CoreError::backup_damaged(format!(
+            "backup path {} is not a real directory",
+            backup_dir.display()
+        ))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(CoreError::backup_damaged(format!(
+            "backup path {} is unreadable: {error}",
+            backup_dir.display()
+        ))),
+    }
+}
+
 fn read_manifest_strict(game_dir: &Path) -> CoreResult<BackupManifest> {
+    if !ensure_real_backup_dir(game_dir)? {
+        return Err(CoreError::backup_damaged(format!(
+            "backup manifest missing: {}",
+            manifest_file_path(game_dir).display()
+        )));
+    }
     let path = manifest_file_path(game_dir);
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Err(CoreError::backup_damaged(format!(
+                "backup manifest missing: {}",
+                path.display()
+            )));
+        }
+        Err(error) => return Err(CoreError::io(path.display(), error)),
+    };
+    if !metadata.file_type().is_file() {
+        return Err(CoreError::backup_damaged(format!(
+            "backup manifest {} is not a regular file",
+            path.display()
+        )));
+    }
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -298,27 +337,31 @@ fn read_manifest_strict(game_dir: &Path) -> CoreResult<BackupManifest> {
     let manifest: BackupManifest = serde_json::from_slice(&bytes).map_err(|error| {
         CoreError::backup_damaged(format!("backup manifest is corrupt: {error}"))
     })?;
-    if manifest.manifest_version != 1 {
-        return Err(CoreError::backup_damaged(format!(
-            "unsupported manifest version {}",
-            manifest.manifest_version
-        )));
-    }
-    if manifest.tool != "ellinify" {
-        return Err(CoreError::backup_damaged(format!(
-            "unexpected manifest tool {:?}",
-            manifest.tool
-        )));
-    }
+    backup::validate_manifest(&manifest)?;
     Ok(manifest)
 }
 
 fn write_manifest(game_dir: &Path, manifest: &BackupManifest) -> CoreResult<()> {
+    if !ensure_real_backup_dir(game_dir)? {
+        return Err(CoreError::backup_damaged(format!(
+            "backup directory missing: {}",
+            backup_dir_path(game_dir).display()
+        )));
+    }
     let path = manifest_file_path(game_dir);
+    if let Ok(metadata) = fs::symlink_metadata(&path) {
+        if !metadata.file_type().is_file() {
+            return Err(CoreError::backup_damaged(format!(
+                "backup manifest {} is not a regular file",
+                path.display()
+            )));
+        }
+    }
     let mut text = serde_json::to_string_pretty(manifest)
         .map_err(|error| CoreError::internal(format!("could not serialize manifest: {error}")))?;
     text.push('\n');
-    atomic_write_bytes(&path, text.as_bytes())
+    atomic_write_bytes(&path, text.as_bytes())?;
+    Ok(())
 }
 
 fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String> {
@@ -344,7 +387,7 @@ fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String
     }
     let mut problems = Vec::new();
     for (backup_rel, hashes) in expected {
-        let backup_path = match safe_join(&backup_dir, &backup_rel) {
+        let backup_path = match safe_game_file_path(&backup_dir, &backup_rel) {
             Ok(path) => path,
             Err(error) => {
                 problems.push(format!(
@@ -358,9 +401,16 @@ fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String
             problems.push(format!("backup path escapes backup dir: {backup_rel}"));
             continue;
         }
-        if !backup_path.is_file() {
-            problems.push(format!("backup file missing: {backup_rel}"));
-            continue;
+        match fs::symlink_metadata(&backup_path) {
+            Ok(metadata) if metadata.file_type().is_file() => {}
+            Ok(_) => {
+                problems.push(format!("backup path is not a regular file: {backup_rel}"));
+                continue;
+            }
+            Err(_) => {
+                problems.push(format!("backup file missing: {backup_rel}"));
+                continue;
+            }
         }
         match sha256_file(&backup_path) {
             Ok(actual) => {
@@ -546,13 +596,27 @@ fn installed_sha_of<'a>(manifest: &'a BackupManifest, path: &str) -> Option<&'a 
 }
 
 fn safe_manifest_path(root: &Path, rel: &str, what: &str) -> CoreResult<PathBuf> {
-    let path = safe_join(root, rel).map_err(|error| {
+    let path = safe_game_file_path(root, rel).map_err(|error| {
         CoreError::backup_damaged(format!("{what} path is unsafe {rel:?}: {}", error.detail()))
     })?;
     if !path_is_within(root, &path) {
         return Err(CoreError::backup_damaged(format!(
             "{what} path escapes its root: {rel}"
         )));
+    }
+    match fs::symlink_metadata(&path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            return Err(CoreError::backup_damaged(format!(
+                "{what} path is a symlink: {rel}"
+            )));
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(CoreError::backup_damaged(format!(
+                "{what} path {rel} is unreadable: {error}"
+            )));
+        }
     }
     Ok(path)
 }
@@ -600,7 +664,8 @@ fn scan_and_plan(
         let Some(rel) = relative_posix(game_dir, archive_path) else {
             continue;
         };
-        let tables = match ltar05::read_tables_file(archive_path) {
+        let archive_path = safe_game_file_path(game_dir, &rel)?;
+        let tables = match ltar05::read_tables_file(&archive_path) {
             Ok(tables) => tables,
             Err(error) => {
                 unreadable.push(format!("{rel}: {error}"));
@@ -611,7 +676,7 @@ fn scan_and_plan(
         for entry in &tables.entries {
             let lower_name = entry.name.to_lowercase();
             if let Some(payload_name) = target_by_lower.get(&lower_name) {
-                let matches_payload = match ltar05::extract_table_entry_file(archive_path, entry) {
+                let matches_payload = match ltar05::extract_table_entry_file(&archive_path, entry) {
                     Ok(existing) => payloads
                         .get(payload_name)
                         .is_some_and(|loaded| existing == loaded.bytes),
@@ -645,24 +710,34 @@ fn scan_and_plan(
     }
 
     let mut plan_loose = Vec::new();
+    let mut existing_loose: BTreeSet<String> = BTreeSet::new();
     for (rel, payload_name) in ARCHIVE_LOOSE_FILES {
         if !required.iter().any(|name| name == payload_name) {
             continue;
         }
-        let path = game_dir.join(rel);
-        if path.is_file() {
-            let sha = sha256_file(&path)?;
-            let payload_sha = payloads
-                .get(*payload_name)
-                .map(|loaded| loaded.sha256.as_str())
-                .unwrap_or("");
-            if sha != payload_sha {
-                plan_loose.push(PlannedLoose {
-                    path,
-                    rel: (*rel).to_string(),
-                    payload: (*payload_name).to_string(),
-                });
-            }
+        let path = safe_game_file_path(game_dir, rel)?;
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(CoreError::io(path.display(), error)),
+        };
+        if !metadata.file_type().is_file() {
+            return Err(CoreError::payload_unsafe_path(format!(
+                "loose path is not a regular file: {rel}"
+            )));
+        }
+        existing_loose.insert((*payload_name).to_string());
+        let sha = sha256_file(&path)?;
+        let payload_sha = payloads
+            .get(*payload_name)
+            .map(|loaded| loaded.sha256.as_str())
+            .unwrap_or("");
+        if sha != payload_sha {
+            plan_loose.push(PlannedLoose {
+                path,
+                rel: (*rel).to_string(),
+                payload: (*payload_name).to_string(),
+            });
         }
     }
 
@@ -675,11 +750,7 @@ fn scan_and_plan(
     for loose in &plan_loose {
         found.insert(loose.payload.clone());
     }
-    for (rel, payload_name) in ARCHIVE_LOOSE_FILES {
-        if required.iter().any(|name| name == payload_name) && game_dir.join(rel).is_file() {
-            found.insert((*payload_name).to_string());
-        }
-    }
+    found.extend(existing_loose);
     if REQUIRED_EMBB_ASSETS
         .iter()
         .any(|asset| !found.contains(*asset))
@@ -764,21 +835,24 @@ pub fn install_archive(
             game_dir.display()
         )));
     }
-    for legacy in &game_mod.backup.legacy_dirs {
-        if let Ok(legacy_dir) = safe_join(game_dir, legacy) {
-            if legacy_dir.join(MANIFEST_FILE).is_file() {
-                return Err(CoreError::legacy_install_present(format!(
-                    "legacy backup found at {legacy}; restore it first"
-                )));
-            }
-        }
-    }
     let payloads = load_payloads(payload_dir, game_mod, &required)?;
     let desired = desired_manifest_payloads(game_mod, &required)?;
 
     let backup_dir = backup_dir_path(game_dir);
+    let backup_dir_exists = ensure_real_backup_dir(game_dir)?;
     let mut existing_manifest: Option<BackupManifest> = None;
-    if backup_dir.exists() {
+    if !backup_dir_exists {
+        for legacy in &game_mod.backup.legacy_dirs {
+            if let Ok(legacy_dir) = safe_join(game_dir, legacy) {
+                if legacy_dir.join(MANIFEST_FILE).is_file() {
+                    return Err(CoreError::legacy_install_present(format!(
+                        "legacy backup found at {legacy}; restore it first"
+                    )));
+                }
+            }
+        }
+    }
+    if backup_dir_exists {
         let manifest = read_manifest_strict(game_dir)?;
         if manifest.recipe_kind != RecipeKind::Archive {
             return Err(CoreError::backup_exists(format!(
@@ -862,13 +936,14 @@ pub fn install_archive(
     }
 
     let old_manifest = existing_manifest.clone();
-    let existed_backup_dir = backup_dir.exists();
+    let existed_backup_dir = backup_dir_exists;
     let old_manifest_path = manifest_file_path(game_dir);
-    let old_manifest_bytes = if old_manifest_path.is_file() {
-        fs::read(&old_manifest_path).ok()
-    } else {
-        None
-    };
+    let old_manifest_bytes =
+        if fs::symlink_metadata(&old_manifest_path).is_ok_and(|meta| meta.file_type().is_file()) {
+            fs::read(&old_manifest_path).ok()
+        } else {
+            None
+        };
     let mut newly_created_backup_files: Vec<PathBuf> = Vec::new();
 
     let backup_result: CoreResult<BackupManifest> = (|| {
@@ -902,7 +977,7 @@ pub fn install_archive(
                 .map_err(|error| CoreError::io(path.display(), error))?
                 .len();
             let backup_rel = backup_rel_str(rel);
-            let backup_path = safe_join(&backup_dir, &backup_rel)?;
+            let backup_path = safe_manifest_path(&backup_dir, &backup_rel, "backup")?;
             let _ = copy_file_atomic_verified(path, &backup_path, Some(&orig_sha))?;
             newly_created_backup_files.push(backup_path);
             new_backed.push(BackedUpFile {
@@ -1318,13 +1393,22 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
         ));
         return CheckReport::from_items(items);
     }
-    let backup_dir = backup_dir_path(game_dir);
-    if !backup_dir.exists() {
-        items.push(CheckItem::fail(
-            "manifest",
-            Some("no archive-mode backup manifest found".to_string()),
-        ));
-        return CheckReport::from_items(items);
+    match ensure_real_backup_dir(game_dir) {
+        Ok(true) => {}
+        Ok(false) => {
+            items.push(CheckItem::fail(
+                "manifest",
+                Some("no archive-mode backup manifest found".to_string()),
+            ));
+            return CheckReport::from_items(items);
+        }
+        Err(error) => {
+            items.push(CheckItem::fail(
+                "manifest",
+                Some(error.detail().to_string()),
+            ));
+            return CheckReport::from_items(items);
+        }
     }
     let manifest = match read_manifest_strict(game_dir) {
         Ok(manifest) => manifest,
@@ -1388,16 +1472,9 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
 
     for archive in &manifest.archives {
         let archive_id = format!("archive:{}", archive.path);
-        let archive_path = match safe_join(game_dir, &archive.path) {
+        let archive_path = match safe_game_file_path(game_dir, &archive.path) {
             Ok(path) if path_is_within(game_dir, &path) => path,
-            Ok(_) => {
-                items.push(CheckItem::fail(
-                    archive_id,
-                    Some("unsafe archive path".to_string()),
-                ));
-                continue;
-            }
-            Err(_) => {
+            _ => {
                 items.push(CheckItem::fail(
                     archive_id,
                     Some("unsafe archive path".to_string()),
@@ -1405,7 +1482,11 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
                 continue;
             }
         };
-        if !archive_path.is_file() {
+        let archive_meta = fs::symlink_metadata(&archive_path);
+        if !archive_meta
+            .as_ref()
+            .is_ok_and(|meta| meta.file_type().is_file())
+        {
             items.push(CheckItem::fail(
                 archive_id,
                 Some("archive missing".to_string()),
@@ -1479,18 +1560,18 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
 
     for loose in &manifest.loose {
         let loose_id = format!("loose:{}", loose.path);
-        let target = match safe_join(game_dir, &loose.path) {
+        let target = match safe_game_file_path(game_dir, &loose.path) {
             Ok(path) if path_is_within(game_dir, &path) => path,
-            Ok(_) => {
-                items.push(CheckItem::fail(loose_id, Some("unsafe path".to_string())));
-                continue;
-            }
-            Err(_) => {
+            _ => {
                 items.push(CheckItem::fail(loose_id, Some("unsafe path".to_string())));
                 continue;
             }
         };
-        if !target.is_file() {
+        let target_meta = fs::symlink_metadata(&target);
+        if !target_meta
+            .as_ref()
+            .is_ok_and(|meta| meta.file_type().is_file())
+        {
             items.push(CheckItem::fail(loose_id, Some("missing".to_string())));
             continue;
         }
@@ -1517,7 +1598,7 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
 
 pub fn restore_archive(game_dir: &Path, game: &BuiltGame) -> CoreResult<ArchiveRestoreReport> {
     let backup_dir = backup_dir_path(game_dir);
-    if !backup_dir.exists() {
+    if !ensure_real_backup_dir(game_dir)? {
         return Ok(ArchiveRestoreReport {
             outcome: RestoreOutcome::NothingToRestore,
             restored_files: Vec::new(),
@@ -1612,8 +1693,21 @@ pub fn detect_archive_state(
             check: None,
         });
     }
-    let backup_dir = backup_dir_path(game_dir);
-    if !backup_dir.exists() {
+    let backup_dir_exists = match ensure_real_backup_dir(game_dir) {
+        Ok(value) => value,
+        Err(_) => {
+            let check = check_archive(game_dir, game, game_mod);
+            return Ok(ArchiveStateReport {
+                status: InstallStatus::BackupDamaged,
+                mode: Some(InstallMode::Archive),
+                installed_mod_id: None,
+                installed_version: None,
+                installed_at: None,
+                check: Some(check),
+            });
+        }
+    };
+    if !backup_dir_exists {
         return Ok(ArchiveStateReport {
             status: InstallStatus::NotInstalled,
             mode: None,

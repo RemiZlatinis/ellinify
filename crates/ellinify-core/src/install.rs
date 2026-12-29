@@ -10,8 +10,8 @@ use crate::backup;
 use crate::config::{APP_VERSION, ARCHCFG_REL, BACKUP_DIR, OVERLAY_DIR};
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
-    atomic_write_bytes, path_is_within, remove_empty_dirs_bottom_up, safe_join, sha256_bytes,
-    sha256_file, write_probe_writable,
+    atomic_write_bytes, path_is_within, remove_empty_dirs_bottom_up, safe_game_file_path,
+    safe_join, sha256_bytes, sha256_file, write_probe_writable,
 };
 use crate::legacy::{self, LegacyConfigAction};
 use crate::types::{
@@ -765,7 +765,7 @@ pub fn install_overlay_with_options(
     let plan = build_recipe_plan(game, game_mod, &spec_map)?;
     validate_payload_dir(payload_dir, &spec_map)?;
 
-    let archcfg_path = safe_join(game_dir, &plan.config_rel)?;
+    let archcfg_path = safe_game_file_path(game_dir, &plan.config_rel)?;
     let config_meta = match fs::symlink_metadata(&archcfg_path) {
         Ok(meta) => meta,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -794,14 +794,13 @@ pub fn install_overlay_with_options(
         )));
     }
 
-    if legacy::legacy_backup_present(game_dir) {
+    let existing = load_existing_backup(game_dir, game, game_mod, &plan.config_rel)?;
+    if existing.is_none() && legacy::legacy_backup_present(game_dir) {
         return Err(CoreError::legacy_install_present(format!(
             "found legacy backup directory {}",
             legacy::legacy_backup_dir(game_dir).display()
         )));
     }
-
-    let existing = load_existing_backup(game_dir, game, game_mod, &plan.config_rel)?;
     let current_sha = sha256_bytes(&current_config);
     let (original_config, supersede_existing) = match &existing {
         Some(info) => {
@@ -865,6 +864,7 @@ pub fn install_overlay_with_options(
             )));
         }
         check_existing_parents(game_dir, &file.dest_rel)?;
+        let dest = safe_game_file_path(game_dir, &file.dest_rel)?;
         let previous = match fs::symlink_metadata(&dest) {
             Ok(meta) => {
                 if !meta.file_type().is_file() {
@@ -928,6 +928,7 @@ pub fn install_overlay_with_options(
                     item.path
                 )));
             }
+            let dest = safe_game_file_path(game_dir, &item.path)?;
             let metadata = match fs::symlink_metadata(&dest) {
                 Ok(metadata) => metadata,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
@@ -1296,7 +1297,7 @@ pub fn install_overlay_with_options(
             ));
         }
         for file in &plan.files {
-            let dest = safe_join(game_dir, &file.dest_rel)?;
+            let dest = safe_game_file_path(game_dir, &file.dest_rel)?;
             let actual = sha256_file(&dest).map_err(|error| {
                 CoreError::install_failed(format!(
                     "failed to hash {}: {}",
@@ -1364,7 +1365,7 @@ pub fn install_overlay_with_options(
 }
 
 fn verify_created_file(game_dir: &Path, item: &CreatedFile) -> bool {
-    let Ok(dest) = safe_join(game_dir, &item.path) else {
+    let Ok(dest) = safe_game_file_path(game_dir, &item.path) else {
         return false;
     };
     let Ok(metadata) = fs::symlink_metadata(&dest) else {
@@ -1462,13 +1463,15 @@ pub fn check_overlay(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> CheckRe
         .map(|archcfg| archcfg.path.clone())
         .or_else(|| game_mod.map(|item| item.recipe.config_line.path.clone()))
         .unwrap_or_else(|| ARCHCFG_REL.to_string());
-    let config_bytes = safe_join(game_dir, &config_rel).ok().and_then(|path| {
-        let metadata = fs::symlink_metadata(&path).ok()?;
-        if !metadata.file_type().is_file() {
-            return None;
-        }
-        fs::read(&path).ok()
-    });
+    let config_bytes = safe_game_file_path(game_dir, &config_rel)
+        .ok()
+        .and_then(|path| {
+            let metadata = fs::symlink_metadata(&path).ok()?;
+            if !metadata.file_type().is_file() {
+                return None;
+            }
+            fs::read(&path).ok()
+        });
     let strategy = manifest
         .as_ref()
         .and_then(|manifest| manifest.archcfg.as_ref())
@@ -1656,11 +1659,15 @@ pub fn restore_overlay(game_dir: &Path, game: &BuiltGame) -> CoreResult<RestoreR
             "backup default.archcfg does not match manifest hash/size",
         ));
     }
-    let archcfg_path = safe_join(game_dir, &archcfg.path).map_err(|error| {
-        CoreError::backup_damaged(format!(
-            "invalid archcfg path in manifest: {}",
-            error.detail()
-        ))
+    let archcfg_path = safe_game_file_path(game_dir, &archcfg.path).map_err(|error| {
+        if error.code() == "PAYLOAD_UNSAFE_PATH" {
+            error
+        } else {
+            CoreError::backup_damaged(format!(
+                "invalid archcfg path in manifest: {}",
+                error.detail()
+            ))
+        }
     })?;
     let config_meta = fs::symlink_metadata(&archcfg_path).map_err(|_| {
         CoreError::restore_refused(format!(
@@ -1673,6 +1680,10 @@ pub fn restore_overlay(game_dir: &Path, game: &BuiltGame) -> CoreResult<RestoreR
             "{} is not a regular file; cannot restore safely",
             archcfg.path
         )));
+    }
+    // Reject unsafe/symlinked overlay paths before touching config or deleting anything.
+    for item in &manifest.created {
+        safe_game_file_path(game_dir, &item.path)?;
     }
     let current = fs::read(&archcfg_path).map_err(|error| {
         CoreError::restore_failed(format!("failed to read {}: {error}", archcfg.path))
@@ -1720,6 +1731,13 @@ pub fn restore_overlay(game_dir: &Path, game: &BuiltGame) -> CoreResult<RestoreR
         let dest = safe_join(game_dir, &item.path).map_err(|error| {
             CoreError::restore_failed(format!("unsafe path in manifest: {}", error.detail()))
         })?;
+        if !path_is_within(game_dir, &dest) {
+            return Err(CoreError::restore_failed(format!(
+                "unsafe path in manifest: {}",
+                item.path
+            )));
+        }
+        let dest = safe_game_file_path(game_dir, &item.path)?;
         let metadata = match fs::symlink_metadata(&dest) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
@@ -1842,21 +1860,6 @@ pub fn detect_install_state(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> 
         return make_state(InstallStatus::Unsupported, MSG_UNSUPPORTED);
     };
 
-    if legacy::legacy_backup_present(game_dir) {
-        return match legacy::load_legacy_manifest(game_dir) {
-            Ok(Some(manifest)) => InstallState {
-                status: InstallStatus::LegacyInstalled,
-                installed_mod_id: None,
-                installed_version: manifest.package_version.clone(),
-                installed_at: manifest.created_at.clone(),
-                mode: manifest.mode().ok().map(|mode| mode.install_mode()),
-                check: None,
-                message_el: Some(MSG_LEGACY.to_string()),
-            },
-            _ => make_state(InstallStatus::BackupDamaged, MSG_LEGACY_DAMAGED),
-        };
-    }
-
     let backup_dir = backup::backup_dir(game_dir);
     if let Ok(metadata) = fs::symlink_metadata(&backup_dir) {
         if !metadata.file_type().is_dir() {
@@ -1935,6 +1938,22 @@ pub fn detect_install_state(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> 
             status: InstallStatus::Installed,
             message_el: Some(MSG_INSTALLED.to_string()),
             ..base
+        };
+    }
+
+    // No app backup: fall back to a legacy `_greek_mod_backup` installation.
+    if legacy::legacy_backup_present(game_dir) {
+        return match legacy::load_legacy_manifest(game_dir) {
+            Ok(Some(manifest)) => InstallState {
+                status: InstallStatus::LegacyInstalled,
+                installed_mod_id: None,
+                installed_version: manifest.package_version.clone(),
+                installed_at: manifest.created_at.clone(),
+                mode: manifest.mode().ok().map(|mode| mode.install_mode()),
+                check: None,
+                message_el: Some(MSG_LEGACY.to_string()),
+            },
+            _ => make_state(InstallStatus::BackupDamaged, MSG_LEGACY_DAMAGED),
         };
     }
 

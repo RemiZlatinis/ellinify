@@ -64,6 +64,7 @@ describe("QA: website request URL encoding and validation", () => {
       "https://steampowered.com.evil.example/app/1",
       "https://store.steampowered.com@evil.example/app/1",
       "https://user:pass@store.steampowered.com/app/1",
+      "http://store.steampowered.com/app/1/",
       "https://store.steampowered.com/",
       "https://store.steampowered.com/app/1 extra",
     ]) {

@@ -104,6 +104,26 @@ pub fn read_catalog_cache(paths: &AppPaths) -> Option<(CatalogCacheMeta, String)
     Some((meta, catalog_json))
 }
 
+fn normalize_cache_url(url: &str) -> String {
+    let trimmed = url.trim();
+    match url::Url::parse(trimmed) {
+        Ok(parsed) => parsed.to_string(),
+        Err(_) => trimmed.to_string(),
+    }
+}
+
+/// Read the catalog cache only when it was written for `expected_url` (normalized comparison).
+pub fn read_catalog_cache_for_url(
+    paths: &AppPaths,
+    expected_url: &str,
+) -> Option<(CatalogCacheMeta, String)> {
+    let (meta, catalog_json) = read_catalog_cache(paths)?;
+    if normalize_cache_url(&meta.url) != normalize_cache_url(expected_url) {
+        return None;
+    }
+    Some((meta, catalog_json))
+}
+
 pub fn write_catalog_cache(
     paths: &AppPaths,
     meta: &CatalogCacheMeta,

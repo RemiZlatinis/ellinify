@@ -5,7 +5,9 @@ use chrono::Utc;
 
 use crate::config::{BACKUP_DIR, BACKUP_FILES_DIR, MANIFEST_FILE};
 use crate::error::{CoreError, CoreResult};
-use crate::fsutil::{atomic_write_bytes, path_is_within, safe_join, sha256_bytes, sha256_file};
+use crate::fsutil::{
+    atomic_write_bytes, path_is_within, safe_game_file_path, sha256_bytes, sha256_file,
+};
 use crate::types::{
     is_safe_file_name, is_safe_posix_rel_path, is_sha256_hex, ArchiveRecord, BackedUpFile,
     BackupManifest, CreatedFile, LooseFileRecord,
@@ -38,13 +40,33 @@ pub fn backup_path_for(backup_dir: &Path, backup_rel: &str) -> CoreResult<PathBu
             "unsafe backup path in manifest: {backup_rel:?}"
         )));
     }
-    let path = safe_join(backup_dir, backup_rel)?;
+    let path = safe_game_file_path(backup_dir, backup_rel).map_err(|error| {
+        damaged(format!(
+            "unsafe backup path in manifest: {}",
+            error.detail()
+        ))
+    })?;
     if !path_is_within(backup_dir, &path) {
         return Err(damaged(format!(
             "backup path escapes backup directory: {backup_rel:?}"
         )));
     }
     Ok(path)
+}
+
+fn check_backup_dir(backup_dir: &Path) -> CoreResult<bool> {
+    match fs::symlink_metadata(backup_dir) {
+        Ok(metadata) if metadata.file_type().is_dir() => Ok(true),
+        Ok(_) => Err(damaged(format!(
+            "backup path {} is not a real directory",
+            backup_dir.display()
+        ))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(damaged(format!(
+            "backup path {} is unreadable: {error}",
+            backup_dir.display()
+        ))),
+    }
 }
 
 fn validate_rel_path(field: &str, value: &str) -> CoreResult<()> {
@@ -195,7 +217,26 @@ pub fn validate_manifest(manifest: &BackupManifest) -> CoreResult<()> {
 
 /// Load the manifest if `manifest.json` exists; `Ok(None)` when the file is absent.
 pub fn try_load_manifest(backup_dir: &Path) -> CoreResult<Option<BackupManifest>> {
+    if !check_backup_dir(backup_dir)? {
+        return Ok(None);
+    }
     let path = manifest_path(backup_dir);
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(damaged(format!(
+                "backup manifest {} is unreadable: {error}",
+                path.display()
+            )));
+        }
+    };
+    if !metadata.file_type().is_file() {
+        return Err(damaged(format!(
+            "backup manifest {} is not a regular file",
+            path.display()
+        )));
+    }
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -229,6 +270,7 @@ pub fn load_manifest(backup_dir: &Path) -> CoreResult<BackupManifest> {
 
 /// Atomically save the manifest with a fresh `updated_at`.
 pub fn save_manifest(backup_dir: &Path, manifest: &mut BackupManifest) -> CoreResult<()> {
+    check_backup_dir(backup_dir)?;
     manifest.updated_at = Utc::now();
     validate_manifest(manifest)?;
     let mut bytes = serde_json::to_vec_pretty(manifest)
@@ -239,6 +281,7 @@ pub fn save_manifest(backup_dir: &Path, manifest: &mut BackupManifest) -> CoreRe
 
 /// Write a game file backup under `files/<rel>` and return its manifest record.
 pub fn write_backup_file(backup_dir: &Path, rel: &str, bytes: &[u8]) -> CoreResult<BackedUpFile> {
+    check_backup_dir(backup_dir)?;
     if !is_safe_posix_rel_path(rel) {
         return Err(damaged(format!("unsafe backup source path: {rel:?}")));
     }

@@ -233,7 +233,7 @@ describe("QA: mock adapter matches DTO contract shapes", () => {
     const restored: RestoreResultView = await mockRestoreMod(SOM_ID);
     expectKeys(
       restored,
-      ["gameId", "kind", "outcome", "keptBackup", "messageEl", "state"],
+      ["gameId", "kind", "outcome", "keptBackup", "keptFiles", "messageEl", "state"],
       "RestoreResultView",
     );
     assertStateShape(restored.state);

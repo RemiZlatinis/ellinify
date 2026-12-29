@@ -157,16 +157,49 @@ pub fn safe_join(root: impl AsRef<Path>, rel: &str) -> CoreResult<PathBuf> {
         return Err(reject("relative path contains a backslash"));
     }
     let mut output = root.as_ref().to_path_buf();
-    for (index, component) in rel.split('/').enumerate() {
+    for component in rel.split('/') {
         if component.is_empty() || component == "." || component == ".." {
             return Err(reject("relative path has an unsafe component"));
         }
-        if index == 0 && is_drive_prefix(component) {
+        if is_drive_prefix(component) {
             return Err(reject("relative path has a drive prefix"));
         }
         output.push(component);
     }
     Ok(output)
+}
+
+/// Validate a game-relative path for a read/write/delete inside `root`.
+///
+/// In addition to `safe_join`, every existing parent component must be a real directory
+/// (symlinks rejected) whose resolved path stays within the canonical root. The final
+/// component is not inspected here so callers can classify symlinks/foreign files.
+pub fn safe_game_file_path(root: impl AsRef<Path>, rel: &str) -> CoreResult<PathBuf> {
+    let root = root.as_ref();
+    let path = safe_join(root, rel)?;
+    let parts: Vec<&str> = rel.split('/').collect();
+    let mut current = root.to_path_buf();
+    for part in &parts[..parts.len().saturating_sub(1)] {
+        current.push(part);
+        match fs::symlink_metadata(&current) {
+            Ok(metadata) => {
+                if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
+                    return Err(CoreError::payload_unsafe_path(format!(
+                        "path component {} is not a real directory (in {rel:?})",
+                        current.display()
+                    )));
+                }
+                if !path_is_within(root, &current) {
+                    return Err(CoreError::payload_unsafe_path(format!(
+                        "path escapes game directory: {rel:?}"
+                    )));
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
+            Err(error) => return Err(CoreError::io(current.display(), error)),
+        }
+    }
+    Ok(path)
 }
 
 fn absolute_raw(path: &Path) -> PathBuf {

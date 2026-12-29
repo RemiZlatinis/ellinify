@@ -94,6 +94,7 @@ describe("validateRequestForm", () => {
       "ftp://store.steampowered.com/app/2100",
       "https://store.steampowered.com.evil.com/app/2100",
       "https://notsteampowered.com/app/2100",
+      "http://store.steampowered.com/app/241930",
       "https://store.steampowered.com/",
       "https://user:pass@store.steampowered.com/app/2100",
       "javascript:alert(1)",
@@ -109,7 +110,6 @@ describe("validateRequestForm", () => {
   test("accepts Steam store URL variants", () => {
     const valid = [
       "https://store.steampowered.com/app/241930/",
-      "http://store.steampowered.com/app/241930",
       "https://store.steampowered.com/app/241930/Middle-earth_Shadow_of_Mordor/?l=greek",
       "https://steampowered.com/app/241930",
       "https://STORE.STEAMPOWERED.COM/app/241930",

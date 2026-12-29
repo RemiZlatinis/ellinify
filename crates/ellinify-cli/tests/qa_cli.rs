@@ -149,6 +149,19 @@ fn run_cli(args: &[String]) -> CliRun {
     }
 }
 
+fn run_cli_in(dir: &Path, args: &[String]) -> CliRun {
+    let output = Command::new(env!("CARGO_BIN_EXE_ellinify-cli"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .expect("run ellinify-cli");
+    CliRun {
+        code: output.status.code(),
+        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+    }
+}
+
 fn flags(catalog: &Path, temp: &TempDir) -> Vec<String> {
     vec![
         "--catalog-file".to_string(),
@@ -367,6 +380,48 @@ fn cli_error_exit_codes_and_stdout_hygiene() {
     assert_eq!(install_missing_cat.code, Some(3));
     assert!(install_missing_cat.stdout.trim().is_empty());
     assert!(install_missing_cat.stderr.contains("IO_ERROR"));
+}
+
+#[test]
+fn cli_relative_game_dir_is_resolved_to_absolute_path() {
+    let temp = TempDir::new();
+    let catalog = write_catalog(&temp.path().join("catalog"));
+    let flags = flags(&catalog, &temp);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som"));
+    let expected = fs::canonicalize(&game_dir).unwrap();
+
+    let run = run_cli_in(
+        temp.path(),
+        &with_flags(
+            &flags,
+            &[
+                "check",
+                "--game-id",
+                SOM,
+                "--game-dir",
+                "./games/som",
+                "--json",
+            ],
+        ),
+    );
+    assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+    let state: Value = serde_json::from_str(&run.stdout).unwrap();
+    let manual = state["games"][0]["install"]["manualPath"]
+        .as_str()
+        .expect("manualPath present");
+    assert_eq!(manual, expected.to_string_lossy());
+    assert!(Path::new(manual).is_absolute());
+
+    // Running from a different CWD still sees the stored absolute manual folder.
+    let other = temp.path().join("elsewhere");
+    fs::create_dir_all(&other).unwrap();
+    let status = run_cli_in(&other, &with_flags(&flags, &["status", "--json"]));
+    assert_eq!(status.code, Some(0), "stderr: {}", status.stderr);
+    let status_state: Value = serde_json::from_str(&status.stdout).unwrap();
+    assert_eq!(
+        status_state["games"][0]["install"]["manualPath"].as_str(),
+        Some(expected.to_string_lossy().as_ref())
+    );
 }
 
 #[cfg(unix)]

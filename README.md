@@ -105,7 +105,7 @@ Rust (workspace excludes `src-tauri`):
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
-bun run check               # aggregate local gate (Rust + JS + site)
+bun run check               # aggregate local gate (Rust + JS + site; builds catalog before site checks)
 ```
 
 Useful environment variables: `ELLINIFY_CATALOG_URL` (runtime catalog override),
@@ -173,7 +173,7 @@ in-game. See [`docs/release.md`](docs/release.md) and
 - [Security](docs/security.md) · [Testing](docs/testing.md)
 - [Contracts](docs/contracts.md) · [Greek UX copy](docs/ux-copy.md) · [Brand](docs/brand.md)
 - [CI](docs/ci.md) · [Release](docs/release.md) · [Website deploy](docs/website-deploy.md)
-- [Tauri shell & IPC](docs/tauri.md) · [Legacy parity report](docs/parity-report.md) · [UI audit](docs/ux-audit.md)
+- [Tauri shell & IPC](docs/tauri.md) · [Legacy parity report](docs/parity-report.md) · [UI audit](docs/ux-audit.md) · [QA audit](docs/qa-report.md) · [QA resolution log](docs/resolution-log.md)
 - [CLI & fixtures](docs/cli.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [PLAN.md](PLAN.md) (binding implementation plan) · [AGENTS.md](AGENTS.md) (repository rules)

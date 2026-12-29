@@ -821,6 +821,7 @@ export async function mockRestoreMod(gameId: string): Promise<RestoreResultView>
       kind: "legacy",
       outcome: "restored",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.",
       state: buildAppState(st),
     };
@@ -835,6 +836,7 @@ export async function mockRestoreMod(gameId: string): Promise<RestoreResultView>
       kind: "none",
       outcome: "nothing_to_restore",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Δεν υπάρχει κάτι να επανέλθει.",
       state: buildAppState(st),
     };
@@ -846,6 +848,7 @@ export async function mockRestoreMod(gameId: string): Promise<RestoreResultView>
     kind: "app",
     outcome: "restored",
     keptBackup: false,
+    keptFiles: [],
     messageEl: "Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.",
     state: buildAppState(st),
   };

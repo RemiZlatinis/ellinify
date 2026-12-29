@@ -1,13 +1,13 @@
 === 19-root-check: bun run check aggregate gate ===
-started_at: 2026-12-29T17:59:07.308Z
-finished_at: 2026-12-29T17:59:58.209Z
+started_at: 2026-12-29T18:29:16.392Z
+finished_at: 2026-12-29T18:31:46.079Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 50901
+duration_ms: 149687
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check
-  exit=101 (50846ms)
+  exit=0 (149662ms)
   --- stdout ---
     
     running 0 tests
@@ -27,21 +27,24 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 3 tests
     test error_messages_and_retryability_are_sensible ... ok
-    test every_core_error_maps_to_greek_api_error ... ok
     test greek_progress_status_check_and_restore_messages_exist ... ok
+    test every_core_error_maps_to_greek_api_error ... ok
     
     test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
     
-    running 6 tests
-    test cached_catalog_from_a_different_url_is_not_served ... ignored, finding M1: catalog cache.url is never compared with the configured catalog URL
+    running 9 tests
     test corrupt_settings_are_quarantined_and_corrupt_cache_is_ignored ... ok
+    test manual_game_dir_is_stored_as_normalized_absolute_path ... ok
     test unsupported_platform_game_is_reported_and_refused ... ok
+    test cached_catalog_from_a_different_url_is_not_served ... ok
     test catalog_failure_modes_and_remote_file_payload_rejection_via_service ... ok
     test unknown_game_and_api_error_serialization_and_manual_path_validation ... ok
     test install_flow_progress_contracts_and_restore_via_api ... ok
+    test restore_reports_kept_modified_overlay_files_in_view_and_message ... ok
+    test both_legacy_and_app_backup_agree_in_service_state_install_and_restore ... ok
     
-    test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.16s
+    test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
     
     
     running 3 tests
@@ -49,15 +52,15 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test legacy_overlay_detect_and_restore_both_games ... ok
     test archive_mode_install_check_restore_som ... ok
     
-    test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+    test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s
     
     
     running 6 tests
     test missing_cache_and_failed_fetch_reports_none_with_error ... ok
     test settings_catalog_override_is_used ... ok
-    test http_catalog_fetch_succeeds_and_writes_cache ... ok
-    test cached_catalog_is_used_and_refresh_failure_keeps_cache ... ok
     test remote_catalog_rejects_file_payload_urls ... ok
+    test cached_catalog_is_used_and_refresh_failure_keeps_cache ... ok
+    test http_catalog_fetch_succeeds_and_writes_cache ... ok
     test invalid_and_unsupported_local_catalogs_are_reported ... ok
     
     test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
@@ -65,12 +68,12 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 5 tests
     test app_service_is_send_and_sync ... ok
-    test local_catalog_state_manual_override_and_open_paths ... ok
     test install_errors_map_to_codes_and_emit_failed_progress ... ok
+    test local_catalog_state_manual_override_and_open_paths ... ok
     test partial_restore_maps_outcome_keeps_backup_and_preserves_other_edits ... ok
     test overlay_install_check_reinstall_restore_both_games ... ok
     
-    test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.30s
+    test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.21s
     
     
     running 0 tests
@@ -86,53 +89,54 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test archive_mode_cli_flow_som ... ok
     test overlay_cli_flow_both_games ... ok
     
-    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.94s
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.74s
     
     
-    running 3 tests
+    running 4 tests
     test cli_read_only_game_dir_refused_without_changes ... ok
+    test cli_relative_game_dir_is_resolved_to_absolute_path ... ok
     test cli_error_exit_codes_and_stdout_hygiene ... ok
     test install_check_restore_json_stdout_is_clean_and_progress_on_stderr ... ok
     
-    test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+    test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
     
     
     running 37 tests
-    test archcfg::tests::marker_and_hotchunk_matching_trims_and_ignores_case ... ok
     test archcfg::tests::crlf_counting_matches_legacy_lines_slice ... ok
-    test archcfg::tests::strip_removes_only_marker_lines_and_preserves_other_bytes ... ok
     test archcfg::tests::state_reports_markers_anchor_and_boundaries ... ok
-    test error::tests::every_code_is_listed_once_and_detail_is_preserved ... ok
+    test archcfg::tests::marker_and_hotchunk_matching_trims_and_ignores_case ... ok
+    test archcfg::tests::strip_removes_only_marker_lines_and_preserves_other_bytes ... ok
     test backup::tests::unsafe_manifest_paths_are_rejected ... ok
+    test error::tests::every_code_is_listed_once_and_detail_is_preserved ... ok
     test backup::tests::missing_and_corrupt_manifest_codes ... ok
     test fsutil::tests::atomic_write_cleans_up_temp_on_rename_failure ... ok
-    test fsutil::tests::safe_join_accepts_clean_relative_paths ... ok
-    test fsutil::tests::atomic_write_preserves_existing_permissions ... ok
-    test fsutil::tests::safe_join_rejects_unsafe_relative_paths ... ok
-    test fsutil::tests::remove_empty_dirs_removes_bottom_up_and_keeps_non_empty ... ok
     test fsutil::tests::atomic_write_creates_parents_and_replaces_bytes ... ok
+    test fsutil::tests::atomic_write_preserves_existing_permissions ... ok
+    test fsutil::tests::safe_join_accepts_clean_relative_paths ... ok
+    test fsutil::tests::safe_join_rejects_unsafe_relative_paths ... ok
     test fsutil::tests::uniqued_temp_suffix_changes_every_call ... ok
-    test fsutil::tests::path_within_checks_lexical_and_symlink_escape ... ok
     test backup::tests::manifest_roundtrip_and_updated_at ... ok
+    test fsutil::tests::remove_empty_dirs_removes_bottom_up_and_keeps_non_empty ... ok
+    test fsutil::tests::path_within_checks_lexical_and_symlink_escape ... ok
     test legacy::tests::parse_mode_accepts_known_modes ... ok
-    test fsutil::tests::writable_probe_reports_read_only_directory_as_not_writable ... ok
     test fsutil::tests::sha256_helpers_match_known_vectors ... ok
-    test ltar05::tests::decode_rejects_malformed_chunks ... ok
     test fsutil::tests::writable_probe_creates_and_removes_file ... ok
+    test ltar05::tests::decode_rejects_malformed_chunks ... ok
+    test fsutil::tests::writable_probe_reports_read_only_directory_as_not_writable ... ok
     test payload::tests::entry_type_rejects_symlinks_and_special_files ... ok
     test backup::tests::backup_file_write_and_verify ... ok
-    test payload::tests::path_validation_accepts_safe_relative_paths ... ok
     test types::tests::check_report_is_ok_unless_a_fail_item_exists ... ok
-    test ltar05::tests::find_entries_matches_case_insensitively_and_by_basename ... ok
     test types::tests::enums_serialize_to_contract_strings ... ok
-    test types::tests::safe_relative_path_rejects_escapes_and_bad_characters ... ok
+    test ltar05::tests::find_entries_matches_case_insensitively_and_by_basename ... ok
     test types::tests::sha256_and_id_helpers_match_contract ... ok
-    test ltar05::tests::replace_rejects_missing_and_ambiguous_targets ... ok
-    test payload::tests::path_validation_rejects_unsafe_forms ... ok
-    test ltar05::tests::canonical_rewrite_is_byte_identical ... ok
     test ltar05::tests::header_and_tables_roundtrip ... ok
     test ltar05::tests::read_archive_rejects_bad_inputs ... ok
+    test ltar05::tests::replace_rejects_missing_and_ambiguous_targets ... ok
+    test payload::tests::path_validation_accepts_safe_relative_paths ... ok
+    test types::tests::safe_relative_path_rejects_escapes_and_bad_characters ... ok
+    test payload::tests::path_validation_rejects_unsafe_forms ... ok
     test ltar05::tests::replace_entries_preserves_untouched_raw_streams ... ok
+    test ltar05::tests::canonical_rewrite_is_byte_identical ... ok
     test ltar05::tests::encode_decode_chunks_roundtrip_and_padding ... ok
     test ltar05::tests::streaming_patch_replaces_targets_and_keeps_other_entries_verbatim ... ok
     
@@ -144,10 +148,10 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test marker_and_hotchunk_predicates_accept_case_whitespace_and_slashes ... ok
     test som_state_anchor_and_expected_index_are_consistent ... ok
     test sow_state_anchor_and_expected_index_match_legacy ... ok
-    test som_install_and_state_vectors_match_legacy_python ... ok
     test strip_marker_lines_removes_every_variant_and_preserves_other_bytes ... ok
-    test testkit_stock_and_installed_configs_roundtrip ... ok
     test sow_install_and_state_vectors_match_legacy_python ... ok
+    test som_install_and_state_vectors_match_legacy_python ... ok
+    test testkit_stock_and_installed_configs_roundtrip ... ok
     
     test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
@@ -164,17 +168,17 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 12 tests
     test loose_only_layout_install_check_restore ... ok
-    test tampered_archive_with_invalid_structure_is_detected_and_restored ... ok
-    test overlay_backup_and_legacy_install_are_refused ... ok
-    test unreadable_archive_is_skipped_with_warning ... ok
     test payload_and_layout_preflight_errors_leave_game_untouched ... ok
     test write_failure_rolls_back_archives_and_removes_fresh_backup ... ok
-    test archive_install_check_restore_roundtrip ... ok
-    test interrupted_manifest_reports_interrupted_and_restores ... ok
+    test unreadable_archive_is_skipped_with_warning ... ok
+    test tampered_archive_with_invalid_structure_is_detected_and_restored ... ok
+    test overlay_backup_and_legacy_install_are_refused ... ok
     test reinstall_is_idempotent_and_version_bump_updates_manifest_only ... ok
+    test interrupted_manifest_reports_interrupted_and_restores ... ok
+    test archive_install_check_restore_roundtrip ... ok
     test update_with_new_payloads_reuses_pristine_backup_and_restores_original ... ok
-    test tampered_archive_and_loose_file_detected_refused_reinstall_and_restorable ... ok
     test corrupt_backup_and_missing_manifest_are_refused ... ok
+    test tampered_archive_and_loose_file_detected_refused_reinstall_and_restorable ... ok
     
     test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
     
@@ -183,11 +187,11 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test internal_error_code_is_not_confused_with_catalog_errors ... ok
     test catalog_loads_from_file_and_reports_io_and_utf8_errors ... ok
     test valid_remote_catalog_parses_with_typed_models ... ok
-    test source_helpers_parse_and_validate_source_documents ... ok
     test local_origin_allows_file_urls_while_remote_rejects_them ... ok
+    test source_helpers_parse_and_validate_source_documents ... ok
+    test duplicate_game_and_mod_ids_and_mod_ownership_are_rejected ... ok
     test malformed_json_and_root_schema_errors_are_reported ... ok
     test app_min_version_must_be_semver_and_not_newer_than_app ... ok
-    test duplicate_game_and_mod_ids_and_mod_ownership_are_rejected ... ok
     test payload_hashes_sizes_files_and_urls_are_validated ... ok
     test game_fields_platforms_validation_markers_and_metadata_are_validated ... ok
     test recipe_paths_config_line_and_backup_are_validated ... ok
@@ -198,11 +202,11 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     running 5 tests
     test real_source_games_match_the_contract ... ok
     test source_files_are_valid_json_for_external_schema_validation ... ok
-    test real_source_entries_compile_to_a_valid_remote_catalog ... ok
     test credits_files_cover_required_attributions_and_license_notice ... ok
+    test real_source_entries_compile_to_a_valid_remote_catalog ... ok
     test real_source_mods_match_the_contract_and_payload_files ... ok
     
-    test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+    test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
     
     
     running 4 tests
@@ -220,9 +224,9 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test payload_index_example_deserializes_and_roundtrips ... ok
     test source_game_examples_deserialize_and_roundtrip ... ok
     test backup_manifest_examples_deserialize_and_roundtrip ... ok
-    test strict_models_reject_unknown_fields_and_invalid_values ... ok
     test source_mod_examples_deserialize_and_roundtrip ... ok
     test built_catalog_example_deserializes_and_roundtrips ... ok
+    test strict_models_reject_unknown_fields_and_invalid_values ... ok
     
     test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
@@ -231,9 +235,9 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test som_game_fixture_has_stock_config_and_markers ... ok
     test sow_game_fixture_inserts_after_hotchunk_and_other_mod_variant ... ok
     test fixture_payload_dir_and_zip_are_deterministic ... ok
+    test metadata_builders_produce_contract_shaped_models ... ok
     test legacy_som_fixture_manifest_and_backup_are_consistent ... ok
     test legacy_sow_fixture_manifest_and_backup_are_consistent ... ok
-    test metadata_builders_produce_contract_shaped_models ... ok
     
     test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
@@ -247,14 +251,14 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 11 tests
     test empty_environment_returns_no_detections ... ok
-    test detects_game_in_standard_linux_steam_root ... ok
-    test detects_game_in_secondary_library_and_ignores_missing_libraries ... ok
-    test dedupes_libraries_and_candidates ... ok
-    test discovers_standard_linux_roots_and_dedupes ... ok
     test no_registry_reader_returns_none ... ok
+    test detects_game_in_standard_linux_steam_root ... ok
+    test detects_without_libraryfolders_file_by_using_root_library ... ok
+    test dedupes_libraries_and_candidates ... ok
+    test detects_game_in_secondary_library_and_ignores_missing_libraries ... ok
+    test discovers_standard_linux_roots_and_dedupes ... ok
     test invalid_marker_folder_is_returned_with_problems ... ok
     test parses_legacy_libraryfolders_format_for_detection ... ok
-    test detects_without_libraryfolders_file_by_using_root_library ... ok
     test windows_registry_reader_is_injected_without_winreg_on_linux ... ok
     test falls_back_to_hints_when_appmanifest_is_missing_or_malformed ... ok
     
@@ -263,9 +267,9 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 5 tests
     test nested_markers_and_globs_do_not_escape_game_dir ... ok
+    test wrong_or_empty_folders_are_invalid_with_problems ... ok
     test manual_override_uses_same_validation_and_keeps_source ... ok
     test strong_marker_or_loose_glob_is_enough ... ok
-    test wrong_or_empty_folders_are_invalid_with_problems ... ok
     test valid_game_fixtures_pass_for_both_games ... ok
     
     test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -273,13 +277,13 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     running 8 tests
     test malformed_vdf_returns_error_instead_of_panicking ... ok
+    test parses_appmanifest_with_spaces_and_empty_or_missing_installdir ... ok
     test parses_appmanifest_installdir ... ok
     test parses_bare_tokens_comments_and_bom ... ok
-    test parses_appmanifest_with_spaces_and_empty_or_missing_installdir ... ok
     test parses_legacy_numeric_libraryfolders_entries ... ok
-    test parses_windows_escaped_paths_and_quotes ... ok
-    test vdf_keys_are_case_insensitive_but_values_preserve_case ... ok
     test parses_linux_libraryfolders_with_nested_braces ... ok
+    test vdf_keys_are_case_insensitive_but_values_preserve_case ... ok
+    test parses_windows_escaped_paths_and_quotes ... ok
     
     test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
@@ -294,9 +298,9 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     
     running 11 tests
+    test preflight_read_only_game_dir_is_refused ... ok
     test rollback_failure_leaves_interrupted_manifest ... ok
     test fresh_install_som_writes_files_config_and_backup ... ok
-    test preflight_read_only_game_dir_is_refused ... ok
     test reinstall_is_idempotent ... ok
     test fresh_install_sow_matches_installed_layout ... ok
     test update_preserves_pristine_backup_and_updates_files ... ok
@@ -310,16 +314,16 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     
     
     running 10 tests
-    test restore_nothing_to_restore_is_noop ... ok
     test legacy_damaged_backup_is_refused ... ok
     test legacy_archive_mode_detected_and_refused_by_overlay_restore ... ok
     test legacy_partial_restore_keeps_backup_and_modified_files ... ok
+    test restore_nothing_to_restore_is_noop ... ok
     test restore_leaves_modified_overlay_file_in_place ... ok
-    test legacy_detection_and_restore_for_both_games ... ok
     test restore_partial_keeps_other_config_edits_and_backup ... ok
+    test legacy_detection_and_restore_for_both_games ... ok
     test restore_refuses_damaged_backup ... ok
-    test restore_returns_byte_identical_original_for_both_games ... ok
     test restore_handles_config_already_original_and_interrupted_manifest ... ok
+    test restore_returns_byte_identical_original_for_both_games ... ok
     
     test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
     
@@ -337,118 +341,234 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
     test unsupported_scheme_and_invalid_sha_are_rejected ... ok
     test http_truncated_body_is_rejected ... ok
     test corrupt_cache_entry_is_replaced_by_fresh_download ... ok
-    test http_download_succeeds_reports_progress_and_reuses_cache ... ok
     test http_404_fails_with_download_failed_and_cleans_temp ... ok
-    test http_hash_mismatch_is_rejected ... ok
+    test http_download_succeeds_reports_progress_and_reuses_cache ... ok
     test http_oversized_body_is_rejected ... ok
+    test http_hash_mismatch_is_rejected ... ok
     test http_timeout_fails_and_cleans_temp ... ok
     
-    test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+    test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
     
     
     running 13 tests
     test rejects_invalid_zip_bytes ... ok
     test explicit_cleanup_removes_staging_dir ... ok
-    test extracts_valid_payload_and_drop_cleans_staging_dir ... ok
-    test rejects_per_file_size_mismatch ... ok
-    test nested_files_listed_in_spec_and_directory_entries_are_allowed ... ok
     test rejects_extra_file ... ok
-    test rejects_duplicate_normalized_names ... ok
-    test rejects_symlink_entry ... ok
+    test extracts_valid_payload_and_drop_cleans_staging_dir ... ok
     test rejects_per_file_hash_mismatch ... ok
     test rejects_missing_file ... ok
+    test nested_files_listed_in_spec_and_directory_entries_are_allowed ... ok
+    test rejects_per_file_size_mismatch ... ok
     test rejects_zip_bomb_declared_size_over_limit ... ok
+    test rejects_symlink_entry ... ok
+    test rejects_duplicate_normalized_names ... ok
     test rejects_unsafe_entry_paths_and_cleans_up ... ok
     test rejects_too_many_entries ... ok
     
     test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
     
     
-    running 4 tests
+    running 7 tests
     test payload_bytes_are_real_and_archive_targets_are_required ... ok
     test overlay_installed_then_archive_install_is_refused_and_config_kept ... ok
-    test tampered_archive_backup_refuses_restore_without_touching_archives ... ok
+    test archive_manifest_strict_validation_rejects_tampered_entries ... ok
+    test archive_rejects_symlinked_backup_dir_without_touching_outside_files ... ok
     test archive_installed_then_overlay_install_is_refused_and_preserves_files ... ok
+    test tampered_archive_backup_refuses_restore_without_touching_archives ... ok
+    test archive_restore_rejects_symlinked_loose_parent_without_touching_outside ... ok
     
-    test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+    test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
     
     
     running 6 tests
     test catalog_rejects_app_min_version_newer_than_app_and_malformed_semver ... ok
     test remote_catalog_accepts_http_and_loopback_payload_urls_contract_residual_risk ... ok
     test remote_catalog_rejects_local_and_non_http_payload_urls ... ok
-    test catalog_rejects_unsafe_recipe_paths_and_bad_config_line ... ok
-    test catalog_rejects_invalid_payload_hashes_sizes_and_file_lists ... ok
     test catalog_rejects_malformed_json_unknown_fields_and_bad_root_values ... ok
+    test catalog_rejects_invalid_payload_hashes_sizes_and_file_lists ... ok
+    test catalog_rejects_unsafe_recipe_paths_and_bad_config_line ... ok
     
     test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
     
     
-    running 10 tests
-    test both_legacy_and_app_backup_state_agrees_with_restore_target ... ignored, finding M2: when legacy and app backups both exist, state reports legacy_installed while restore restores the app backup
+    running 11 tests
     test read_only_game_dir_is_refused_without_changes ... ok
-    test missing_archcfg_and_lf_only_config_are_refused_without_changes ... ok
     test legacy_archive_manifest_is_detected_and_restore_is_refused_safely ... ok
     test backup_dir_without_manifest_and_foreign_overlay_without_manifest ... ok
-    test tampered_manifest_paths_and_hashes_are_rejected_without_modification ... ok
-    test interrupted_manifest_is_classified_and_restorable ... ok
-    test tampered_backup_file_refuses_restore_without_touching_anything ... ok
+    test missing_archcfg_and_lf_only_config_are_refused_without_changes ... ok
     test duplicate_and_case_variant_markers_are_normalized_and_restore_is_byte_identical ... ok
+    test tampered_manifest_paths_and_hashes_are_rejected_without_modification ... ok
+    test tampered_backup_file_refuses_restore_without_touching_anything ... ok
+    test both_legacy_and_app_backup_state_agrees_with_restore_target ... ok
+    test interrupted_manifest_is_classified_and_restorable ... ok
+    test both_legacy_and_app_backup_allows_repair_and_preserves_legacy_dir ... ok
     test injected_failure_rolls_back_exact_tree ... ok
     
-    test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+    test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+    
+    
+    running 9 tests
+    test safe_join_rejects_drive_prefix_in_any_component ... ok
+    test install_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... ok
+    test path_is_within_rejects_symlinked_parent_escape ... ok
+    test install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent ... ok
+    test legacy_restore_must_not_write_or_delete_outside_via_symlinked_paths ... ok
+    test restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... ok
+    test install_overlay_rejects_symlinked_config_file_and_overlay_dir ... ok
+    test restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir ... ok
+    test symlinked_paths_return_unsafe_errors_and_leave_outside_untouched ... ok
+    
+    test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
     
     
     running 7 tests
-    test safe_join_rejects_drive_prefix_in_any_component ... ignored, Low finding L1 (defense-in-depth, Windows): safe_join only checks drive prefixes on first component
-    test path_is_within_rejects_symlinked_parent_escape ... ok
-    test install_overlay_rejects_symlinked_config_file_and_overlay_dir ... ok
-    test restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
-    test install_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... FAILED
-    test restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir ... FAILED
-    test install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent ... FAILED
+    test missing_cache_returns_none ... ok
+    test write_rejects_invalid_catalog_and_metadata ... ok
+    test cache_round_trip_preserves_meta_and_catalog ... ok
+    test cache_write_overwrites_existing_cache ... ok
+    test write_creates_cache_dir_when_missing ... ok
+    test cache_lookup_can_require_matching_url ... ok
+    test corrupt_cache_is_ignored_safely ... ok
     
-    failures:
-    
-    ---- restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent stdout ----
-    
-    thread 'restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent' (4157824) panicked at crates/ellinify-core/tests/qa_security.rs:88:5:
-    assertion `left == right` failed: restore wrote to a file outside the game directory through a symlinked parent (result=Ok(RestoreReport { kind: App, outcome: Restored, kept_backup: false, backup_dir: Some("/tmp/.tmp0RYKTW/game/_ellinify_backup"), removed_files: ["el_overlay/globalbundles/globalresources_en.embb", "el_overlay/interface/bundles/gfx/font_latin.embb"], kept_files: [], config_action: RestoredOriginal, removed_backup: true }))
-      left: [46, 46, 92, 103, 108, 111, 98, 97, 108, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 95, 112, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 95, 80, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 112, 97, 116, 99, 104, 95, 49, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 71, 97, 109, 101, 13, 10]
-     right: [46, 46, 92, 103, 108, 111, 98, 97, 108, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 95, 112, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 95, 80, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 112, 97, 116, 99, 104, 95, 49, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 71, 97, 109, 101, 13, 10, 46, 46, 92, 101, 108, 95, 111, 118, 101, 114, 108, 97, 121, 13, 10]
-    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-    
-    ---- install_overlay_must_not_write_outside_game_dir_via_symlinked_parent stdout ----
-    
-    thread 'install_overlay_must_not_write_outside_game_dir_via_symlinked_parent' (4157820) panicked at crates/ellinify-core/tests/qa_security.rs:59:5:
-    assertion `left == right` failed: install wrote to a file outside the game directory through a symlinked parent (result=Ok(InstallReport { game_id: "shadow-of-mordor-goty", mod_id: "greek-el", version: "0.1.0", mode: Overlay, installed_path: "/tmp/.tmp9OjEuX/game", backup_dir: "/tmp/.tmp9OjEuX/game/_ellinify_backup", outcome: Installed, changed: true, files_written: ["el_overlay/globalbundles/globalresources_en.embb", "el_overlay/interface/bundles/gfx/font_latin.embb"], files_removed: [], files_kept: [], check: CheckReport { ok: true, items: [CheckItem { id: "manifest", status: Ok, detail: Some("Το αρχείο καταγραφής είναι έγκυρο.") }, CheckItem { id: "backup", status: Ok, detail: Some("Το αντίγραφο ασφαλείας είναι πλήρες.") }, CheckItem { id: "overlay_files", status: Ok, detail: Some("Όλα τα αρχεία της μετάφρασης είναι στη θέση τους.") }, CheckItem { id: "overlay_foreign", status: Ok, detail: Some("Δεν υπάρχουν ξένα αρχεία στον φάκελο el_overlay.") }, CheckItem { id: "archcfg_line", status: Ok, detail: Some("Η γραμμή ..\\el_overlay είναι στη σωστή θέση.") }, CheckItem { id: "archcfg_crlf", status: Ok, detail: Some("Το default.archcfg διατηρεί CRLF.") }, CheckItem { id: "archcfg_original_match", status: Ok, detail: Some("Το αρχικό default.archcfg ταιριάζει με το αντίγραφο.") }, CheckItem { id: "config_matches_manifest", status: Ok, detail: Some("Το default.archcfg ταιριάζει με την εγκατάσταση.") }] } }))
-      left: [46, 46, 92, 103, 108, 111, 98, 97, 108, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 95, 112, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 95, 80, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 112, 97, 116, 99, 104, 95, 49, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 71, 97, 109, 101, 13, 10, 46, 46, 92, 101, 108, 95, 111, 118, 101, 114, 108, 97, 121, 13, 10]
-     right: [46, 46, 92, 103, 108, 111, 98, 97, 108, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 117, 105, 95, 97, 115, 115, 101, 116, 115, 95, 112, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 104, 111, 116, 99, 104, 117, 110, 107, 95, 80, 97, 116, 99, 104, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 112, 97, 116, 99, 104, 95, 49, 46, 97, 114, 99, 104, 48, 53, 13, 10, 46, 46, 92, 71, 97, 109, 101, 13, 10]
-    
-    ---- restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir stdout ----
-    
-    thread 'restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir' (4157823) panicked at crates/ellinify-core/tests/qa_security.rs:118:5:
-    assertion `left == right` failed: restore deleted a file outside the game directory through a symlinked el_overlay (result=Ok(RestoreReport { kind: App, outcome: Restored, kept_backup: false, backup_dir: Some("/tmp/.tmptk45b0/game/_ellinify_backup"), removed_files: ["el_overlay/globalbundles/globalresources_en.embb", "el_overlay/interface/bundles/gfx/font_latin.embb"], kept_files: [], config_action: RestoredOriginal, removed_backup: true }))
-      left: []
-     right: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]
-    
-    ---- install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----
-    
-    thread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4157819) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:
-    assertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: "shadow-of-mordor-goty", mod_id: "greek-el", mod_version: "0.1.0", already_installed: false, patched_archives: [PatchArchiveSummary { path: "hotchunk_Patch.arch05", entries: ["globalbundles\\globalresources_en.embb", "globalbundles\\globalresources_en.bndlxml05"], backend: "rust-ltar05" }, PatchArchiveSummary { path: "ui_assets.arch05", entries: ["interface\\bundles\\gfx\\font_latin.embb", "interface\\bundles\\gfx\\font_latin.bndlxml05"], backend: "rust-ltar05" }], replaced_loose: ["game/globalbundles/globalresources_en.embb", "game/interface/bundles/gfx/font_latin.embb"], payload_files: ["globalresources_en.embb", "globalresources_en.bndlxml05", "font_latin.embb", "font_latin.bndlxml05"], warnings: [] }))
-      left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]
-     right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]
+    test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
     
     
-    failures:
-        install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent
-        install_overlay_must_not_write_outside_game_dir_via_symlinked_parent
-        restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir
-        restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent
+    running 6 tests
+    test linux_defaults_without_xdg ... ok
+    test linux_respects_xdg_and_explicit_overrides ... ok
+    test windows_defaults_use_appdata_and_localappdata ... ok
+    test missing_home_errors_unless_overridden ... ok
+    test ensure_dirs_creates_all_dirs_and_helpers_resolve ... ok
+    test windows_fallbacks_to_home_and_honors_overrides ... ok
     
-    test result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    
+    
+    running 8 tests
+    test missing_settings_file_returns_defaults_without_warning ... ok
+    test invalid_json_is_renamed_to_corrupt_and_returns_defaults_with_warning ... ok
+    test save_rejects_unsupported_schema_and_empty_values ... ok
+    test manual_dir_methods_set_get_and_clear ... ok
+    test repeated_corrupt_loads_do_not_overwrite_earlier_quarantine_files ... ok
+    test save_creates_config_dir_and_replaces_existing_file ... ok
+    test settings_round_trip_uses_schema_field_names_and_leaves_no_temp_files ... ok
+    test wrong_version_and_invalid_shape_are_quarantined ... ok
+    
+    test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    
+    
+    running 0 tests
+    
+    test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    
+    
+    running 0 tests
+    
+    test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    
+    
+     RUN  v5.1.2 /home/remi/.t3/projects/ellinify
+    
+    
+     Test Files  19 passed (19)
+          Tests  273 passed (273)
+       Start at  20:30:25
+       Duration  7.16s (tests 48%, environment 27%, setup 14%, import 7%, transform 3%, worker 1%)
+    
+    Environment  jsdom was created 19 times · 12.48s total, 27% of tracked time
+                 create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+                 learn more: https://vitest.dev/guide/improving-performance#test-environments
+    
+    bun test v1.4.3 (c6da4a4d3)
+    vite v8.4.6 building client environment for production...
+    transforming...
+    ✓ 2303 modules transformed.
+    rendering chunks...
+    computing gzip size...
+    dist/index.html                                              1.42 kB │ gzip:   0.74 kB
+    dist/assets/inter-vietnamese-wght-normal-BnELliOh.woff2      9.44 kB
+    dist/assets/inter-greek-ext-wght-normal-C3crNfvN.woff2      10.53 kB
+    dist/assets/inter-cyrillic-wght-normal-D0yUc97B.woff2       18.08 kB
+    dist/assets/inter-greek-wght-normal-BtSaepdR.woff2          18.30 kB
+    dist/assets/inter-cyrillic-ext-wght-normal-BG0jYTdU.woff2   25.00 kB
+    dist/assets/inter-latin-wght-normal-CYcOjjCb.woff2          49.08 kB
+    dist/assets/inter-latin-ext-wght-normal-DZcvxkTI.woff2      81.76 kB
+    dist/assets/inter-extra-wght-normal-DV7v7bcN.woff2         105.64 kB
+    dist/assets/index-Cq5iSH6A.css                              36.21 kB │ gzip:   7.59 kB
+    dist/assets/index-Bpd5KFWv.js                              350.45 kB │ gzip: 104.09 kB
+    
+    ✓ built in 7.09s
+    catalog:validate ok: 2 games, 2 mods, 2 payloads (8 payload files)
+    catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+    bun test v1.4.3 (c6da4a4d3)
+    20:31:27 [types] Generated 400ms
+    20:31:27 [check] Getting diagnostics for Astro files in /home/remi/.t3/projects/ellinify/website...
+    [96msrc/components/RequestForm.astro[0m:[93m215[0m:[93m73[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(commandId: string, showUI?: boolean | undefined, value?: string | undefined): boolean' of 'document.execCommand' is deprecated.
+    
+    [7m215[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+    [7m   [0m [93m                                                                        ~~~~~~~~~~~[0m
+    [96msrc/components/RequestForm.astro[0m:[93m215[0m:[93m34[0m - [93mwarning[0m[90m ts(6385): [0m'execCommand' is deprecated.
+    
+    [7m215[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+    [7m   [0m [93m                                 ~~~~~~~~~~~[0m
+    
+    Result (35 files): 
+    - 0 errors
+    - 0 warnings
+    - 2 hints
+    
+    catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+    20:31:38 [types] Generated 65ms
+    20:31:38 [build] output: "static"
+    20:31:38 [build] mode: "static"
+    20:31:38 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    20:31:38 [build] Collecting build info...
+    20:31:38 [build] ✓ Completed in 84ms.
+    20:31:38 [build] Building static entrypoints...
+    20:31:39 [vite] ✓ built in 1.17s
+    20:31:39 [vite] ✓ built in 113ms
+    20:31:40 [build] Rearranging server assets...
+    
+     generating static routes 
+    20:31:40   ├─ /404.html (+42ms) 
+    20:31:40   ├─ /credits/index.html (+22ms) 
+    20:31:40   ├─ /games/index.html (+41ms) 
+    20:31:40   ├─ /requests/index.html (+6ms) 
+    20:31:40   ├─ /safety/index.html (+11ms) 
+    20:31:40   ├─ /index.html (+6ms) 
+    20:31:40 ✓ Completed in 170ms.
+    
+    20:31:40 [build] ✓ Completed in 1.62s.
+    20:31:40 [build] 6 page(s) built in 1.71s
+    20:31:40 [build] Complete!
+    catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
+    20:31:41 [types] Generated 47ms
+    20:31:41 [build] output: "static"
+    20:31:41 [build] mode: "static"
+    20:31:41 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    20:31:41 [build] Collecting build info...
+    20:31:41 [build] ✓ Completed in 62ms.
+    20:31:41 [build] Building static entrypoints...
+    20:31:42 [vite] ✓ built in 1.00s
+    20:31:43 [vite] ✓ built in 462ms
+    20:31:43 [build] Rearranging server assets...
+    
+     generating static routes 
+    20:31:43   ├─ /404.html (+11ms) 
+    20:31:43   ├─ /credits/index.html (+3ms) 
+    20:31:43   ├─ /games/index.html (+5ms) 
+    20:31:43   ├─ /requests/index.html (+7ms) 
+    20:31:43   ├─ /safety/index.html (+5ms) 
+    20:31:43   ├─ /index.html (+4ms) 
+    20:31:43 ✓ Completed in 47ms.
+    
+    20:31:43 [build] ✓ Completed in 1.74s.
+    20:31:43 [build] 6 page(s) built in 1.81s
+    20:31:43 [build] Complete!
+    bun test v1.4.3 (c6da4a4d3)
+    verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
   --- stderr ---
-    $ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test
+    $ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test
        Compiling ring v0.17.14
        Compiling rustls v0.23.49
         Checking rustls-webpki v0.103.17
@@ -458,7 +578,7 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
         Checking ellinify-core v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-core)
         Checking ellinify-api v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-api)
         Checking ellinify-cli v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-cli)
-        Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.35s
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.90s
        Compiling ring v0.17.14
        Compiling rustls-webpki v0.103.17
        Compiling rustls v0.23.49
@@ -468,7 +588,7 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
        Compiling ellinify-core v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-core)
        Compiling ellinify-api v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-api)
        Compiling ellinify-cli v0.1.0 (/home/remi/.t3/projects/ellinify/crates/ellinify-cli)
-        Finished `test` profile [unoptimized + debuginfo] target(s) in 12.96s
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 23.96s
          Running unittests src/lib.rs (target/debug/build/ellinify-api/c2d1db384ddf63eb/out/ellinify_api-c2d1db384ddf63eb)
          Running tests/dto_contract.rs (target/debug/build/ellinify-api/1395daa9801dee80/out/dto_contract-1395daa9801dee80)
          Running tests/errors_greek.rs (target/debug/build/ellinify-api/c61f21a03a405211/out/errors_greek-c61f21a03a405211)
@@ -502,41 +622,43 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
          Running tests/qa_catalog.rs (target/debug/build/ellinify-core/b1f287a2a19b2ae1/out/qa_catalog-b1f287a2a19b2ae1)
          Running tests/qa_engine.rs (target/debug/build/ellinify-core/017f7bc0967863b5/out/qa_engine-017f7bc0967863b5)
          Running tests/qa_security.rs (target/debug/build/ellinify-core/940043b2190ba7c0/out/qa_security-940043b2190ba7c0)
-    error: test failed, to rerun pass `-p ellinify-core --test qa_security`
-    error: script "check" exited with code 101
-[FAIL] command failed (exit 101): SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check
-...(truncated 30415 chars)...
-rchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----
+         Running tests/settings_cache.rs (target/debug/build/ellinify-core/9b1722e64f72bc84/out/settings_cache-9b1722e64f72bc84)
+         Running tests/settings_paths.rs (target/debug/build/ellinify-core/504a6c26a62db72a/out/settings_paths-504a6c26a62db72a)
+         Running tests/settings_store.rs (target/debug/build/ellinify-core/c07681f76a79dbc5/out/settings_store-c07681f76a79dbc5)
+       Doc-tests ellinify_api
+       Doc-tests ellinify_core
+    $ tsc --noEmit
+    $ vitest run
+    $ bun test scripts
+    
+     53 pass
+     0 fail
+     479 expect() calls
+    Ran 53 tests across 6 files. [12.93s]
+    $ vite build
+    $ bun run scripts/catalog/validate.ts
+    $ bun run scripts/catalog/build.ts
+    $ bun test scripts/payloads
+    
+     6 pass
+     0 fail
+     90 expect() calls
+    Ran 6 tests across 1 file. [2.30s]
+    $ cd website && bun run typecheck
+    $ astro check
+    $ bun run catalog:build && cd website && bun run build
+    $ bun run scripts/catalog/build.ts
+    $ astro build
+    $ bun run site:build && cd website && bun test && bun run scripts/verify_site.ts
+    $ bun run catalog:build && cd website && bun run build
+    $ bun run scripts/catalog/build.ts
+    $ astro build
+    
+     69 pass
+     0 fail
+     992 expect() calls
+    Ran 69 tests across 4 files. [2.04s]
+  [ok] root check leaves dist catalog deterministic
+  [ok] root check leaves site catalog deterministic
 
-thread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4157819) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:
-assertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: "shadow-of-mordor-goty", mod_id: "greek-el", mod_version: "0.1.0", already_installed: false, patched_archives: [PatchArchiveSummary { path: "hotchunk_Patch.arch05", entries: ["globalbundles\\globalresources_en.embb", "globalbundles\\globalresources_en.bndlxml05"], backend: "rust-ltar05" }, PatchArchiveSummary { path: "ui_assets.arch05", entries: ["interface\\bundles\\gfx\\font_latin.embb", "interface\\bundles\\gfx\\font_latin.bndlxml05"], backend: "rust-ltar05" }], replaced_loose: ["game/globalbundles/globalresources_en.embb", "game/interface/bundles/gfx/font_latin.embb"], payload_files: ["globalresources_en.embb", "globalresources_en.bndlxml05", "font_latin.embb", "font_latin.bndlxml05"], warnings: [] }))
-  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]
- right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]
-
-
-failures:
-    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent
-    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent
-    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir
-    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent
-
-test result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
-
-=== status: FAIL ===
-error: command failed (exit 101): SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check
-...(truncated 30415 chars)...
-rchive_must_not_write_outside_game_dir_via_symlinked_loose_parent stdout ----
-
-thread 'install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent' (4157819) panicked at crates/ellinify-core/tests/qa_security.rs:181:5:
-assertion `left == right` failed: archive install wrote a loose file outside the game directory through a symlinked parent (result=Ok(ArchiveInstallReport { game_id: "shadow-of-mordor-goty", mod_id: "greek-el", mod_version: "0.1.0", already_installed: false, patched_archives: [PatchArchiveSummary { path: "hotchunk_Patch.arch05", entries: ["globalbundles\\globalresources_en.embb", "globalbundles\\globalresources_en.bndlxml05"], backend: "rust-ltar05" }, PatchArchiveSummary { path: "ui_assets.arch05", entries: ["interface\\bundles\\gfx\\font_latin.embb", "interface\\bundles\\gfx\\font_latin.bndlxml05"], backend: "rust-ltar05" }], replaced_loose: ["game/globalbundles/globalresources_en.embb", "game/interface/bundles/gfx/font_latin.embb"], payload_files: ["globalresources_en.embb", "globalresources_en.bndlxml05", "font_latin.embb", "font_latin.bndlxml05"], warnings: [] }))
-  left: [69, 76, 76, 73, 78, 73, 70, 89, 45, 70, 73, 88, 84, 85, 82, 69, 45, 83, 79, 77, 45, 103, 108, 111, 98, 97, 108, 114, 101, 115, 111, 117, 114, 99, 101, 115, 95, 101, 110, 46, 101, 109, 98, 98, 10]
- right: [79, 85, 84, 83, 73, 68, 69, 45, 71, 76, 79, 66, 65, 76]
-
-
-failures:
-    install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent
-    install_overlay_must_not_write_outside_game_dir_via_symlinked_parent
-    restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir
-    restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent
-
-test result: FAILED. 2 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+=== status: PASS ===

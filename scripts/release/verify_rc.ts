@@ -1238,6 +1238,10 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(restore.json.outcome === "restored", `${gameId} restore outcome == restored`);
     ctx.check(restore.json.keptBackup === false, `${gameId} restore keptBackup == false`);
     ctx.check(
+      Array.isArray(restore.json.keptFiles) && restore.json.keptFiles.length === 0,
+      `${gameId} restore keptFiles == []`,
+    );
+    ctx.check(
       typeof restore.json.messageEl === "string" && restore.json.messageEl.length > 0,
       `${gameId} restore returns Greek messageEl`,
     );

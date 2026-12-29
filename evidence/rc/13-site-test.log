@@ -1,38 +1,38 @@
 === 13-site-test: bun run site:test (site tests + verify_site) ===
-started_at: 2026-12-29T17:57:53.137Z
-finished_at: 2026-12-29T17:57:57.083Z
+started_at: 2026-12-29T18:27:57.476Z
+finished_at: 2026-12-29T18:28:01.727Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 3946
+duration_ms: 4251
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test
-  exit=0 (3946ms)
+  exit=0 (4251ms)
   --- stdout ---
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
-    19:57:55 [types] Generated 54ms
-    19:57:55 [build] output: "static"
-    19:57:55 [build] mode: "static"
-    19:57:55 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
-    19:57:55 [build] Collecting build info...
-    19:57:55 [build] ✓ Completed in 72ms.
-    19:57:55 [build] Building static entrypoints...
-    19:57:56 [vite] ✓ built in 841ms
-    19:57:56 [vite] ✓ built in 143ms
-    19:57:56 [build] Rearranging server assets...
+    20:27:59 [types] Generated 59ms
+    20:27:59 [build] output: "static"
+    20:27:59 [build] mode: "static"
+    20:27:59 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    20:27:59 [build] Collecting build info...
+    20:27:59 [build] ✓ Completed in 82ms.
+    20:27:59 [build] Building static entrypoints...
+    20:28:00 [vite] ✓ built in 1.29s
+    20:28:00 [vite] ✓ built in 389ms
+    20:28:01 [build] Rearranging server assets...
     
      generating static routes 
-    19:57:56   ├─ /404.html (+11ms) 
-    19:57:56   ├─ /credits/index.html (+5ms) 
-    19:57:56   ├─ /games/index.html (+6ms) 
-    19:57:56   ├─ /requests/index.html (+4ms) 
-    19:57:56   ├─ /safety/index.html (+4ms) 
-    19:57:56   ├─ /index.html (+3ms) 
-    19:57:56 ✓ Completed in 45ms.
+    20:28:01   ├─ /404.html (+14ms) 
+    20:28:01   ├─ /credits/index.html (+4ms) 
+    20:28:01   ├─ /games/index.html (+11ms) 
+    20:28:01   ├─ /requests/index.html (+6ms) 
+    20:28:01   ├─ /safety/index.html (+8ms) 
+    20:28:01   ├─ /index.html (+16ms) 
+    20:28:01 ✓ Completed in 72ms.
     
-    19:57:56 [build] ✓ Completed in 1.13s.
-    19:57:56 [build] 6 page(s) built in 1.20s
-    19:57:56 [build] Complete!
+    20:28:01 [build] ✓ Completed in 1.93s.
+    20:28:01 [build] 6 page(s) built in 2.02s
+    20:28:01 [build] Complete!
     bun test v1.4.3 (c6da4a4d3)
     verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
   --- stderr ---
@@ -43,8 +43,8 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run s
     
      69 pass
      0 fail
-     991 expect() calls
-    Ran 69 tests across 4 files. [261.00ms]
+     992 expect() calls
+    Ran 69 tests across 4 files. [272.00ms]
   [ok] site catalog matches dist catalog after site:test rebuild
   [ok] catalog output is deterministic across site:build + site:test rebuilds
   [ok] catalog output matches deterministic local build hash

@@ -208,3 +208,25 @@ pub fn restore_message(kind: RestoreKind, outcome: RestoreOutcome) -> &'static s
         },
     }
 }
+
+/// Restore message that names kept modified overlay files instead of claiming the game is as before.
+pub fn restore_message_with_kept(
+    kind: RestoreKind,
+    outcome: RestoreOutcome,
+    kept_files: &[String],
+) -> String {
+    if kept_files.is_empty() {
+        return restore_message(kind, outcome).to_string();
+    }
+    let list = kept_files.join(", ");
+    match outcome {
+        RestoreOutcome::Partial => format!(
+            "{} Κρατήθηκαν αρχεία που είχαν αλλάξει: {list}.",
+            restore_message(kind, outcome)
+        ),
+        RestoreOutcome::Restored => format!(
+            "Η επαναφορά ολοκληρώθηκε, αλλά κρατήθηκαν αρχεία που είχαν αλλάξει: {list}. Το παιχνίδι δεν επανήλθε πλήρως."
+        ),
+        RestoreOutcome::NothingToRestore => restore_message(kind, outcome).to_string(),
+    }
+}

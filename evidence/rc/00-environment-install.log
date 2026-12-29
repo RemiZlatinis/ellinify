@@ -1,10 +1,10 @@
 === 00-environment-install: Environment probe and frozen dependency install ===
-started_at: 2026-12-29T17:56:22.361Z
-finished_at: 2026-12-29T17:56:23.529Z
+started_at: 2026-12-29T18:26:24.709Z
+finished_at: 2026-12-29T18:26:26.116Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 1168
+duration_ms: 1407
 
 os: Linux 7.0.0-56-generic x64 (cpus=12)
 os.version: #56-Ubuntu SMP PREEMPT_DYNAMIC Mon Dec  7 15:38:14 UTC 2026
@@ -18,11 +18,11 @@ $ bun --version
   --- stdout ---
     1.4.3
 $ node --version
-  exit=0 (6ms)
+  exit=0 (367ms)
   --- stdout ---
     v26.14.0
 $ python3 --version
-  exit=0 (25ms)
+  exit=0 (1ms)
   --- stdout ---
     Python 3.14.4
 $ git --version
@@ -30,19 +30,19 @@ $ git --version
   --- stdout ---
     git version 2.53.0
 $ rustc --version
-  exit=0 (450ms)
+  exit=0 (436ms)
   --- stdout ---
     rustc 1.101.0 (4fe83d837 2026-12-22)
 $ cargo --version
-  exit=0 (81ms)
+  exit=0 (88ms)
   --- stdout ---
     cargo 1.101.0 (6b5fa4792 2026-12-16)
 $ rustfmt --version
-  exit=0 (72ms)
+  exit=0 (85ms)
   --- stdout ---
     rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)
 $ cargo clippy --version
-  exit=0 (90ms)
+  exit=0 (53ms)
   --- stdout ---
     clippy 0.1.101 (4fe83d837d 2026-12-22)
   [ok] cargo binary exists at /home/remi/.cargo/bin/cargo
@@ -50,10 +50,10 @@ $ cargo clippy --version
   [ok] rustc version reported
   [ok] cargo version reported
 $ bun install --frozen-lockfile
-  exit=0 (431ms)
+  exit=0 (371ms)
   --- stdout ---
     bun install v1.4.3 (c6da4a4d3)
     
-    Checked 374 installs across 467 packages (no changes) [428.00ms]
+    Checked 374 installs across 467 packages (no changes) [368.00ms]
 
 === status: PASS ===

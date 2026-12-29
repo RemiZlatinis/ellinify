@@ -463,6 +463,7 @@ describe("contracts: API DTOs and commands", () => {
       kind: "none",
       outcome: "nothing_to_restore",
       keptBackup: false,
+      keptFiles: [],
       messageEl: "Δεν υπάρχει εγκατάσταση.",
       state,
     };

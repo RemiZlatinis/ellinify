@@ -1,13 +1,13 @@
 === 10-catalog-build-local: catalog:build with fixed epoch + local site URL ===
-started_at: 2026-12-29T17:57:44.108Z
-finished_at: 2026-12-29T17:57:45.188Z
+started_at: 2026-12-29T18:27:45.958Z
+finished_at: 2026-12-29T18:27:47.039Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
 duration_ms: 1080
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787
-  exit=0 (1010ms)
+  exit=0 (1015ms)
   --- stdout ---
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
   --- stderr ---

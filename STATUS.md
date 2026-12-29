@@ -1,36 +1,29 @@
-# Status — Ellinify v0.1.0 (RC snapshot)
+# Status — Ellinify v0.1.0 (final gate)
 
-Date: 2026-12-29 · Snapshot from A29 verification run (`evidence/rc/summary.json`).
-RC gate: **18/20 steps PASS, 2 FAIL** — release-candidate sign-off is blocked only by open High
-finding H1 (symlinked-parent writes outside game dir), which makes `cargo test` and
-`bun run check` fail. See [`VERIFICATION.md`](VERIFICATION.md).
+Date: 2026-12-29 · Final status from A30 verification (`evidence/rc/summary.json`, run
+`2026-12-29T18:18:16Z` → `18:22:42Z`).
+**RC gate: 20/20 steps PASS, 0 FAIL, 0 skipped.** All A28 findings (H1, M1, M2, L1–L6) are fixed
+or accepted/documented; see [`docs/resolution-log.md`](docs/resolution-log.md) and
+[`VERIFICATION.md`](VERIFICATION.md).
 
 ## Done
 
 | Area | State | Evidence / notes |
 |---|---|---|
-| Contracts, JSON schemas, core engine, backup/restore, archive mode, legacy restore | Implemented; fmt/clippy clean; **229 Rust tests pass**, 3 ignored (A28 M1/M2/L1); **4 QA H1 regression tests fail pending A30 fix** | `cargo test --workspace --locked` → 229 passed / 4 failed / 3 ignored; `evidence/rc/03-cargo-test.log`; `docs/qa-report.md` |
-| API (`ellinify-api`) + internal CLI (`ellinify-cli`) | Implemented & tested | within Rust suites; CLI real-payload E2E over local HTTP catalog PASS for both games (`evidence/rc/17-cli-e2e-http-catalog.log`); `ellinify-cli 0.1.0` |
-| Catalog & real payloads | Complete & verified | `catalog:validate` ok: 2 games, 2 mods, 2 payloads (8 payload files); `payloads:verify` 6 pass; deterministic catalog sha256 `1e0069c9…`; zips `61157d3a…` (2,978,714 B) and `9655f205…` (17,241,509 B) |
-| Legacy parity | Complete; PASS | 8/8 scenarios, 92/92 checks, 0 diffs (`evidence/parity/results.json`, `18-legacy-parity.log`); known justified differences in `docs/parity-report.md` |
-| React app UI (`src/`) | Complete; tested | `bun run typecheck` PASS; `bun run build:web` PASS (`dist/`); Vitest 19 files / 270 tests PASS; Greek copy/a11y/QA tests included |
-| Website (Astro, static, Greek) | Complete; built & verified | `site:typecheck` PASS; `site:build` PASS (6 pages, local catalog, both payload zips); `site:test` PASS (69 tests + `verify_site`: 6 pages, 72 links, 29 resources, 7 assets, 2 payloads sha256/size); deterministic `catalog:build --check` PASS; HTTP serve check PASS |
-| Scripts & tooling | Complete; tested | `bun run test:scripts` 53 passed / 0 failed (6 files, includes release helpers + workflow validation + payload/catalog/fixtures/parity tests); `bun run scripts/release/verify_rc.ts` + 6 helper tests |
-| Docs, notices, release/CI config | Written & statically validated | README/CONTRIBUTING/SECURITY/THIRD_PARTY_NOTICES, docs/*, ADRs; `.github/workflows/{ci,release}.yml` validated by `scripts/ci/validate_workflows.test.ts` (never executed on GitHub here); `docs/release.md`, `docs/website-deploy.md` |
-| QA & RC evidence | Complete for this snapshot | `docs/qa-report.md`, `evidence/A28.md`, `evidence/rc/*.log` + `summary.json`, `evidence/A29.md`, `docs/parity-report.md` |
+| Contracts, JSON schemas, core engine, backup/restore, archive mode, legacy restore | Implemented; fmt/clippy clean; **267 Rust tests pass, 0 failed, 0 ignored** | `cargo test --workspace --locked`; `evidence/rc/03-cargo-test.log`; H1/M1/M2/L1 QA tests un-ignored and green |
+| Path containment hardening (H1) | Fixed & tested | `fsutil::safe_game_file_path` + symlink guards in overlay/restore/legacy/archive; outside files untouched; original 4 QA tests + new symlink tests pass |
+| API (`ellinify-api`) + internal CLI (`ellinify-cli`) | Implemented & tested | CLI real-payload E2E over HTTP catalog PASS for both games (`evidence/rc/17-cli-e2e-http-catalog.log`); catalog cache URL-keyed; manual dir canonicalized |
+| Catalog & real payloads | Complete & verified | `catalog:validate` 2 games/2 mods/2 payloads (8 files); `payloads:verify` 6 pass; deterministic catalog sha256 `1e0069c9…` |
+| Legacy parity | Complete; PASS | 8/8 scenarios, 92/92 checks, 0 diffs (`evidence/parity/results.json`); known justified differences in `docs/parity-report.md` |
+| React app UI (`src/`) | Complete; tested | `bun run typecheck` PASS; `bun run build:web` PASS; **Vitest 19 files / 273 tests PASS** (incl. keptFiles warnings + dialog focus fallback); DTO `keptFiles` wired through contracts/API/mock/UI |
+| Website (Astro, static, Greek) | Complete; built & verified | `site:typecheck` PASS; `site:build` PASS; `site:test` PASS (69 tests + `verify_site`); Steam request URLs accept `https://` only |
+| Scripts & tooling | Complete; tested | `bun run test:scripts` 53 passed / 0 failed; `verify_rc.ts` 6 helper tests; fresh generated-dir `bun run check` PASS (`evidence/final/fresh-check.log`); static audit 57 PASS |
+| Docs, notices, release/CI config | Written & consistent | README/CONTRIBUTING/SECURITY/THIRD_PARTY_NOTICES, docs/* (contracts, security, install-engine, ux-copy, ux-audit, qa-report pointer), ADRs; `docs/resolution-log.md`; A30 addendum in `VERIFICATION.md` |
+| QA & RC evidence | Complete | `docs/qa-report.md` (historical audit + resolution pointer), `evidence/A28.md`, `evidence/A29.md`, `evidence/A30.md`, `evidence/rc/*.log` + `summary.json`, `evidence/final/*.log`, `evidence/parity/` |
 
-## Pending
+## Pending (operator / by design)
 
-1. **A30 must fix H1 (High):** symlinked parent directories inside a game folder must not allow
-   install/restore/archive writes or deletes outside the game dir; keep the 4 failing tests in
-   `crates/ellinify-core/tests/qa_security.rs` and make them pass. Then re-run
-   `bun run scripts/release/verify_rc.ts` (expect 20/20 PASS), `bun run check`, parity, and append
-   the A30 addendum to `VERIFICATION.md`; write `docs/resolution-log.md`.
-2. **A30 triage of other A28 findings:** M1 catalog cache URL keying, M2 legacy+app backup
-   precedence, L1 nested drive prefix (`safe_join`), L2 restore kept-file reporting, L3 website
-   `http:` Steam link, L4 relative manual path, L5 archive manifest validation, L6 dialog focus
-   fallback (see `docs/qa-report.md`).
-3. **Operator TODOs before public release** (details in `docs/release.md` /
+1. **Operator TODOs before public release** (details in `docs/release.md` /
    `docs/website-deploy.md` / `VERIFICATION.md`):
    - replace placeholder domain `https://ellinify.example` (site URL, catalog URL, app
      `DEFAULT_CATALOG_URL`, issue template), rebuild catalog/site and host `website/dist/`;
@@ -42,11 +35,12 @@ finding H1 (symlinked-parent writes outside game dir), which makes `cargo test` 
    - GitHub repo settings (`contents: write` token permission, `game-request` label, blank issues);
    - run CI on GitHub (Tauri compile on Linux/Windows), build/review bundles, publish draft
      release manually.
-4. **Not implemented in v1 (by design):** GOG/Epic/Heroic detection (GOG later), legacy archive
+2. **Not implemented in v1 (by design):** GOG/Epic/Heroic detection (GOG later), legacy archive
    restore (refused; overlay legacy restore works), auto-update, macOS build.
-5. **Optional hygiene:** root `bun run check` runs `site:typecheck` before `catalog:build`; on a
-   fresh clone the gitignored `website/src/generated/catalog.json` is missing, so `check` should
-   generate the catalog first (A29 run generated it before typecheck and passed).
+3. **Accepted residual risks (documented, non-blocking):** HTTP catalog/payload redirects ≤5 hops
+   without per-hop re-validation; catalog cache has no TTL (now URL-keyed); TOCTOU with concurrent
+   local writers; trusted local catalog/settings/env overrides; mock mode forceable via
+   `?mock=1`/localStorage. See `docs/security.md` and `docs/qa-report.md`.
 
 ## Honest environment limits (not claimed as tested)
 

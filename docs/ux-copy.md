@@ -423,6 +423,12 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Fully restored:
   - Heading: `Η επαναφορά ολοκληρώθηκε`
   - Body: `Το παιχνίδι είναι ξανά όπως πριν. Το αντίγραφο ασφαλείας διαγράφηκε.`
+- Restored but modified overlay files kept (`keptFiles` non-empty; do not claim «όπως πριν»):
+  - Heading: `Η επαναφορά ολοκληρώθηκε, αλλά έμειναν αρχεία`
+  - Body: `Το αντίγραφο ασφαλείας διαγράφηκε, αλλά αυτά τα αρχεία της μετάφρασης είχαν αλλάξει και δεν τα σβήσαμε:`
+  - List label: `Αρχεία που κρατήθηκαν:` followed by the file paths from `keptFiles`
+  - Note: `Το παιχνίδι δεν επανήλθε πλήρως. Έλεγξέ τα ή ξανακάνε Επαναφορά όταν είσαι έτοιμος.`
+  - Backend `messageEl` uses the same honest wording and names the kept files.
 - Partial restore:
   - Heading: `Έγινε μερική επαναφορά`
   - Body: `Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές στο default.archcfg. Αν κάποιο αρχείο της μετάφρασης είχε αλλάξει, έμεινε στη θέση του. Το αντίγραφο ασφαλείας _ellinify_backup κρατήθηκε — μη το διαγράψεις ακόμα.`

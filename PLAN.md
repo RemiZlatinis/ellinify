@@ -394,7 +394,7 @@ interface InstallProgressEvent {
   percent: number; downloadedBytes: number | null; totalBytes: number | null; messageEl: string;
 }
 interface InstallResultView { gameId: string; modId: string; version: string; installedPath: string; check: CheckReportView; state: AppStateView; }
-interface RestoreResultView { gameId: string; kind: "app" | "legacy" | "none"; outcome: "restored" | "partial" | "nothing_to_restore"; keptBackup: boolean; messageEl: string; state: AppStateView; }
+interface RestoreResultView { gameId: string; kind: "app" | "legacy" | "none"; outcome: "restored" | "partial" | "nothing_to_restore"; keptBackup: boolean; keptFiles: string[]; messageEl: string; state: AppStateView; }
 ```
 
 **Error codes (minimum; all have Greek `message` from `ellinify-api`):**
@@ -437,10 +437,12 @@ interface RestoreResultView { gameId: string; kind: "app" | "legacy" | "none"; o
   `overlay_restore` / sow_install.py): verify backup files first (damage → `BACKUP_DAMAGED`, refuse);
   config: `current == original_sha` → leave; `current == installed_sha` → atomic write original
   bytes; else strip our marker line(s) (case-insensitive), keep other edits, mark `kept_backup=true`;
-  delete created overlay files only if their sha matches manifest (leave modified ones), remove empty
-  overlay dirs; if `kept_backup` keep `_ellinify_backup` and return `outcome: "partial"`; else remove
-  backup dir and return `restored`. Config after restore must be byte-identical to original when
-  partial is false.
+  delete created overlay files only if their sha matches manifest (leave modified ones and report
+  them in `keptFiles`), remove empty overlay dirs; if `kept_backup` keep `_ellinify_backup` and
+  return `outcome: "partial"`; else remove backup dir and return `restored`. Config after restore
+  must be byte-identical to original when partial is false. When both a valid `_ellinify_backup`
+  and a legacy `_greek_mod_backup` exist, the app backup takes precedence for state/install/restore;
+  the legacy folder is preserved.
 - Legacy install: if `_greek_mod_backup/manifest.json` exists (tool `shadow-of-mordor-greek` or
   `shadow-of-war-greek`, valid `mode`): status `legacy_installed`; `restore_mod` restores it using
   the same rules (reading legacy manifest fields `archcfg`, `backed_up`, `created`, archive arrays)

@@ -181,6 +181,7 @@ pub struct RestoreResultView {
     pub kind: RestoreKind,
     pub outcome: RestoreOutcome,
     pub kept_backup: bool,
+    pub kept_files: Vec<String>,
     pub message_el: String,
     pub state: AppStateView,
 }

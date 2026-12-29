@@ -69,7 +69,7 @@ export function isValidSteamUrl(raw: string): boolean {
   } catch {
     return false;
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+  if (parsed.protocol !== "https:") return false;
   if (parsed.username.length > 0 || parsed.password.length > 0) return false;
   const host = parsed.hostname.toLowerCase();
   if (host !== "steampowered.com" && !host.endsWith(".steampowered.com")) return false;

@@ -156,12 +156,14 @@ fn install_flow_progress_contracts_and_restore_via_api() {
             "kind",
             "outcome",
             "keptBackup",
+            "keptFiles",
             "messageEl",
             "state"
         ])
     );
     assert_eq!(restore.outcome, RestoreOutcome::Restored);
     assert!(!restore.kept_backup);
+    assert!(restore.kept_files.is_empty());
     assert!(has_greek(&restore.message_el));
     assert_eq!(
         fs::read(game_dir.join("x64/default.archcfg")).unwrap(),
@@ -452,7 +454,6 @@ fn corrupt_settings_are_quarantined_and_corrupt_cache_is_ignored() {
 }
 
 #[test]
-#[ignore = "finding M1: catalog cache.url is never compared with the configured catalog URL"]
 fn cached_catalog_from_a_different_url_is_not_served() {
     let temp = common::TempDir::new();
     let root = temp.path();
@@ -478,5 +479,114 @@ fn cached_catalog_from_a_different_url_is_not_served() {
         CatalogSource::Cache,
         "stale cache from another URL was served (games={})",
         state.games.len()
+    );
+}
+
+#[test]
+fn restore_reports_kept_modified_overlay_files_in_view_and_message() {
+    let temp = common::TempDir::new();
+    let catalog_file = write_catalog_file(&temp.path().join("catalog"), PayloadUrlMode::LocalFile);
+    let paths = temp_paths(temp.path());
+    let service = test_service(paths, temp.path(), &catalog_file);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som"));
+    service
+        .set_manual_game_dir(SOM, &game_dir.to_string_lossy())
+        .unwrap();
+    service.install_mod(SOM, None, &mut |_| {}).unwrap();
+    let kept_rel = "el_overlay/globalbundles/globalresources_en.embb";
+    fs::write(game_dir.join(kept_rel), b"user modified overlay").unwrap();
+
+    let restore = service.restore_mod(SOM).unwrap();
+    assert_eq!(restore.outcome, RestoreOutcome::Restored);
+    assert!(!restore.kept_backup);
+    assert_eq!(restore.kept_files, vec![kept_rel.to_string()]);
+    assert!(restore.message_el.contains(kept_rel));
+    assert!(!restore.message_el.contains("όπως πριν"));
+    assert!(has_greek(&restore.message_el));
+}
+
+#[test]
+fn both_legacy_and_app_backup_agree_in_service_state_install_and_restore() {
+    let temp = common::TempDir::new();
+    let catalog_file = write_catalog_file(&temp.path().join("catalog"), PayloadUrlMode::LocalFile);
+    let paths = temp_paths(temp.path());
+    let service = test_service(paths, temp.path(), &catalog_file);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som"));
+    service
+        .set_manual_game_dir(SOM, &game_dir.to_string_lossy())
+        .unwrap();
+    service.install_mod(SOM, None, &mut |_| {}).unwrap();
+
+    let legacy_dir = game_dir.join("_greek_mod_backup");
+    fs::create_dir_all(&legacy_dir).unwrap();
+    let legacy_manifest = serde_json::json!({
+        "manifest_version": 1,
+        "tool": "shadow-of-mordor-greek",
+        "mode": "overlay",
+        "status": "installed",
+        "backed_up": [],
+        "created": []
+    });
+    fs::write(
+        legacy_dir.join("manifest.json"),
+        serde_json::to_vec_pretty(&legacy_manifest).unwrap(),
+    )
+    .unwrap();
+
+    let state = service.get_app_state(GetAppStateOptions::default());
+    let status = &game(&state, SOM).mods[0].install_state.status;
+    assert_eq!(*status, InstallStatus::Installed);
+
+    let reinstall = service.install_mod(SOM, None, &mut |_| {}).unwrap();
+    assert!(reinstall.check.ok);
+    assert!(legacy_dir.join("manifest.json").is_file());
+
+    let restore = service.restore_mod(SOM).unwrap();
+    assert_eq!(restore.kind, ellinify_core::types::RestoreKind::App);
+    assert_eq!(restore.outcome, RestoreOutcome::Restored);
+    assert!(legacy_dir.join("manifest.json").is_file());
+    assert!(!game_dir.join("_ellinify_backup").exists());
+}
+
+#[test]
+fn manual_game_dir_is_stored_as_normalized_absolute_path() {
+    let temp = common::TempDir::new();
+    let catalog_file = write_catalog_file(&temp.path().join("catalog"), PayloadUrlMode::LocalFile);
+    let paths = temp_paths(temp.path());
+    let service = test_service(paths, temp.path(), &catalog_file);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som"));
+    let expected = fs::canonicalize(&game_dir).unwrap();
+    let non_normalized = game_dir.join("x64/..");
+    let state = service
+        .set_manual_game_dir(SOM, &non_normalized.to_string_lossy())
+        .unwrap();
+    let stored = service
+        .settings_snapshot()
+        .manual_game_dir(SOM)
+        .expect("manual path stored")
+        .to_string();
+    assert_eq!(stored, expected.to_string_lossy());
+    assert_eq!(
+        state
+            .games
+            .iter()
+            .find(|game| game.id == SOM)
+            .unwrap()
+            .install
+            .manual_path
+            .as_deref(),
+        Some(expected.to_string_lossy().as_ref())
+    );
+
+    let err = service
+        .set_manual_game_dir(SOM, &temp.path().join("missing-dir").to_string_lossy())
+        .unwrap_err();
+    assert_eq!(err.code, "GAME_DIR_INVALID");
+    assert_eq!(
+        service
+            .settings_snapshot()
+            .manual_game_dir(SOM)
+            .map(str::to_string),
+        Some(expected.to_string_lossy().into_owned())
     );
 }
