@@ -103,9 +103,9 @@ re-run passed 21/21.
 
 - **Linux AppImage built and tested natively** (after the 21-step gate):
   `release/Ellinify_0.1.0_amd64.AppImage` (gitignored delivery copy of
-  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,270,200` B
-  (~86.1 MiB), SHA-256
-  `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`, max glibc symbol
+  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,327,544` B
+  (~86.14 MiB), SHA-256
+  `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`, max glibc symbol
   `GLIBC_2.39`. `release/SHA256SUMS` holds the checksum. Build commands:
   `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
   `bun run tauri build --bundles appimage`. Unsigned.

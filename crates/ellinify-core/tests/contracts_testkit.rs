@@ -152,7 +152,10 @@ fn fixture_payload_dir_and_zip_are_deterministic() {
     assert_eq!(bytes_a, bytes_b);
 
     let archive = zip::ZipArchive::new(fs::File::open(&zip_a).unwrap()).unwrap();
-    let mut names: Vec<String> = archive.file_names().map(str::to_string).collect();
+    let mut names: Vec<String> = archive
+        .file_names()
+        .map(|name| name.unwrap().into_owned())
+        .collect();
     names.sort();
     let mut expected: Vec<String> = files.iter().map(|(name, _)| name.clone()).collect();
     expected.sort();

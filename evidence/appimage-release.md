@@ -11,13 +11,13 @@ earlier build pass is outside this workstream).
   (v0.2.0 mods/styles/update-system code + `lib.rs` unused-import cleanup).
 - Delivery copy: `release/Ellinify_0.1.0_amd64.AppImage` (`release/` is gitignored; binary not
   committed).
-- Size: `90,270,200` bytes (`stat -c '%s'`), ~86.1 MiB.
-- SHA-256: `f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f`
+- Size: `90,327,544` bytes (`stat -c '%s'`), ~86.14 MiB.
+- SHA-256: `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`
   (source bundle and `release/` copy match).
 - `release/SHA256SUMS`:
 
 ```
-f0071e06d0329c69b239c39b63e3ae703d7e42c15b4c7b23e4a0877a1805614f  Ellinify_0.1.0_amd64.AppImage
+02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa  Ellinify_0.1.0_amd64.AppImage
 ```
 
 - GitHub Release asset URL (published by coordinator right after this commit):
@@ -155,3 +155,9 @@ configs.
 - GitHub Actions/CI and release workflows not executed here; GitHub release asset upload is done
   by the coordinator after this commit (URL HEAD 404 at evidence time).
 - Website custom domain remains optional (`https://ellinify.example` local fallback only).
+
+## Coordinator addendum — dependency security bump + rebuilt AppImage
+
+- Dependabot alerts on the public repo flagged 3 advisories in `zip` 2.6.1 (1 critical / 1 high / 1 medium). Upgraded `crates/ellinify-core/Cargo.toml` to `zip = 9.10.1` (patched; no API changes needed beyond one test helper `file_names()` adaptation in `contracts_testkit.rs`), `Cargo.lock` updated.
+- Re-ran `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` → all 275 Rust tests pass (incl. all payload extraction security tests).
+- Rebuilt AppImage (`bun run tauri build --bundles appimage`) and re-ran native Xvfb launch smoke; artifact now 90,327,544 B, sha256 `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`; uploaded to v0.1.0 release with `--clobber` and verified via download (sha256 match).
