@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F6F5F1"/>
+
+  <!-- Brand lockup -->
+  <g transform="translate(76 64) scale(0.625)">
+    <rect width="128" height="128" rx="28" fill="#135A8A"/>
+    <path d="M 88 42 C 80 32 69 28 57 28 C 40 28 30 41 30 54 C 30 61 36 64 48 64 L 68 64 M 48 64 C 36 64 30 67 30 74 C 30 87 40 100 57 100 C 69 100 80 96 88 86" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="84" cy="64" r="8" fill="#D9A441"/>
+  </g>
+  <text x="176" y="127" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.2" fill="#1B1F23">Ellinify</text>
+
+  <!-- Greek headline -->
+  <text x="76" y="284" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="48" font-weight="700" fill="#1B1F23">Ελληνικές μεταφράσεις</text>
+  <text x="76" y="346" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="48" font-weight="700" fill="#1B1F23">για παιχνίδια PC</text>
+  <rect x="76" y="386" width="72" height="6" rx="3" fill="#D9A441"/>
+
+  <!-- Tagline -->
+  <text x="76" y="444" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="26" font-weight="700" fill="#135A8A">Ελληνικά στα παιχνίδια σου.</text>
+  <text x="76" y="484" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="24" font-weight="400" fill="#5F6B73">Χωρίς κόπο, χωρίς ρίσκο.</text>
+
+  <!-- Palette -->
+  <g font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="15" fill="#5F6B73">
+    <rect x="76" y="526" width="28" height="28" rx="7" fill="#135A8A"/>
+    <text x="114" y="546">#135A8A</text>
+    <rect x="236" y="526" width="28" height="28" rx="7" fill="#D9A441"/>
+    <text x="274" y="546">#D9A441</text>
+    <rect x="396" y="526" width="28" height="28" rx="7" fill="#F6F5F1" stroke="#E2E0D8" stroke-width="1.5"/>
+    <text x="434" y="546">#F6F5F1</text>
+    <rect x="556" y="526" width="28" height="28" rx="7" fill="#1B1F23"/>
+    <text x="594" y="546">#1B1F23</text>
+  </g>
+
+  <!-- App icon -->
+  <g transform="translate(808 152) scale(0.3125)">
+    <rect width="1024" height="1024" rx="216" fill="#135A8A"/>
+    <g transform="translate(64 64) scale(7)">
+      <path d="M 88 42 C 80 32 69 28 57 28 C 40 28 30 41 30 54 C 30 61 36 64 48 64 L 68 64 M 48 64 C 36 64 30 67 30 74 C 30 87 40 100 57 100 C 69 100 80 96 88 86" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="84" cy="64" r="8" fill="#D9A441"/>
+    </g>
+  </g>
+  <text x="964" y="525" text-anchor="middle" font-family="Inter, 'DejaVu Sans', system-ui, sans-serif" font-size="20" fill="#5F6B73">ellinify.example</text>
+</svg>

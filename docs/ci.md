@@ -1,0 +1,123 @@
+# CI
+
+Continuous integration runs on GitHub Actions via `.github/workflows/ci.yml`.
+The release workflow is documented in [`docs/release.md`](./release.md).
+
+## Triggers and permissions
+
+- `push` to `main`
+- `pull_request`
+- `workflow_dispatch` (manual run)
+
+Top-level permissions are minimal: `contents: read`. No secrets are used in CI, and no
+caching is configured (Bun/Rust toolchains and dependencies are fetched on each run).
+
+Both workflows are validated locally by `bun test scripts/ci`
+(`scripts/ci/validate_workflows.test.ts`): YAML parsing with unique keys, no tab characters,
+expected triggers/jobs/steps, commands aligned with root `package.json` scripts, platform
+matrices, apt dependency list, and `bash -n` syntax checks for inline bash scripts. The test
+does **not** execute GitHub Actions.
+
+## Jobs
+
+| Job | Runner | What it does |
+|---|---|---|
+| `web` | `ubuntu-latest` | Bun 1.4.3, frozen install, `typecheck`, `test:ui`, `test:scripts`, `build:web` |
+| `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.example`, then asserts the build outputs exist and the built catalog parses |
+| `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
+| `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
+| `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, deterministic `site:build`, `site:test` |
+
+### Notes
+
+- `SOURCE_DATE_EPOCH=1798416000` (`2026-12-28T00:00:00Z`) keeps catalog and site builds
+  deterministic in CI.
+- In the `tauri` job, `bun run build:web` runs **before** `cargo check` because Tauri's
+  `generate_context!` requires `frontendDist` (`../dist`) to exist.
+- The `tauri` job installs: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`,
+  `patchelf`, `libayatana-appindicator3-dev`, `libxdo-dev`, `build-essential`, `curl`, `wget`,
+  `file`.
+- `src-tauri` is not part of the root Cargo workspace; the `rust` job checks only the workspace
+  crates, and the `tauri` job checks the Tauri shell separately.
+- Catalog job asserts these outputs are non-empty: `dist/catalog/v1/catalog.json`,
+  `dist/checksums.sha256`, `website/public/catalog/v1/catalog.json`,
+  `website/src/generated/catalog.json`, and payload zips in `dist/downloads/` and
+  `website/public/downloads/`.
+
+## Local equivalents
+
+Run from the repo root (prepend `PATH="$HOME/.cargo/bin:$PATH"` if Rust was installed via rustup).
+
+**web**
+
+```bash
+bun install --frozen-lockfile
+bun run typecheck
+bun run test:ui
+bun run test:scripts
+bun run build:web
+```
+
+**catalog**
+
+```bash
+bun run payloads:verify
+bun run catalog:validate
+SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.example
+test -s dist/catalog/v1/catalog.json
+test -s dist/checksums.sha256
+test -s website/public/catalog/v1/catalog.json
+test -s website/src/generated/catalog.json
+ls dist/downloads website/public/downloads
+```
+
+**rust**
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+```
+
+**tauri** (Linux dependencies are required first; see the apt list above)
+
+```bash
+bun install --frozen-lockfile
+bun run build:web
+cargo check --manifest-path src-tauri/Cargo.toml
+```
+
+**site**
+
+```bash
+bun install --frozen-lockfile
+SOURCE_DATE_EPOCH=1798416000 bun run site:build
+bun run site:test
+```
+
+**workflow validation**
+
+```bash
+bun test scripts/ci
+```
+
+`bun run check` runs the aggregate local gate for the parts that can run in this container.
+
+## What cannot run locally
+
+- **GitHub Actions themselves** cannot be executed here. CI is verified only by YAML parsing,
+  command/script alignment tests, and `bash -n` syntax checks.
+- **The `tauri` job** cannot compile in this container: there is no `pkg-config` and no
+  webkit2gtk/gtk3 dev headers (and no sudo for apt). The job exists for GitHub-hosted runners.
+- **The Windows matrix** (`rust` / `tauri` on `windows-latest`) cannot be run here; Windows
+  code is covered by CI configuration plus local unit tests using injected environments.
+- **`cargo test --workspace --locked`** on Windows and the actual release bundling
+  (`bun run tauri build`, NSIS/AppImage/RPM) are only exercised on GitHub-hosted runners.
+
+## Maintenance
+
+- Keep commands in workflows aligned with binding root script names in `PLAN.md` §4.8 and
+  `package.json`; the workflow test fails if a `bun run <script>` references an unknown script.
+- When adding or renaming jobs/steps, update `scripts/ci/validate_workflows.test.ts` and this
+  doc.
+- Workflow YAML must use spaces (no tabs); duplicate keys are rejected by the validator.
