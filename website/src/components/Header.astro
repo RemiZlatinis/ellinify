@@ -1,0 +1,265 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import { APP_NAME, NAV_ITEMS, SITE_COPY } from "../config";
+import { isNavActive } from "../lib/site";
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="site-header" data-site-header>
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label={`${APP_NAME} — Αρχική`}>
+      <Logo class="brand-mark" />
+      <span class="brand-name">{APP_NAME}</span>
+    </a>
+
+    <button
+      class="nav-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      aria-label={SITE_COPY.menuOpen}
+      data-nav-toggle
+    >
+      <span class="nav-toggle-icon nav-toggle-open"><Icon name="menu" size={22} /></span>
+      <span class="nav-toggle-icon nav-toggle-close"><Icon name="close" size={22} /></span>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label={SITE_COPY.mainNavLabel} data-site-nav>
+      <ul class="nav-list">
+        {
+          NAV_ITEMS.map((item) => {
+            const active = isNavActive(currentPath, item.href);
+            return (
+              <li>
+                <a
+                  class:list={["nav-link", active && "is-active"]}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  const toggle = header?.querySelector<HTMLButtonElement>("[data-nav-toggle]");
+  const nav = header?.querySelector<HTMLElement>("[data-site-nav]");
+
+  if (header && toggle && nav) {
+    header.dataset.menuReady = "true";
+
+    const setOpen = (open: boolean) => {
+      header.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Κλείσιμο μενού" : "Άνοιγμα μενού");
+    };
+
+    setOpen(false);
+
+    toggle.addEventListener("click", () => {
+      setOpen(!header.classList.contains("is-open"));
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && header.classList.contains("is-open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    nav.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement | null)?.closest("a")) setOpen(false);
+    });
+
+    const desktop = window.matchMedia("(min-width: 860px)");
+    desktop.addEventListener("change", (event) => {
+      if (event.matches) setOpen(false);
+    });
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(246, 245, 241, 0.94);
+    border-bottom: 1px solid var(--color-border);
+    backdrop-filter: blur(8px);
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    min-height: 4.25rem;
+    padding-block: 0.5rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-text);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    color: var(--color-text);
+  }
+
+  .brand-mark {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .nav-toggle:hover {
+    background: var(--color-surface-2);
+  }
+
+  .nav-toggle-icon {
+    display: inline-flex;
+  }
+
+  .nav-toggle-close {
+    display: none;
+  }
+
+  .nav-toggle[aria-expanded="true"] .nav-toggle-open {
+    display: none;
+  }
+
+  .nav-toggle[aria-expanded="true"] .nav-toggle-close {
+    display: inline-flex;
+  }
+
+  .site-nav {
+    width: 100%;
+    order: 3;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .nav-link:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+
+  .nav-link.is-active {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  .site-header[data-menu-ready="true"] .site-nav {
+    display: none;
+  }
+
+  .site-header[data-menu-ready="true"].is-open .site-nav {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem 1.25rem 1rem;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .site-header[data-menu-ready="true"].is-open .nav-list {
+    flex-direction: column;
+  }
+
+  .site-header[data-menu-ready="true"].is-open .nav-link {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  @media (min-width: 860px) {
+    .header-inner {
+      flex-wrap: nowrap;
+      min-height: 4.5rem;
+    }
+
+    .nav-toggle {
+      display: none;
+    }
+
+    .site-nav,
+    .site-header[data-menu-ready="true"] .site-nav {
+      display: block;
+      position: static;
+      width: auto;
+      order: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .nav-list,
+    .site-header[data-menu-ready="true"].is-open .nav-list {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .site-header[data-menu-ready="true"].is-open .nav-link {
+      width: auto;
+      min-height: 2.5rem;
+    }
+  }
+</style>

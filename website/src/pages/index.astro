@@ -1,18 +1,15 @@
 ---
-const title = "Ellinify";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import { APP_NAME, SITE_DESCRIPTION_EL, SUBTITLE_EL } from "../config";
 ---
 
-<!doctype html>
-<html lang="el">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} — Ελληνικές μεταφράσεις για παιχνίδια PC</title>
-  </head>
-  <body>
-    <main>
-      <h1>Ellinify</h1>
-      <p>Ελληνικές μεταφράσεις για παιχνίδια PC.</p>
-    </main>
-  </body>
-</html>
+<BaseLayout title={APP_NAME} description={SITE_DESCRIPTION_EL}>
+  <Section>
+    <p class="eyebrow">{SUBTITLE_EL}</p>
+    <h1>{APP_NAME}</h1>
+    <p class="lead">
+      Ελληνικές μεταφράσεις κειμένων για παιχνίδια PC, με ασφάλεια και δυνατότητα επαναφοράς.
+    </p>
+  </Section>
+</BaseLayout>

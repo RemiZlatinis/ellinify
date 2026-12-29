@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "shadow-of-war",
+  "title": "Middle-earth™: Shadow of War™",
+  "title_el": "Middle-earth: Shadow of War",
+  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of War (Steam).",
+  "stores": [
+    {
+      "store": "steam",
+      "app_id": "356190",
+      "steam_dir_hints": ["ShadowOfWar", "Shadow of War"]
+    }
+  ],
+  "platforms": ["windows", "linux"],
+  "validation": {
+    "strong_markers": [
+      "x64/default.archcfg",
+      "x64/ShadowOfWar.exe",
+      "ShadowOfWar.exe"
+    ],
+    "loose_globs": ["*.arch06", "x64/*.arch06"]
+  },
+  "mods": ["greek-el"]
+}

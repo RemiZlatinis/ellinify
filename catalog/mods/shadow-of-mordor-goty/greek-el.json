@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "game_id": "shadow-of-mordor-goty",
+  "id": "greek-el",
+  "name_el": "Ελληνικά (Κείμενο)",
+  "version": "0.1.0",
+  "released_at": "2026-12-29",
+  "summary_el": "Πλήρης ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY): μενού, HUD, οδηγίες, αντικείμενα, ικανότητες και υπότιτλοι. Η αγγλική φωνή παραμένει.",
+  "payload": {
+    "id": "shadow-of-mordor-greek",
+    "archive": "shadow-of-mordor-greek-0.1.0.zip"
+  },
+  "recipe": {
+    "kind": "overlay",
+    "files": [
+      {
+        "payload_file": "globalresources_en.embb",
+        "dest": "el_overlay/globalbundles/globalresources_en.embb"
+      },
+      {
+        "payload_file": "font_latin.embb",
+        "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+      }
+    ],
+    "config_line": {
+      "path": "x64/default.archcfg",
+      "line": "..\\el_overlay",
+      "strategy": "append_end",
+      "require_crlf": true
+    },
+    "compat_archive_mode": {
+      "kind": "som-archive",
+      "required_payload_files": [
+        "globalresources_en.embb",
+        "globalresources_en.bndlxml05",
+        "font_latin.embb",
+        "font_latin.bndlxml05"
+      ]
+    }
+  },
+  "backup": {
+    "dir": "_ellinify_backup",
+    "legacy_dirs": ["_greek_mod_backup"]
+  },
+  "notes_el": [
+    "Στο Steam: Ιδιότητες → Γλώσσα → English. Η μετάφραση αντικαθιστά το αγγλικό κείμενο.",
+    "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
+    "Καλύπτονται 27.863 συμβολοσειρές από την έκδοση GOTY. Κείμενα από DLC ή νεότερες εκδόσεις μπορεί να μείνουν αγγλικά.",
+    "Η προεπιλογή χρησιμοποιεί overlay. Αν το παιχνίδι δεν το φορτώσει, δοκίμασε τη λειτουργία αρχείων (archive).",
+    "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· έχει δοκιμαστεί μόνο σε προσομοιωμένα αρχεία παιχνιδιού."
+  ],
+  "changelog_el": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-29",
+      "items_el": [
+        "Αρχική κυκλοφορία: ελληνική μετάφραση 27.863 συμβολοσειρών και γραμματοσειρά με πλήρη ελληνικά γράμματα.",
+        "Υποστήριξη overlay και προαιρετικής λειτουργίας αρχείων (archive) για το Shadow of Mordor GOTY."
+      ]
+    }
+  ],
+  "credits_ref": "catalog/credits/shadow-of-mordor-goty.md",
+  "license": "Fan-made localization (see credits)"
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "game_id": "shadow-of-war",
+  "id": "greek-el",
+  "name_el": "Ελληνικά (Κείμενο)",
+  "version": "0.1.0",
+  "released_at": "2026-12-29",
+  "summary_el": "Πλήρης ελληνική μετάφραση κειμένων για το Shadow of War: μενού, HUD, οδηγίες, αντικείμενα, ικανότητες, κείμενα Nemesis και υπότιτλοι. Η αγγλική φωνή παραμένει.",
+  "payload": {
+    "id": "shadow-of-war-greek",
+    "archive": "shadow-of-war-greek-0.1.0.zip"
+  },
+  "recipe": {
+    "kind": "overlay",
+    "files": [
+      {
+        "payload_file": "string.strdb",
+        "dest": "el_overlay/database/string/enus/string.strdb"
+      },
+      {
+        "payload_file": "font_latin.embb",
+        "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+      },
+      {
+        "payload_file": "font_latin.bndl",
+        "dest": "el_overlay/interface/bundles/gfx/font_latin.bndl"
+      },
+      {
+        "payload_file": "fonts_latin.gfx",
+        "dest": "el_overlay/interface/fonts/fonts_latin.gfx"
+      }
+    ],
+    "config_line": {
+      "path": "x64/default.archcfg",
+      "line": "..\\el_overlay",
+      "strategy": "insert_after_hotchunk",
+      "require_crlf": true
+    }
+  },
+  "backup": {
+    "dir": "_ellinify_backup",
+    "legacy_dirs": ["_greek_mod_backup"]
+  },
+  "notes_el": [
+    "Στο Steam: Text Language → English και μέσα στο παιχνίδι Options → Sound → Text Language → English.",
+    "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
+    "Καλύπτονται 68.547 κλειδιά (59.968 μοναδικά μη κενά κείμενα). Κείμενα από DLC, Ozz υπότιτλους ή περιεχόμενο χρηστών μπορεί να μείνουν αγγλικά.",
+    "Όλα τα ελληνικά καλύπτονται και στις 5 γραμματοσειρές. 12 χαρακτήρες CJK υπάρχουν μόνο σε 4 ετικέτες ονόματος γλώσσας και μπορεί να φαίνονται ως κενά τετράγωνα αν δεν φορτώνει η Arial Unicode MS.",
+    "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· έχει δοκιμαστεί μόνο σε προσομοιωμένα αρχεία παιχνιδιού."
+  ],
+  "changelog_el": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-29",
+      "items_el": [
+        "Αρχική κυκλοφορία: ελληνική μετάφραση 68.547 κλειδιών (59.968 μοναδικά μη κενά κείμενα) και γραμματοσειρά με ελληνικά σε 5 γραμματοσειρές.",
+        "Υποστήριξη overlay για το Shadow of War με γραμμή ρυθμίσεων μετά το HotChunk.Arch06."
+      ]
+    }
+  ],
+  "credits_ref": "catalog/credits/shadow-of-war.md",
+  "license": "Fan-made localization (see credits)"
+}

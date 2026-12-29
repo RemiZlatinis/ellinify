@@ -1,6 +1,11 @@
 import { defineConfig } from "astro/config";
+import { SITE_URL } from "./src/config.ts";
 
 export default defineConfig({
-  site: "https://ellinify.example",
+  site: SITE_URL,
   output: "static",
+  trailingSlash: "always",
+  build: {
+    format: "directory",
+  },
 });

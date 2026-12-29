@@ -1,8 +1,130 @@
-export function App() {
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Gamepad2, Info, Settings } from "lucide-react";
+import { el } from "@/i18n/el";
+import { cn } from "@/lib/cn";
+import { BrandMark } from "./app/BrandMark";
+import { ErrorBoundary } from "./app/ErrorBoundary";
+import type { View } from "./app/view";
+import { AboutPage } from "./features/about/AboutPage";
+import { GamePage } from "./features/game/GamePage";
+import { LibraryPage } from "./features/library/LibraryPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
+
+export type { View } from "./app/view";
+
+export interface AppProps {
+  initialView?: View;
+  /** App version shown in the footer; A22 wires this to app state. */
+  version?: string;
+  /** Catalog meta line shown in the footer; A22 wires this to app state. */
+  catalogLabel?: string;
+}
+
+type NavSection = "games" | "settings" | "about";
+
+function sectionForView(view: View): NavSection {
+  switch (view.name) {
+    case "library":
+    case "game":
+      return "games";
+    case "settings":
+      return "settings";
+    case "about":
+      return "about";
+  }
+}
+
+export function App({ initialView = { name: "library" }, version, catalogLabel }: AppProps = {}) {
+  const [view, setView] = useState<View>(initialView);
+  const activeSection = sectionForView(view);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0 });
+    }
+  }, [view]);
+
+  const goLibrary = useCallback(() => setView({ name: "library" }), []);
+  const openGame = useCallback((gameId: string) => setView({ name: "game", gameId }), []);
+  const goSettings = useCallback(() => setView({ name: "settings" }), []);
+  const goAbout = useCallback(() => setView({ name: "about" }), []);
+  const backToLibrary = useCallback(() => setView({ name: "library" }), []);
+
+  let page: ReactNode;
+  switch (view.name) {
+    case "library":
+      page = <LibraryPage onOpenGame={openGame} />;
+      break;
+    case "game":
+      page = <GamePage key={view.gameId} gameId={view.gameId} onBack={backToLibrary} />;
+      break;
+    case "settings":
+      page = <SettingsPage onBack={backToLibrary} />;
+      break;
+    case "about":
+      page = <AboutPage onBack={backToLibrary} />;
+      break;
+  }
+
+  const navItems: { section: NavSection; label: string; icon: ReactNode; onClick: () => void }[] = [
+    { section: "games", label: el.nav.games, icon: <Gamepad2 size={18} aria-hidden="true" />, onClick: goLibrary },
+    { section: "settings", label: el.nav.settings, icon: <Settings size={18} aria-hidden="true" />, onClick: goSettings },
+    { section: "about", label: el.nav.about, icon: <Info size={18} aria-hidden="true" />, onClick: goAbout },
+  ];
+
   return (
-    <main>
-      <h1>Ellinify</h1>
-      <p>Ελληνικές μεταφράσεις για παιχνίδια PC.</p>
-    </main>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        {el.a11y.skipToContent}
+      </a>
+      <header className="app-header">
+        <div className="app-header__inner">
+          <button
+            type="button"
+            className="app-brand"
+            aria-label={`${el.app.name} — ${el.nav.home}`}
+            onClick={goLibrary}
+          >
+            <BrandMark size={34} />
+            <span className="app-brand__wordmark">{el.app.name}</span>
+          </button>
+          <nav className="app-nav" aria-label={el.a11y.mainNav}>
+            {navItems.map((item) => (
+              <button
+                key={item.section}
+                type="button"
+                className={cn("app-nav__item", activeSection === item.section && "app-nav__item--active")}
+                aria-current={activeSection === item.section ? "page" : undefined}
+                onClick={item.onClick}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main id="main-content" className="app-main" tabIndex={-1}>
+        <div className="app-container">
+          <ErrorBoundary>{page}</ErrorBoundary>
+        </div>
+      </main>
+      <footer className="app-footer">
+        <div className="app-footer__inner">
+          <span>
+            {el.app.name} — {el.app.subtitle}
+          </span>
+          <span className="app-footer__meta">
+            {version ? (
+              <span>
+                {el.app.versionLabel} {version}
+              </span>
+            ) : null}
+            {catalogLabel ? <span>{catalogLabel}</span> : null}
+            {!version && !catalogLabel ? <span>{el.app.noTelemetry}</span> : null}
+          </span>
+        </div>
+      </footer>
+    </div>
   );
 }

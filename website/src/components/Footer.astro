@@ -1,0 +1,172 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import {
+  APP_NAME,
+  GITHUB_URL,
+  LICENSE_URL,
+  LINUX_DOWNLOAD_URL,
+  SITE_COPY,
+  WINDOWS_DOWNLOAD_URL,
+} from "../config";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="footer-brand-row">
+          <Logo class="footer-mark" />
+          <span class="footer-name">{APP_NAME}</span>
+        </div>
+        <p class="footer-line">{SITE_COPY.footerProductLine}</p>
+      </div>
+
+      <nav class="footer-nav" aria-label={SITE_COPY.footerNavLabel}>
+        <ul class="footer-list">
+          <li>
+            <a href={GITHUB_URL} rel="noopener noreferrer" target="_blank">
+              <Icon name="github" size={16} />
+              {SITE_COPY.footer.github}
+              <span class="visually-hidden"> ({SITE_COPY.externalLink})</span>
+            </a>
+          </li>
+          <li><a href="/requests/">{SITE_COPY.footer.requests}</a></li>
+          <li><a href="/credits/">{SITE_COPY.footer.credits}</a></li>
+          <li>
+            <a href={LICENSE_URL} rel="noopener noreferrer" target="_blank">
+              {SITE_COPY.footer.license}
+              <span class="visually-hidden"> ({SITE_COPY.externalLink})</span>
+            </a>
+          </li>
+        </ul>
+        <ul class="footer-list footer-list-downloads">
+          <li>
+            <a href={WINDOWS_DOWNLOAD_URL}>
+              <Icon name="windows" size={15} />
+              {SITE_COPY.footer.downloadWindows}
+            </a>
+          </li>
+          <li>
+            <a href={LINUX_DOWNLOAD_URL}>
+              <Icon name="linux" size={15} />
+              {SITE_COPY.footer.downloadLinux}
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-disclaimer">{SITE_COPY.footerDisclaimer}</p>
+      <div class="footer-meta">
+        <p>© {year} {APP_NAME}</p>
+        <p>{SITE_COPY.footerPromise}</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    padding-block: 2.75rem 2rem;
+    font-size: 0.925rem;
+  }
+
+  .footer-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .footer-brand {
+    max-width: 34ch;
+  }
+
+  .footer-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-mark {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+  }
+
+  .footer-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .footer-line {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+  }
+
+  .footer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-list a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.75rem;
+    color: var(--color-text);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .footer-list a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+
+  .footer-disclaimer {
+    max-width: 78ch;
+    margin: 0 0 1.25rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+
+  .footer-bottom {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+  }
+
+  .footer-meta p {
+    margin: 0;
+  }
+</style>
