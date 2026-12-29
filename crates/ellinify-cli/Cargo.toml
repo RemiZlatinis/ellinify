@@ -1,0 +1,16 @@
+[package]
+name = "ellinify-cli"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Internal dev CLI for Ellinify"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+ellinify-api = { path = "../ellinify-api" }
+ellinify-core = { path = "../ellinify-core" }

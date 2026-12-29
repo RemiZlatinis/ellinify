@@ -1,0 +1,57 @@
+{
+  "name": "ellinify",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "website"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build:web": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:ui": "vitest run",
+    "test:scripts": "bun test scripts",
+    "test": "bun run test:ui && bun run test:scripts",
+    "tauri": "tauri",
+    "site:dev": "bun run catalog:build && cd website && bun run dev",
+    "site:build": "bun run catalog:build && cd website && bun run build",
+    "site:typecheck": "cd website && bun run typecheck",
+    "site:test": "bun run site:build && cd website && bun test && bun run scripts/verify_site.ts",
+    "payloads:build": "bun run scripts/payloads/import_legacy.ts",
+    "payloads:verify": "bun test scripts/payloads",
+    "catalog:validate": "bun run scripts/catalog/validate.ts",
+    "catalog:build": "bun run scripts/catalog/build.ts",
+    "fixtures:make": "bun run scripts/fixtures/make_fixtures.ts",
+    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
+    "fflate": "^0.8.4",
+    "jsdom": "^31.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

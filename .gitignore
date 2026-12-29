@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build outputs (generated)
+dist/
+target/
+src-tauri/target/
+
+# Website generated output
+website/dist/
+website/.astro/
+website/public/catalog/
+website/public/downloads/
+website/src/generated/
+
+# Local / OS files
+.DS_Store
+.env
+__pycache__/
+*.pyc
+
+# Temp payload files
+catalog/payloads/**/*.tmp

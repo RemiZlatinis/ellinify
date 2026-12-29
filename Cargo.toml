@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "crates/ellinify-core",
+    "crates/ellinify-api",
+    "crates/ellinify-cli",
+]
+exclude = ["src-tauri"]
+resolver = "2"
