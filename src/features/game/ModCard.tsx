@@ -14,6 +14,11 @@ export function ModCard({ mod }: ModCardProps) {
   const { installState } = mod;
   const showInstalledInfo =
     INSTALLED_STATUSES.has(installState.status) && installState.installedVersion !== null;
+  const installedStyleName =
+    installState.installedStyle !== null
+      ? (mod.styles.find((style) => style.id === installState.installedStyle)?.nameEl ??
+        installState.installedStyle)
+      : null;
 
   return (
     <Card role="region" aria-label={el.a11y.modCard} className="game-mod">
@@ -52,6 +57,12 @@ export function ModCard({ mod }: ModCardProps) {
               <dt>{gameCopy.mod.mode}</dt>
               <dd>{installState.mode ? el.status.mode[installState.mode] : "—"}</dd>
             </div>
+            {installedStyleName !== null ? (
+              <div className="game-facts__row">
+                <dt>{gameCopy.mod.style}</dt>
+                <dd>{installedStyleName}</dd>
+              </div>
+            ) : null}
             <div className="game-facts__row">
               <dt>{gameCopy.mod.installedAt}</dt>
               <dd>{formatDateTime(installState.installedAt)}</dd>

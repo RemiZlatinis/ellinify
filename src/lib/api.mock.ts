@@ -16,6 +16,7 @@ import type {
   InstallResultView,
   InstallStateView,
   KnownPathKind,
+  ModStyleView,
   ModSummaryView,
   ModView,
   Platform,
@@ -27,8 +28,10 @@ import { createApiError, normalizeApiError } from "./errors";
 export const MOCK_SCENARIOS = [
   "default",
   "installed",
+  "installed-subtitles",
   "needs-repair",
   "update-available",
+  "update-all",
   "legacy",
   "backup-damaged",
   "foreign-overlay",
@@ -48,9 +51,38 @@ export function isMockScenario(value: string | null | undefined): value is MockS
 const SOM_ID = "shadow-of-mordor-goty";
 const SOW_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
-const MOD_VERSION = "0.1.0";
+const MOD_VERSION = "0.2.0";
 const APP_VERSION = "0.1.0";
-const DEFAULT_CATALOG_URL = "https://ellinify.example/catalog/v1/catalog.json";
+const DEFAULT_CATALOG_URL =
+  "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json";
+const UPDATE_MESSAGE = "Υπάρχει διαθέσιμη ενημέρωση για τη μετάφραση.";
+
+const SUBTITLES_STYLE: ModStyleView = {
+  id: "subtitles",
+  nameEl: "Μόνο υπότιτλοι & διάλογοι",
+  descriptionEl:
+    "Διάλογοι, υπότιτλοι και ηχητικές λεζάντες στα ελληνικά· μενού, HUD, αντικείμενα και οδηγίες μένουν αγγλικά.",
+};
+
+const SOM_STYLES: ModStyleView[] = [
+  {
+    id: "full",
+    nameEl: "Πλήρη ελληνικά",
+    descriptionEl:
+      "Μενού, HUD, οδηγίες, αντικείμενα, ικανότητες, διάλογοι και υπότιτλοι στα ελληνικά.",
+  },
+  SUBTITLES_STYLE,
+];
+
+const SOW_STYLES: ModStyleView[] = [
+  {
+    id: "full",
+    nameEl: "Πλήρη ελληνικά",
+    descriptionEl:
+      "Μενού, HUD, αντικείμενα, κείμενα Nemesis, οδηγίες, διάλογοι και υπότιτλοι στα ελληνικά.",
+  },
+  SUBTITLES_STYLE,
+];
 const MOCK_FETCHED_AT = "2026-12-29T12:00:00Z";
 const MOCK_STALE_FETCHED_AT = "2026-12-20T09:00:00Z";
 const MOCK_INSTALLED_AT = "2026-12-29T12:10:00Z";
@@ -90,18 +122,28 @@ const GAME_METAS: MockGameMeta[] = [
       id: MOD_ID,
       nameEl: "Ελληνικά (Κείμενο)",
       version: MOD_VERSION,
-      sizeBytes: 2_978_714,
+      sizeBytes: 4_190_229,
       releasedAt: "2026-12-29",
       summaryEl:
-        "Πλήρης ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY): μενού, HUD, οδηγίες, αντικείμενα, ικανότητες και υπότιτλοι. Η αγγλική φωνή παραμένει.",
+        "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY) σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
       notesEl: [
         "Στο Steam: Ιδιότητες → Γλώσσα → English. Η μετάφραση αντικαθιστά το αγγλικό κείμενο.",
+        "Δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου μενού, HUD και αντικείμενα μένουν αγγλικά. Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.",
         "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
         "Καλύπτονται 27.863 συμβολοσειρές από την έκδοση GOTY. Κείμενα από DLC ή νεότερες εκδόσεις μπορεί να μείνουν αγγλικά.",
         "Η προεπιλογή χρησιμοποιεί overlay. Αν το παιχνίδι δεν το φορτώσει, δοκίμασε τη λειτουργία αρχείων (archive).",
         "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· έχει δοκιμαστεί μόνο σε προσομοιωμένα αρχεία παιχνιδιού.",
       ],
       changelogEl: [
+        {
+          version: "0.2.0",
+          date: "2026-12-29",
+          itemsEl: [
+            "Δύο στυλ μετάφρασης: «Πλήρη ελληνικά» και «Μόνο υπότιτλοι & διάλογοι» (μενού και HUD μένουν αγγλικά).",
+            "Βελτιώσεις ποιότητας μετάφρασης (π.χ. Μόρντορ, Καραγκόρ).",
+            "Ενημερωμένα αρχεία μετάφρασης και γραμματοσειράς (27.863 συμβολοσειρές).",
+          ],
+        },
         {
           version: "0.1.0",
           date: "2026-12-29",
@@ -112,6 +154,7 @@ const GAME_METAS: MockGameMeta[] = [
         },
       ],
       supportsArchiveMode: true,
+      styles: SOM_STYLES,
     },
   },
   {
@@ -125,18 +168,28 @@ const GAME_METAS: MockGameMeta[] = [
       id: MOD_ID,
       nameEl: "Ελληνικά (Κείμενο)",
       version: MOD_VERSION,
-      sizeBytes: 17_241_509,
+      sizeBytes: 19_930_416,
       releasedAt: "2026-12-29",
       summaryEl:
-        "Πλήρης ελληνική μετάφραση κειμένων για το Shadow of War: μενού, HUD, οδηγίες, αντικείμενα, ικανότητες, κείμενα Nemesis και υπότιτλοι. Η αγγλική φωνή παραμένει.",
+        "Ελληνική μετάφραση κειμένων για το Shadow of War σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
       notesEl: [
         "Στο Steam: Text Language → English και μέσα στο παιχνίδι Options → Sound → Text Language → English.",
+        "Δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου μενού, HUD και αντικείμενα μένουν αγγλικά. Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.",
         "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
         "Καλύπτονται 68.547 κλειδιά (59.968 μοναδικά μη κενά κείμενα). Κείμενα από DLC, Ozz υπότιτλους ή περιεχόμενο χρηστών μπορεί να μείνουν αγγλικά.",
         "Όλα τα ελληνικά καλύπτονται και στις 5 γραμματοσειρές. 12 χαρακτήρες CJK υπάρχουν μόνο σε 4 ετικέτες ονόματος γλώσσας και μπορεί να φαίνονται ως κενά τετράγωνα αν δεν φορτώνει η Arial Unicode MS.",
         "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· έχει δοκιμαστεί μόνο σε προσομοιωμένα αρχεία παιχνιδιού.",
       ],
       changelogEl: [
+        {
+          version: "0.2.0",
+          date: "2026-12-29",
+          itemsEl: [
+            "Δύο στυλ μετάφρασης: «Πλήρη ελληνικά» και «Μόνο υπότιτλοι & διάλογοι» (μενού και HUD μένουν αγγλικά).",
+            "Βελτιώσεις ποιότητας μετάφρασης (π.χ. Μόρντορ, Καραγκόρ).",
+            "Ενημερωμένα αρχεία μετάφρασης (68.547 κλειδιά, 59.968 μοναδικά κείμενα) και γραμματοσειρές.",
+          ],
+        },
         {
           version: "0.1.0",
           date: "2026-12-29",
@@ -147,6 +200,7 @@ const GAME_METAS: MockGameMeta[] = [
         },
       ],
       supportsArchiveMode: false,
+      styles: SOW_STYLES,
     },
   },
 ];
@@ -182,6 +236,7 @@ function baseNotInstalled(): InstallStateView {
     installedVersion: null,
     installedAt: null,
     mode: null,
+    installedStyle: null,
     check: null,
     messageEl: null,
   };
@@ -237,6 +292,12 @@ function okCheckItems(): CheckItemView[] {
       status: "ok",
       detailEl: "Το default.archcfg ταιριάζει με την εγκατάσταση.",
     },
+    {
+      id: "style",
+      labelEl: "Στυλ μετάφρασης",
+      status: "ok",
+      detailEl: "Το στυλ μετάφρασης είναι το σωστό.",
+    },
   ];
 }
 
@@ -264,8 +325,24 @@ function reportWithIssues(issues: Record<string, CheckIssue>): CheckReportView {
   return makeReport(items);
 }
 
+function updateAvailableState(): InstallStateView {
+  return {
+    status: "update_available",
+    installedModId: MOD_ID,
+    installedVersion: "0.1.0",
+    installedAt: MOCK_INSTALLED_AT,
+    mode: "overlay",
+    installedStyle: "full",
+    check: okReport(),
+    messageEl: UPDATE_MESSAGE,
+  };
+}
+
 function initialInstallState(scenario: MockScenario, gameId: string): InstallStateView {
-  if (gameId !== SOM_ID) return baseNotInstalled();
+  if (gameId !== SOM_ID) {
+    if (scenario === "update-all") return updateAvailableState();
+    return baseNotInstalled();
+  }
 
   switch (scenario) {
     case "installed":
@@ -275,6 +352,18 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         installedVersion: MOD_VERSION,
         installedAt: MOCK_INSTALLED_AT,
         mode: "overlay",
+        installedStyle: "full",
+        check: okReport(),
+        messageEl: null,
+      };
+    case "installed-subtitles":
+      return {
+        status: "installed",
+        installedModId: MOD_ID,
+        installedVersion: MOD_VERSION,
+        installedAt: MOCK_INSTALLED_AT,
+        mode: "overlay",
+        installedStyle: "subtitles",
         check: okReport(),
         messageEl: null,
       };
@@ -285,6 +374,7 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         installedVersion: MOD_VERSION,
         installedAt: MOCK_INSTALLED_AT,
         mode: "overlay",
+        installedStyle: "full",
         check: reportWithIssues({
           archcfg_line: {
             status: "fail",
@@ -298,15 +388,8 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         messageEl: "Το x64/default.archcfg χρειάζεται επιδιόρθωση.",
       };
     case "update-available":
-      return {
-        status: "update_available",
-        installedModId: MOD_ID,
-        installedVersion: "0.0.9",
-        installedAt: MOCK_INSTALLED_AT,
-        mode: "overlay",
-        check: okReport(),
-        messageEl: "Υπάρχει νεότερη έκδοση της μετάφρασης.",
-      };
+    case "update-all":
+      return updateAvailableState();
     case "legacy":
       return {
         status: "legacy_installed",
@@ -314,6 +397,7 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         installedVersion: null,
         installedAt: "2025-01-15T10:00:00Z",
         mode: "overlay",
+        installedStyle: null,
         check: null,
         messageEl: "Βρέθηκε παλαιότερη εγκατάσταση (φάκελος _greek_mod_backup).",
       };
@@ -324,6 +408,7 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         installedVersion: MOD_VERSION,
         installedAt: MOCK_INSTALLED_AT,
         mode: "overlay",
+        installedStyle: "full",
         check: reportWithIssues({
           backup: {
             status: "fail",
@@ -339,6 +424,7 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
         installedVersion: null,
         installedAt: null,
         mode: null,
+        installedStyle: null,
         check: reportWithIssues({
           manifest: {
             status: "fail",
@@ -402,7 +488,7 @@ function initialDetections(scenario: MockScenario): Record<string, DetectedCandi
     valid: true,
     problems: [],
   };
-  if (scenario === "both-detected") {
+  if (scenario === "both-detected" || scenario === "update-all") {
     return { [SOM_ID]: [clone(somSteam)], [SOW_ID]: [clone(sowSteam)] };
   }
   return { [SOM_ID]: [clone(somSteam)], [SOW_ID]: [] };
@@ -663,7 +749,11 @@ function scheduleStep(st: MockState, step: ProgressStep, after: () => void): voi
 export async function mockGetAppState(opts: GetAppStateArgs = {}): Promise<AppStateView> {
   const st = getState();
   if (opts.refreshCatalog) {
-    st.catalog = freshCatalog();
+    // Offline/stale scenarios simulate a failed remote refresh on startup; the cached
+    // catalog stays visible until the explicit retry refresh succeeds.
+    if (st.scenario !== "offline" && st.scenario !== "stale") {
+      st.catalog = freshCatalog();
+    }
   }
   return buildAppState(st);
 }
@@ -698,7 +788,11 @@ export async function mockClearManualGameDir(gameId: string): Promise<AppStateVi
   return buildAppState(st);
 }
 
-export async function mockInstallMod(gameId: string, mode?: InstallMode): Promise<InstallResultView> {
+export async function mockInstallMod(
+  gameId: string,
+  mode?: InstallMode,
+  style?: string,
+): Promise<InstallResultView> {
   const st = getState();
   try {
     const meta = requireGame(gameId);
@@ -735,6 +829,18 @@ export async function mockInstallMod(gameId: string, mode?: InstallMode): Promis
         detail: "mock: υπάρχουν άγνωστα αρχεία στο el_overlay.",
       });
     }
+    const styles = meta.mod.styles;
+    if (style !== undefined && !styles.some((entry) => entry.id === style)) {
+      throw createApiError("MOD_STYLE_UNKNOWN", {
+        detail: `mock: άγνωστο στυλ «${style}».`,
+      });
+    }
+    const preservedStyle =
+      installState.installedStyle !== null &&
+      styles.some((entry) => entry.id === installState.installedStyle)
+        ? installState.installedStyle
+        : null;
+    const chosenStyle = style ?? preservedStyle ?? styles[0]?.id ?? "full";
 
     const totalBytes = meta.mod.sizeBytes;
     const installedPath = location.active.path;
@@ -773,6 +879,7 @@ export async function mockInstallMod(gameId: string, mode?: InstallMode): Promis
           installedVersion: MOD_VERSION,
           installedAt: MOCK_INSTALLED_AT,
           mode: chosenMode,
+          installedStyle: chosenStyle,
           check: report,
           messageEl: null,
         };

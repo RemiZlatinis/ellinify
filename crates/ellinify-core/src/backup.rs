@@ -173,6 +173,13 @@ pub fn validate_manifest(manifest: &BackupManifest) -> CoreResult<()> {
     if manifest.mod_version.is_empty() {
         return Err(damaged("manifest mod_version must not be empty"));
     }
+    if let Some(style) = &manifest.style {
+        if !is_safe_file_name(style) {
+            return Err(damaged(format!(
+                "manifest style is not a safe style id: {style:?}"
+            )));
+        }
+    }
     if let Some(archcfg) = &manifest.archcfg {
         validate_rel_path("archcfg.path", &archcfg.path)?;
         if archcfg.line.is_empty() || archcfg.line.contains('\r') || archcfg.line.contains('\n') {
@@ -401,6 +408,7 @@ mod tests {
             mod_id: "greek-el".to_string(),
             mod_version: "0.1.0".to_string(),
             recipe_kind: RecipeKind::Overlay,
+            style: Some("full".to_string()),
             status: ManifestStatus::Installed,
             created_at: Utc::now(),
             updated_at: Utc::now(),

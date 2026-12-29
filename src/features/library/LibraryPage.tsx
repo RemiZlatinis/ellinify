@@ -1,11 +1,12 @@
 import { useContext, useState, type ReactNode } from "react";
-import { CircleAlert, Gamepad2, RefreshCw } from "lucide-react";
+import { CircleAlert, Download, Gamepad2, RefreshCw } from "lucide-react";
 import {
   Alert,
   Button,
   Card,
   CodeText,
   EmptyState,
+  ProgressBar,
   Skeleton,
   StatusPill,
 } from "@/components/ui";
@@ -14,6 +15,8 @@ import type { ApiError } from "@/lib/contracts";
 import { describeError, normalizeApiError } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { AppStateContext, useApp } from "@/state";
+import type { UpdateAllResult } from "@/state/context";
+import { ErrorAlert } from "./ErrorAlert";
 import { libraryCopy } from "./copy";
 import { GameCard } from "./GameCard";
 import "./library.css";
@@ -93,15 +96,48 @@ function LibraryScreen({ onOpenGame }: LibraryPageProps) {
     refreshDetection,
     refreshingCatalog,
     refreshingDetection,
+    updateAll,
+    updatingAll,
+    progress,
   } = useApp();
 
   const [catalogActionError, setCatalogActionError] = useState<ApiError | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateAllResult | null>(null);
+  const [updateError, setUpdateError] = useState<ApiError | null>(null);
 
   const catalog = state?.catalog ?? null;
   const catalogError = catalogActionError ?? catalog?.error ?? null;
   const games = state?.games ?? [];
   const hasGames = games.length > 0;
+  const updateGames = games.filter((game) =>
+    game.mods.some((mod) => mod.installState.status === "update_available"),
+  );
+  const updateCount = updateGames.length;
+  const gameTitle = (gameId: string | null | undefined): string => {
+    const game = games.find((item) => item.id === gameId);
+    return game ? game.titleEl || game.title : "";
+  };
+  const progressPercent = progress ? Math.min(100, Math.max(0, Math.round(progress.percent))) : 0;
+  const currentProgressGame = progress?.gameId ?? null;
+  const currentProgressTitle = gameTitle(currentProgressGame);
+  const failedGames = updateResult?.failed ?? [];
+  const allUpdated =
+    updateResult !== null &&
+    updateResult.failed.length === 0 &&
+    updateResult.updatedGameIds.length > 0 &&
+    updateCount === 0;
+
+  const handleUpdateAll = async () => {
+    setUpdateError(null);
+    setUpdateResult(null);
+    try {
+      const result = await updateAll();
+      setUpdateResult(result);
+    } catch (err) {
+      setUpdateError(normalizeApiError(err));
+    }
+  };
 
   const handleHeaderRefresh = async () => {
     setRefreshFailed(false);
@@ -190,6 +226,101 @@ function LibraryScreen({ onOpenGame }: LibraryPageProps) {
       </div>
 
       {refreshFailed ? <Alert tone="danger">{libraryCopy.refreshFailed}</Alert> : null}
+
+      {updateCount > 0 || updatingAll ? (
+        <div className="library-banner" role="region" aria-label={libraryCopy.updatesRegion}>
+          <Alert
+            tone="info"
+            title={libraryCopy.updatesAvailable(updateCount)}
+            actions={
+              <Button
+                variant="primary"
+                icon={<Download size={16} />}
+                loading={updatingAll}
+                disabled={busy && !updatingAll}
+                onClick={() => void handleUpdateAll()}
+              >
+                {updatingAll ? libraryCopy.updatingAll : libraryCopy.updateAll}
+              </Button>
+            }
+          >
+            {updatingAll ? (
+              <div className="library-update-progress">
+                <p role="status" aria-live="polite">
+                  {currentProgressTitle
+                    ? libraryCopy.updatingGame(currentProgressTitle)
+                    : libraryCopy.updatesBody}
+                </p>
+                <p className="library-update-progress__phase">
+                  {progress
+                    ? libraryCopy.updatePhase(el.phases[progress.phase], progressPercent)
+                    : el.phases.preparing}
+                </p>
+                <ProgressBar
+                  value={progressPercent}
+                  label={libraryCopy.updateProgressLabel}
+                  showValue
+                />
+              </div>
+            ) : (
+              <p>{libraryCopy.updatesBody}</p>
+            )}
+          </Alert>
+        </div>
+      ) : null}
+
+      {allUpdated ? (
+        <Alert tone="success">{libraryCopy.updateAllSuccess}</Alert>
+      ) : null}
+
+      {failedGames.length > 0 ? (
+        <Alert
+          tone="danger"
+          title={libraryCopy.updateAllPartialTitle}
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void handleUpdateAll()}
+            >
+              {libraryCopy.updateRetry}
+            </Button>
+          }
+        >
+          <p>{libraryCopy.updateAllPartialBody(failedGames.length)}</p>
+          <ul className="library-update-errors">
+            {failedGames.map((failure) => {
+              const desc = describeError(failure.error);
+              return (
+                <li key={failure.gameId}>
+                  {libraryCopy.updateFailedLine(
+                    gameTitle(failure.gameId) || failure.gameId,
+                    desc.message,
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Alert>
+      ) : null}
+
+      {updateError ? (
+        <ErrorAlert
+          error={updateError}
+          title={libraryCopy.updateAllPartialTitle}
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void handleUpdateAll()}
+            >
+              {libraryCopy.updateRetry}
+            </Button>
+          }
+        />
+      ) : null}
 
       {state === null ? (
         loading ? (

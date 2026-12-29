@@ -84,6 +84,8 @@ pub struct LegacyManifest {
     pub package_version: Option<String>,
     pub mode: String,
     #[serde(default)]
+    pub style: Option<String>,
+    #[serde(default)]
     pub status: Option<String>,
     #[serde(default)]
     pub created_at: Option<String>,
@@ -109,12 +111,18 @@ impl LegacyManifest {
     pub fn mode(&self) -> CoreResult<LegacyMode> {
         parse_mode(&self.mode)
     }
+
+    /// Installed style id; older v0.1 manifests omitted `style` and default to `full`.
+    pub fn style_id(&self) -> String {
+        self.style.clone().unwrap_or_else(|| "full".to_string())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LegacyInstallInfo {
     pub tool: String,
     pub mode: LegacyMode,
+    pub style: Option<String>,
     pub package_version: Option<String>,
     pub created_at: Option<String>,
 }
@@ -190,6 +198,13 @@ pub fn validate_legacy_manifest(manifest: &LegacyManifest) -> CoreResult<()> {
         )));
     }
     parse_mode(&manifest.mode)?;
+    if let Some(style) = &manifest.style {
+        if !is_safe_file_name(style) {
+            return Err(damaged(format!(
+                "legacy manifest style is not a safe id: {style:?}"
+            )));
+        }
+    }
     if let Some(archcfg) = &manifest.archcfg {
         validate_rel("archcfg.path", &archcfg.path)?;
         validate_sha("archcfg.original_sha256", &archcfg.original_sha256)?;
@@ -313,6 +328,7 @@ pub fn detect_legacy(game_dir: &Path) -> CoreResult<Option<LegacyInstallInfo>> {
     Ok(Some(LegacyInstallInfo {
         tool: manifest.tool.clone(),
         mode: manifest.mode()?,
+        style: Some(manifest.style_id()),
         package_version: manifest.package_version.clone(),
         created_at: manifest.created_at.clone(),
     }))

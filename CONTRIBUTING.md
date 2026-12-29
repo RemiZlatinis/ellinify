@@ -21,8 +21,8 @@ bun run test:scripts
 
 In this container `src-tauri` cannot be compiled locally (no webkit2gtk/gtk3 dev headers, no
 sudo); it is excluded from the root Cargo workspace and checked in CI. Windows paths/registry code
-is tested with injected environments only. Never modify the legacy reference repository or any
-real Steam/game folder.
+is tested with injected environments only. Never modify the independent mod repository checkouts
+(used read-only by the parity harness), any real Steam/game folder, or the old legacy monorepo.
 
 ## Workflow
 
@@ -34,10 +34,11 @@ real Steam/game folder.
    bun run check
    ```
 
-   `check` runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
-   `cargo test --workspace`, app typecheck/tests/build, script tests, catalog validation, payload
-   verification, and website typecheck/build/test. Run `bun test scripts/ci` when touching
-   workflows or scripts.
+   `check` runs `payloads:fetch` (downloads v0.2.0 zips from the mod repos' GitHub Releases),
+   `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+   `cargo test --workspace`, app typecheck/tests/build, script tests, catalog validation/build,
+   payload verification, and website typecheck/build/test. Run `bun test scripts/ci` when touching
+   workflows or scripts, and `bun run scripts/release/verify_rc.ts` for the full release gate.
 4. Describe what changed, why, and which commands you ran in the PR. State clearly what could not
    be verified (for example Tauri native build, Windows runtime, real game launch).
 5. Do not commit generated output (`dist/`, `node_modules/`, `target/`, `website/dist/`,
@@ -89,16 +90,20 @@ mirrors, or game files.
 - **Game requests** are proposals, not promises: use the website request page (`/requests/`, via
   GitHub issue form) or `.github/ISSUE_TEMPLATE/game-request.yml`. Text localizations only; the
   English voice stays.
-- **Catalog changes** (new game/mod, payload version, notes, credits) follow
+- **Catalog changes** (new game/mod, payload version, styles, notes, credits) follow
   [`docs/catalog-authoring.md`](docs/catalog-authoring.md) and must pass
-  `bun run catalog:validate` and `bun run site:test`. Do not replace bytes under an existing
-  payload archive name; publish a new versioned archive instead.
+  `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`, and
+  `bun run site:test`. Do not replace bytes under an existing payload archive name; publish a new
+  versioned GitHub Release asset in the mod repo and bump the catalog mod version/payload metadata.
 - **Payload provenance**: only redistribute translation data and rebuilt fonts with documented
   provenance and compatible licenses. Credits and third-party notices are required; no game files,
-  no unlicensed assets, no game art or logos.
-- **Do not edit** `catalog/payloads/*.zip` or `index.json` by hand. The two committed payloads are
-  built by `bun run payloads:build` from the read-only legacy repo (or equivalent deterministic
-  tooling for new content) and verified by `bun run payloads:verify`.
+  no unlicensed assets, no game art or logos. Current payload zips live in the independent mod
+  repositories (`RemiZlatinis/shadow-of-mordor-greek-language-pack`,
+  `RemiZlatinis/shadow-of-war-greek-language-pack`).
+- **Do not commit** `catalog/payloads/*.zip` (gitignored) or edit the downloaded zips by hand.
+  `bun run payloads:fetch` downloads them from the mod repos' GitHub Releases; pin/update archive
+  and file hashes in `scripts/payloads/fetch.ts` (`PAYLOAD_SOURCES`) and
+  `catalog/payloads/index.json` together, then verify with `bun run payloads:verify`.
 - New install layouts (files outside `el_overlay/`, different config files/strategies, other
   archive formats) require Rust engine work and contract changes; the current recipe support is
   documented in `docs/catalog-authoring.md`.

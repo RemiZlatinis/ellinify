@@ -34,12 +34,16 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - **Catalog validation in Rust** (`catalog.rs`): schema version `1`; `app_min_version` must be
   ≤ current app version; `site_url` must be absolute http(s); unique game/mod ids; mod belongs to
   its game; payload sha256 format, size > 0, files non-empty with safe flat names; recipe paths
-  safe POSIX relative paths without `..`/backslash; config path/line rules; compatibility archive
-  files present in the payload.
+  safe POSIX relative paths without `..`/backslash; unique style ids and valid style file sets;
+  config path/line rules; compatibility archive files present in the payload for the style.
 - **Payload URL rules:** remote catalogs may reference only `http(s)` payload URLs with a host;
   `file://` payload URLs are accepted only when the catalog itself was loaded from a local file
   (`CatalogOrigin::LocalFile`, used by CLI/tests). Other schemes are rejected. The build pipeline
-  always emits `https`-able absolute URLs and rejects non-http(s) payload URLs in built catalogs.
+  preserves source `payload.url` (current v0.2.0 mods point at immutable GitHub Releases assets in
+  `RemiZlatinis/shadow-of-mordor-greek-language-pack` and `RemiZlatinis/shadow-of-war-greek-language-pack`)
+  or falls back to `${site_url}/downloads/<archive>`; it rejects non-http(s) payload URLs in built
+  catalogs. The catalog itself is published as the `catalog.json` asset on the Ellinify `catalog`
+  GitHub Release and served over HTTPS.
 - **Failure isolation:** `get_app_state` never throws for catalog network errors; it reports
   `catalog.error` and falls back to the cached catalog marked `stale` when available. The cache is
   keyed by normalized catalog URL: a cache written for a different URL is ignored and not served
@@ -151,7 +155,10 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - The frontend has no arbitrary filesystem/network/shell APIs; it calls the 9 typed commands and
   listens to `install-progress`. React escapes catalog strings; there is no
   `dangerouslySetInnerHTML`/`innerHTML` usage. The user never supplies arbitrary HTML.
-- No auto-updater in v1; app updates are manual downloads from the website/GitHub Releases.
+- No binary auto-updater in v1: app binaries update manually from GitHub Releases. The in-app
+  update system refreshes the catalog at startup and lets users update translation
+  payloads/styles; payload downloads are still size/SHA-256 verified against the catalog before
+  any game write.
 - No auto-elevation: on Windows the app runs at normal user privilege; protected game folders
   fail with `GAME_DIR_NOT_WRITABLE` and a Greek hint to run as administrator or choose a writable
   folder. The NSIS installer installs per-user (`currentUser`).
@@ -161,8 +168,10 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 ### Privacy, network, and logs
 
 - **No telemetry, no accounts, no secrets.** The app does not send usage data; network requests
-  are limited to fetching the catalog and payload archives (and opening a GitHub link in the
-  default browser from the About page). CI uses only the default GitHub token in the release job.
+  are limited to fetching the catalog at startup (GitHub Releases `catalog.json`), downloading
+  payload archives from catalog URLs (GitHub Releases of the two mod repos), and opening a GitHub
+  link in the default browser from the About page. CI uses only the default GitHub token in the
+  release job; payload release assets are public.
 - **Cache/config/log locations** (`paths.rs`): Linux `$XDG_CONFIG_HOME/ellinify` or
   `~/.config/ellinify`, `~/.cache/ellinify`, `~/.local/state/ellinify/logs`; Windows
   `%APPDATA%\Ellinify`, `%LOCALAPPDATA%\Ellinify\cache`, `%LOCALAPPDATA%\Ellinify\logs`; env
@@ -189,13 +198,16 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   dirs) are trusted local configuration; a malicious local catalog could point payloads at
   arbitrary `file://` paths (allowed only for local catalog origins) or use an attacker-controlled
   `http(s)` server, though extraction/write safety rules still apply. The desktop UI does not
-  expose `--catalog-file`.
+  expose `--catalog-file`. Payload URLs in the official remote catalog point at public GitHub
+  Release assets; a compromised mod repo release could not change bytes without mismatching the
+  catalog's pinned SHA-256 (an attacker controlling both catalog and payloads is covered by app
+  signing as the missing trust anchor).
 - **Game updates / Steam "Verify integrity":** these can revert the config or overlay/archive
   targets. Ellinify detects this as `needs_repair` or missing files and offers reinstall/restore;
   it does not prevent the game/Steam from modifying files.
-- **Catalog cache TTL:** cache entries are keyed by URL and persist until a refresh failure or URL
-  change, with no automatic TTL refresh in v1 (offline-first behavior); this is documented and not
-  a path-safety issue.
+- **Catalog cache TTL:** cache entries are keyed by URL and refreshed at app startup when online;
+  a cached copy persists as offline fallback when a refresh fails (offline-first behavior); this
+  is documented and not a path-safety issue.
 - **TOCTOU:** a local attacker with concurrent write access to the game folder could race file
   checks/writes; OS permissions on the user's account are the boundary. No privileged daemon is
   used. Path containment checks reject symlinked components present at check time.
@@ -203,11 +215,14 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   scheme/host/credentials on each hop (contract-permitted; hash verification still protects
   payload bytes). Defense-in-depth redirect policy remains a future hardening option.
 - **Game/fan-patch provenance:** localizations are unofficial and in-game confirmation is still
-  pending; third-party provenance and licenses are documented in `catalog/credits/` and
-  `THIRD_PARTY_NOTICES.md`. Users must own the games; no game files are distributed.
+  pending; translation/font payloads are hosted in the independent mod repositories
+  (`RemiZlatinis/shadow-of-mordor-greek-language-pack`, `...-war-...`) and fetched from GitHub
+  Releases with pinned hashes; third-party provenance and licenses are documented in
+  `catalog/credits/` and `THIRD_PARTY_NOTICES.md`. Users must own the games; no game files are
+  distributed.
 - **Legacy archive restore not implemented:** legacy `_greek_mod_backup` archive installs are
   detected but restore is refused (`RESTORE_REFUSED`); use the original legacy tool to restore
-  them. Legacy overlay restore is supported.
+  them. Legacy overlay restore is supported for both v0.1 (no `style`) and v0.2 manifests.
 - **Archive mode scope:** only Shadow of Mordor GOTY `*.arch05` layout and fixed target files;
   `*.arch05` archives are modified in place after backing up originals. A bug in LTAR handling
   could affect an archive, mitigated by backup-before-write, verification before rename, and tests

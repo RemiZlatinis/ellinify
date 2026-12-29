@@ -42,31 +42,38 @@ fn som_mod() -> Value {
         },
         "recipe": {
             "kind": "overlay",
-            "files": [
-                {
-                    "payload_file": "globalresources_en.embb",
-                    "dest": "el_overlay/globalbundles/globalresources_en.embb"
-                },
-                {
-                    "payload_file": "font_latin.embb",
-                    "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
-                }
-            ],
             "config_line": {
                 "path": "x64/default.archcfg",
                 "line": "..\\el_overlay",
                 "strategy": "append_end",
                 "require_crlf": true
             },
-            "compat_archive_mode": {
-                "kind": "som-archive",
-                "required_payload_files": [
-                    "globalresources_en.embb",
-                    "globalresources_en.bndlxml05",
-                    "font_latin.embb",
-                    "font_latin.bndlxml05"
-                ]
-            }
+            "styles": [
+                {
+                    "id": "full",
+                    "name_el": "Πλήρη ελληνικά",
+                    "description_el": "Όλα τα κείμενα στα ελληνικά.",
+                    "files": [
+                        {
+                            "payload_file": "globalresources_en.embb",
+                            "dest": "el_overlay/globalbundles/globalresources_en.embb"
+                        },
+                        {
+                            "payload_file": "font_latin.embb",
+                            "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+                        }
+                    ],
+                    "compat_archive_mode": {
+                        "kind": "som-archive",
+                        "required_payload_files": [
+                            "globalresources_en.embb",
+                            "globalresources_en.bndlxml05",
+                            "font_latin.embb",
+                            "font_latin.bndlxml05"
+                        ]
+                    }
+                }
+            ]
         },
         "backup": { "dir": "_ellinify_backup", "legacy_dirs": ["_greek_mod_backup"] },
         "notes_el": ["Σημείωση."],
@@ -95,30 +102,37 @@ fn sow_mod() -> Value {
         },
         "recipe": {
             "kind": "overlay",
-            "files": [
-                {
-                    "payload_file": "string.strdb",
-                    "dest": "el_overlay/database/string/enus/string.strdb"
-                },
-                {
-                    "payload_file": "font_latin.embb",
-                    "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
-                },
-                {
-                    "payload_file": "font_latin.bndl",
-                    "dest": "el_overlay/interface/bundles/gfx/font_latin.bndl"
-                },
-                {
-                    "payload_file": "fonts_latin.gfx",
-                    "dest": "el_overlay/interface/fonts/fonts_latin.gfx"
-                }
-            ],
             "config_line": {
                 "path": "x64/default.archcfg",
                 "line": "..\\el_overlay",
                 "strategy": "insert_after_hotchunk",
                 "require_crlf": true
-            }
+            },
+            "styles": [
+                {
+                    "id": "full",
+                    "name_el": "Πλήρη ελληνικά",
+                    "description_el": "Όλα τα κείμενα στα ελληνικά.",
+                    "files": [
+                        {
+                            "payload_file": "string.strdb",
+                            "dest": "el_overlay/database/string/enus/string.strdb"
+                        },
+                        {
+                            "payload_file": "font_latin.embb",
+                            "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+                        },
+                        {
+                            "payload_file": "font_latin.bndl",
+                            "dest": "el_overlay/interface/bundles/gfx/font_latin.bndl"
+                        },
+                        {
+                            "payload_file": "fonts_latin.gfx",
+                            "dest": "el_overlay/interface/fonts/fonts_latin.gfx"
+                        }
+                    ]
+                }
+            ]
         },
         "backup": { "dir": "_ellinify_backup", "legacy_dirs": ["_greek_mod_backup"] },
         "notes_el": ["Σημείωση."],
@@ -370,14 +384,17 @@ fn payload_hashes_sizes_files_and_urls_are_validated() {
         |v| v["games"][0]["mods"][0]["payload"]["url"] = json!("ftp://example.com/payload.zip"),
         |v| v["games"][0]["mods"][0]["payload"]["url"] = json!("not-a-url"),
         |v| v["games"][0]["mods"][0]["payload"]["url"] = json!("file:///tmp/payload.zip"),
-        |v| v["games"][0]["mods"][0]["recipe"]["files"][0]["payload_file"] = json!("missing.embb"),
         |v| {
-            v["games"][0]["mods"][0]["recipe"]["compat_archive_mode"]["required_payload_files"] =
-                json!(["globalresources_en.embb", "missing.bndlxml05"])
+            v["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["payload_file"] =
+                json!("missing.embb")
         },
         |v| {
-            v["games"][0]["mods"][0]["recipe"]["compat_archive_mode"]["required_payload_files"] =
-                json!([])
+            v["games"][0]["mods"][0]["recipe"]["styles"][0]["compat_archive_mode"]
+                ["required_payload_files"] = json!(["globalresources_en.embb", "missing.bndlxml05"])
+        },
+        |v| {
+            v["games"][0]["mods"][0]["recipe"]["styles"][0]["compat_archive_mode"]
+                ["required_payload_files"] = json!([])
         },
     ];
     for (index, mutate) in mutations.iter().enumerate() {
@@ -411,25 +428,27 @@ fn recipe_paths_config_line_and_backup_are_validated() {
     ];
     for dest in bad_dests {
         let mut value = valid_catalog();
-        value["games"][0]["mods"][0]["recipe"]["files"][0]["dest"] = json!(dest);
+        value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["dest"] = json!(dest);
         expect_error(remote(&value), "CATALOG_INVALID");
     }
 
     let mut value = valid_catalog();
-    value["games"][0]["mods"][0]["recipe"]["files"][1]["dest"] =
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][1]["dest"] =
         json!("el_overlay/globalbundles/globalresources_en.embb");
     expect_error(remote(&value), "CATALOG_INVALID");
 
     let mut value = valid_catalog();
-    value["games"][0]["mods"][0]["recipe"]["files"][0]["payload_file"] = json!("dir/file.embb");
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["payload_file"] =
+        json!("dir/file.embb");
     expect_error(remote(&value), "CATALOG_INVALID");
 
     let mut value = valid_catalog();
-    value["games"][0]["mods"][0]["recipe"]["files"] = json!([]);
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"] = json!([]);
     expect_error(remote(&value), "CATALOG_INVALID");
 
     let mut value = valid_catalog();
-    value["games"][0]["mods"][0]["recipe"]["files"][0]["dest"] = json!("x64/other.bin");
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["dest"] =
+        json!("x64/other.bin");
     // Still a safe relative path; ensure config/recipe mismatch checks do not falsely depend on prefixes.
     remote(&value).expect("safe relative destination paths are accepted");
 
@@ -524,6 +543,57 @@ fn game_fields_platforms_validation_markers_and_metadata_are_validated() {
 }
 
 #[test]
+fn recipe_styles_are_validated() {
+    let mut value = valid_catalog();
+    value["games"][0]["mods"][0]["recipe"]["styles"] = json!([]);
+    expect_error(remote(&value), "CATALOG_INVALID");
+
+    let mut value = valid_catalog();
+    let duplicate = value["games"][0]["mods"][0]["recipe"]["styles"][0].clone();
+    value["games"][0]["mods"][0]["recipe"]["styles"]
+        .as_array_mut()
+        .unwrap()
+        .push(duplicate);
+    let detail = expect_error(remote(&value), "CATALOG_INVALID");
+    assert!(detail.contains("duplicate style id"), "detail: {detail}");
+
+    let mut value = valid_catalog();
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["id"] = json!("Full_Style");
+    expect_error(remote(&value), "CATALOG_INVALID");
+
+    let mut value = valid_catalog();
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["name_el"] = json!("   ");
+    expect_error(remote(&value), "CATALOG_INVALID");
+
+    let mut value = valid_catalog();
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["description_el"] = json!("");
+    expect_error(remote(&value), "CATALOG_INVALID");
+
+    let mut value = valid_catalog();
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"] = json!([]);
+    expect_error(remote(&value), "CATALOG_INVALID");
+
+    let mut value = valid_catalog();
+    let duplicate_file = value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0].clone();
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"]
+        .as_array_mut()
+        .unwrap()
+        .push(duplicate_file);
+    let detail = expect_error(remote(&value), "CATALOG_INVALID");
+    assert!(detail.contains("duplicate destination"), "detail: {detail}");
+
+    // Two styles may share destinations (full vs subtitles string bundle slot).
+    let mut value = valid_catalog();
+    let mut subtitle_style = value["games"][0]["mods"][0]["recipe"]["styles"][0].clone();
+    subtitle_style["id"] = json!("subtitles");
+    value["games"][0]["mods"][0]["recipe"]["styles"]
+        .as_array_mut()
+        .unwrap()
+        .push(subtitle_style);
+    remote(&value).expect("two styles with shared destinations are valid");
+}
+
+#[test]
 fn source_helpers_parse_and_validate_source_documents() {
     let source_game = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -555,7 +625,7 @@ fn source_helpers_parse_and_validate_source_documents() {
     assert_eq!(parsed_mod.payload.id, "shadow-of-mordor-greek");
 
     let mut value: Value = serde_json::from_str(&source_mod).unwrap();
-    value["recipe"]["files"][0]["dest"] = json!("../escape.embb");
+    value["recipe"]["styles"][0]["files"][0]["dest"] = json!("../escape.embb");
     let error = ellinify_core::catalog::parse_source_mod(&value.to_string()).unwrap_err();
     assert_eq!(error.code(), "CATALOG_INVALID");
 

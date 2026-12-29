@@ -132,17 +132,33 @@ function makeFixture(): Fixture {
     payload: { id: payloadId, archive },
     recipe: {
       kind: "overlay",
-      files: [{ payload_file: "font.bin", dest: "el_overlay/font.bin" }],
       config_line: {
         path: "x64/default.archcfg",
         line: "..\\el_overlay",
         strategy: "append_end",
         require_crlf: true,
       },
-      compat_archive_mode: {
-        kind: "som-archive",
-        required_payload_files: ["font.bin"],
-      },
+      styles: [
+        {
+          id: "full",
+          name_el: "Πλήρη ελληνικά",
+          description_el: "Όλα τα κείμενα στα ελληνικά.",
+          files: [
+            { payload_file: "font.bin", dest: "el_overlay/font.bin" },
+            { payload_file: "extra.bin", dest: "el_overlay/extra.bin" },
+          ],
+          compat_archive_mode: {
+            kind: "som-archive",
+            required_payload_files: ["font.bin"],
+          },
+        },
+        {
+          id: "subtitles",
+          name_el: "Μόνο υπότιτλοι & διάλογοι",
+          description_el: "Μόνο οι διάλογοι στα ελληνικά.",
+          files: [{ payload_file: "font.bin", dest: "el_overlay/font.bin" }],
+        },
+      ],
     },
     backup: { dir: "_ellinify_backup", legacy_dirs: ["_greek_mod_backup"] },
     notes_el: ["Σημείωση δοκιμής."],
@@ -186,7 +202,7 @@ describe("catalog validation", () => {
     expect(result.counts.games).toBe(2);
     expect(result.counts.mods).toBe(2);
     expect(result.counts.payloads).toBe(2);
-    expect(result.counts.payloadFiles).toBe(8);
+    expect(result.counts.payloadFiles).toBe(11);
   });
 
   test("valid temp fixture validates", () => {
@@ -327,7 +343,8 @@ describe("catalog validation", () => {
     withFixture((fixture) => {
       const mod = readJson(fixtureModPath(fixture));
       const recipe = mod.recipe as Record<string, unknown>;
-      const files = recipe.files as Record<string, unknown>[];
+      const styles = recipe.styles as Record<string, unknown>[];
+      const files = styles[0]!.files as Record<string, unknown>[];
       files[0]!.payload_file = "missing.bin";
       writeJson(fixtureModPath(fixture), mod);
       const result = validateCatalog(fixture.root);
@@ -340,7 +357,8 @@ describe("catalog validation", () => {
     withFixture((fixture) => {
       const mod = readJson(fixtureModPath(fixture));
       const recipe = mod.recipe as Record<string, unknown>;
-      const files = recipe.files as Record<string, unknown>[];
+      const styles = recipe.styles as Record<string, unknown>[];
+      const files = styles[0]!.files as Record<string, unknown>[];
       files[0]!.dest = "../evil.bin";
       writeJson(fixtureModPath(fixture), mod);
       const result = validateCatalog(fixture.root);
@@ -384,12 +402,51 @@ describe("catalog validation", () => {
     withFixture((fixture) => {
       const mod = readJson(fixtureModPath(fixture));
       const recipe = mod.recipe as Record<string, unknown>;
-      const compat = recipe.compat_archive_mode as Record<string, unknown>;
+      const styles = recipe.styles as Record<string, unknown>[];
+      const compat = styles[0]!.compat_archive_mode as Record<string, unknown>;
       compat.required_payload_files = ["font.bin", "ghost.bin"];
       writeJson(fixtureModPath(fixture), mod);
       const result = validateCatalog(fixture.root);
       expect(result.ok).toBe(false);
       expect(result.errors.join("\n")).toMatch(/required payload file "ghost\.bin" is not present in payload\.files/);
+    });
+  });
+
+  test("rejects invalid recipe styles and accepts source payload url overrides", () => {
+    withFixture((fixture) => {
+      const mod = readJson(fixtureModPath(fixture));
+      const recipe = mod.recipe as Record<string, unknown>;
+      recipe.styles = [];
+      writeJson(fixtureModPath(fixture), mod);
+      const result = validateCatalog(fixture.root);
+      expect(result.ok).toBe(false);
+      expect(result.errors.join("\n")).toMatch(/styles/);
+    });
+    withFixture((fixture) => {
+      const mod = readJson(fixtureModPath(fixture));
+      const recipe = mod.recipe as Record<string, unknown>;
+      const styles = recipe.styles as Record<string, unknown>[];
+      styles[1]!.id = styles[0]!.id;
+      writeJson(fixtureModPath(fixture), mod);
+      const result = validateCatalog(fixture.root);
+      expect(result.ok).toBe(false);
+      expect(result.errors.join("\n")).toMatch(/duplicate recipe style id/);
+    });
+    withFixture((fixture) => {
+      const mod = readJson(fixtureModPath(fixture));
+      mod.payload = {
+        id: fixture.payloadId,
+        archive: fixture.archive,
+        url: "https://github.com/example/releases/download/v0.2.0/fixture-greek-0.2.0.zip",
+      };
+      writeJson(fixtureModPath(fixture), mod);
+      const catalog = buildCatalog({
+        repoRoot: fixture.root,
+        siteUrl: FIXED_SITE_URL,
+        generatedAt: FIXED_GENERATED_AT,
+        env: {},
+      });
+      expect(catalog.games[0]!.mods[0]!.payload.url).toBe(mod.payload.url);
     });
   });
 
@@ -462,7 +519,13 @@ describe("catalog build", () => {
         const payloadEntry = index.payloads.find((payload) => payload.archive === archive);
         expect(payloadEntry).toBeDefined();
         if (!payloadEntry) throw new Error("missing payload entry");
-        expect(mod.payload.url).toBe(`${FIXED_SITE_URL}/downloads/${payloadEntry.archive}`);
+        const sourceMod = readJson(
+          join(paths.modsDir, game.id, `${mod.id}.json`),
+        ) as { payload?: { url?: string } };
+        expect(mod.payload.url).toBe(
+          sourceMod.payload?.url ?? `${FIXED_SITE_URL}/downloads/${payloadEntry.archive}`,
+        );
+        expect(mod.recipe.styles.length).toBeGreaterThan(0);
         expect(mod.payload.sha256).toBe(payloadEntry.sha256);
         expect(mod.payload.size).toBe(payloadEntry.size);
         expect(mod.payload.files).toEqual(payloadEntry.files);

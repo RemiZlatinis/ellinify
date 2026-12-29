@@ -2,15 +2,21 @@
 
 Ellinify is MIT-licensed open-source software that includes or depends on third-party fonts,
 crates, and JavaScript packages, and distributes fan-made Greek localizations with their own
-provenance and disclaimers. This file summarizes those notices; the full per-game credits live in
+provenance and disclaimers. The v0.2.0 translation payloads (full and subtitles styles) live in the
+independent mod repositories
+[`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack)
+and [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack)
+and are fetched from their GitHub Releases (`catalog/payloads/*.zip` is not committed here). This
+file summarizes those notices; the full per-game credits live in
 [`catalog/credits/shadow-of-mordor-goty.md`](catalog/credits/shadow-of-mordor-goty.md) and
 [`catalog/credits/shadow-of-war.md`](catalog/credits/shadow-of-war.md).
 
 ## Ellinify
 
 Copyright (c) 2026 Ellinify contributors. Licensed under the MIT License; see [`LICENSE`](LICENSE).
-The legacy-derived install/check/restore logic, LTAR v3 archive implementation, and tooling are
-adapted under the MIT license from the original Shadow of Mordor Greek fan-localization project.
+The install/check/restore logic (including v0.2.0 style support), LTAR v3 archive implementation,
+and tooling are adapted under the MIT license from the original Shadow of Mordor / Shadow of War
+Greek fan-localization projects (now maintained in the two independent mod repositories above).
 
 ## Game intellectual property disclaimer
 
@@ -26,7 +32,8 @@ or its payloads. Users must own a legitimate copy of each game.
 ### Shadow of Mordor — Game of the Year Edition (`shadow-of-mordor-goty`)
 
 - Greek text translation of the 27,863-string table produced for the Ellinify project
-  (2026-12-29). English voice audio is untouched; no game files are shipped.
+  (2026-12-29; v0.2.0 added `full` and `subtitles` styles and translation quality fixes). English
+  voice audio is untouched; no game files are shipped.
 - String keys/ids and English reference text were aligned using the public Korean fan patch
   `string.xlsx` data set (Team Waldo / MordorPacker). No Korean text is shipped; used locally for
   key alignment only.
@@ -45,8 +52,9 @@ or its payloads. Users must own a legitimate copy of each game.
 ### Shadow of War (`shadow-of-war`)
 
 - Greek text translation of 68,547 keys (59,968 unique non-empty source texts) produced for the
-  Ellinify project (2026-12-29). English voice audio, textures, videos, and gameplay files are
-  untouched; no game files are shipped.
+  Ellinify project (2026-12-29; v0.2.0 added `full` and `subtitles` styles and translation quality
+  fixes). English voice audio, textures, videos, and gameplay files are untouched; no game files
+  are shipped.
 - English source reference: public fixture of the official English string table from
   `Shadow-of-War-Modding-Community/ImHex-Patterns` (credits: xNightswitch, survivalizeed et al.);
   the table and extracted JSONL are **not** redistributed.

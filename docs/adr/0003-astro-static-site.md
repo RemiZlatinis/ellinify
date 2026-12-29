@@ -17,14 +17,19 @@ payloads are already generated from repo sources, so the site can be fully stati
   `/games/`, `/safety/`, `/requests/`, `/credits/`, and `404.html`; shared `BaseLayout` for
   Greek `<html lang="el">`, SEO/canonical/OG/Twitter meta, skip link, landmarks, and header/footer.
 - All copy lives in Greek content modules (`website/src/content/*`) and config
-  (`website/src/config.ts`: `SITE_URL` from `ELLINIFY_SITE_URL` with placeholder default,
-  `GITHUB_URL`, `WINDOWS_DOWNLOAD_URL`/`LINUX_DOWNLOAD_URL` pointing at GitHub Releases latest as
-  placeholders). Inter variable font is self-hosted via `@fontsource-variable/inter`; brand assets
-  are local. No external scripts, fonts, analytics, cookies, or secrets.
-- `site:build` runs `catalog:build` first, which copies the built catalog to
-  `website/public/catalog/v1/catalog.json`, payloads to `website/public/downloads/`, and the
-  built catalog to `website/src/generated/catalog.json` (page content imports it at build time).
-  These generated copies are gitignored and always refreshed by the build.
+  (`website/src/config.ts`: `SITE_URL` from `ELLINIFY_SITE_URL` with fallback default for local
+  builds, optional custom domain; `GITHUB_URL = https://github.com/RemiZlatinis/ellinify`;
+  `WINDOWS_DOWNLOAD_URL`/`LINUX_DOWNLOAD_URL` pointing at GitHub Releases). Game content reads
+  `recipe.styles` (v0.2.0 full/subtitles) and links mod credits to the two independent mod repos.
+  Inter variable font is self-hosted via `@fontsource-variable/inter`; brand assets are local. No
+  external scripts, fonts, analytics, cookies, or secrets.
+- `site:build` runs `payloads:fetch` (downloads v0.2.0 zips from the mod repos' GitHub Releases)
+  and `catalog:build` first, which copies the built catalog to
+  `website/public/catalog/v1/catalog.json`, local payload mirror zips to
+  `website/public/downloads/`, and the built catalog to `website/src/generated/catalog.json`
+  (page content imports it at build time). These generated copies are gitignored and always
+  refreshed by the build. The primary app catalog is the GitHub Releases `catalog.json` asset;
+  the site hosts a mirror/landing page.
 - **Game requests** are client-side only: `RequestForm.astro` + `src/scripts/requests.ts` validate
   input, produce a prefilled GitHub new-issue URL (`title` + `body` via `URLSearchParams`) and a
   copy-text fallback, and degrade to a direct `.github/ISSUE_TEMPLATE/game-request.yml` link
@@ -33,21 +38,24 @@ payloads are already generated from repo sources, so the site can be fully stati
   static HTML/CSS.
 - Verify the built site with `website/scripts/verify_site.ts` (run by `site:test`): required
   pages/assets, `lang="el"`, meta/canonical/OG, internal links/fragments, local-only resources,
-  placeholder-token scan, request form/template presence, catalog byte match, payload download
-  URLs exist with matching SHA-256/size, robots.txt. Deploy instructions cover Caddy, nginx,
-  Cloudflare Pages, GitHub Pages in [`docs/website-deploy.md`](../website-deploy.md).
+  placeholder-token scan, request form/template presence, catalog byte match, payload URLs are
+  `http(s)` ending with `/<archive>` and the local `downloads/<archive>` mirror exists with
+  matching SHA-256/size, robots.txt. Deploy instructions cover Caddy, nginx, Cloudflare Pages,
+  GitHub Pages in [`docs/website-deploy.md`](../website-deploy.md).
 
 ## Consequences
 
 - Hosting is plain static files on any static host/CDN; no server runtime, API, database, or
   secrets to manage. Trailing-slash directory routes and `404.html` must be served as static files
   (not an SPA rewrite). `website/dist/` includes `catalog/` and `downloads/` as static assets.
-- The site build depends on the catalog build; editing catalog content requires rebuilding the
-  site, and generated website copies must never be edited by hand.
-- `ELLINIFY_SITE_URL` controls canonicals, catalog `site_url`, and every payload URL; changing the
-  domain requires rebuilding catalog/site and shipping an app release with the new default catalog
-  URL. `verify_site.ts` reads the hostname from the built catalog rather than hardcoding it.
+- The site build depends on `payloads:fetch` and the catalog build; editing catalog content
+  requires rebuilding the site, and generated website copies must never be edited by hand.
+- `ELLINIFY_SITE_URL` controls canonicals and catalog `site_url`; current mod payload URLs are
+  pinned to GitHub Releases assets from the source mod JSON (site mirror zips exist for fallback).
+  Changing the site domain requires rebuilding site/catalog only. `verify_site.ts` reads the
+  hostname from the built catalog rather than hardcoding it.
 - No dynamic request storage/moderation; requests live in GitHub issues (operator must create the
-  `game-request` label and update issue-template contact/site/download URLs).
+  `game-request` label; issue-template contact link already points at the GitHub request form).
+  Website download URLs may need updating when app release assets are published.
 - Any new page/asset or link must be reflected in `verify_site.ts` expectations or `site:test`
   fails; the verifier is the main guard against broken static output.

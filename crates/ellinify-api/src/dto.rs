@@ -69,6 +69,14 @@ pub struct ChangelogEntryView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ModStyleView {
+    pub id: String,
+    pub name_el: String,
+    pub description_el: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ModSummaryView {
     pub id: String,
     pub name_el: String,
@@ -79,6 +87,7 @@ pub struct ModSummaryView {
     pub notes_el: Vec<String>,
     pub changelog_el: Vec<ChangelogEntryView>,
     pub supports_archive_mode: bool,
+    pub styles: Vec<ModStyleView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,6 +114,7 @@ pub struct InstallStateView {
     pub installed_version: Option<String>,
     pub installed_at: Option<String>,
     pub mode: Option<InstallMode>,
+    pub installed_style: Option<String>,
     pub check: Option<CheckReportView>,
     pub message_el: Option<String>,
 }
@@ -117,6 +127,7 @@ impl InstallStateView {
             installed_version: None,
             installed_at: None,
             mode: None,
+            installed_style: None,
             check: None,
             message_el: None,
         }

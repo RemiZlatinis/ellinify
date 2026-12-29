@@ -143,20 +143,23 @@ fn real_source_mods_match_the_contract_and_payload_files() {
             &som,
             SOM_ID,
             PAYLOAD_SOM_ID,
-            "shadow-of-mordor-greek-0.1.0.zip",
+            "shadow-of-mordor-greek-0.2.0.zip",
         ),
         (
             &sow,
             SOW_ID,
             PAYLOAD_SOW_ID,
-            "shadow-of-war-greek-0.1.0.zip",
+            "shadow-of-war-greek-0.2.0.zip",
         ),
     ] {
         assert_eq!(source_mod.schema_version, 1);
         assert_eq!(source_mod.game_id, expected_game);
         assert_eq!(source_mod.id, "greek-el");
         assert_eq!(source_mod.name_el, "Ελληνικά (Κείμενο)");
-        assert_eq!(source_mod.version.to_string(), "0.1.0");
+        assert_eq!(source_mod.version.to_string(), "0.2.0");
+        assert!(source_mod.payload.url.as_deref().is_some_and(|url| url
+            .starts_with("https://github.com/")
+            && url.ends_with(expected_archive)));
         assert_eq!(source_mod.released_at.to_string(), "2026-12-29");
         assert_eq!(source_mod.payload.id, expected_payload_id);
         assert_eq!(source_mod.payload.archive, expected_archive);
@@ -171,10 +174,14 @@ fn real_source_mods_match_the_contract_and_payload_files() {
             format!("catalog/credits/{expected_game}.md")
         );
         assert_eq!(source_mod.license, "Fan-made localization (see credits)");
-        assert_eq!(source_mod.changelog_el.len(), 1);
-        assert_eq!(source_mod.changelog_el[0].version.to_string(), "0.1.0");
+        assert_eq!(source_mod.changelog_el.len(), 2);
+        assert_eq!(source_mod.changelog_el[0].version.to_string(), "0.2.0");
         assert_eq!(source_mod.changelog_el[0].date.to_string(), "2026-12-29");
         assert!(!source_mod.changelog_el[0].items_el.is_empty());
+        assert_eq!(source_mod.changelog_el[1].version.to_string(), "0.1.0");
+        assert_eq!(source_mod.recipe.styles.len(), 2);
+        assert_eq!(source_mod.recipe.styles[0].id, "full");
+        assert_eq!(source_mod.recipe.styles[1].id, "subtitles");
         assert!(!source_mod.notes_el.is_empty());
         let notes = source_mod.notes_el.join("\n");
         assert!(notes.contains("English"), "notes: {notes}");
@@ -186,30 +193,36 @@ fn real_source_mods_match_the_contract_and_payload_files() {
         let payload_files: BTreeSet<&str> =
             entry.files.iter().map(|file| file.name.as_str()).collect();
         assert_eq!(payload_files.len(), entry.files.len());
-        for recipe_file in &source_mod.recipe.files {
-            assert!(
-                payload_files.contains(recipe_file.payload_file.as_str()),
-                "recipe file {} missing from payload index",
-                recipe_file.payload_file
-            );
-        }
-        if let Some(compat) = &source_mod.recipe.compat_archive_mode {
-            for required in &compat.required_payload_files {
+        for style in &source_mod.recipe.styles {
+            assert!(!style.name_el.trim().is_empty());
+            assert!(!style.description_el.trim().is_empty());
+            for recipe_file in &style.files {
                 assert!(
-                    payload_files.contains(required.as_str()),
-                    "compat file {required} missing from payload index"
+                    payload_files.contains(recipe_file.payload_file.as_str()),
+                    "recipe file {} missing from payload index",
+                    recipe_file.payload_file
                 );
+            }
+            if let Some(compat) = &style.compat_archive_mode {
+                for required in &compat.required_payload_files {
+                    assert!(
+                        payload_files.contains(required.as_str()),
+                        "compat file {required} missing from payload index"
+                    );
+                }
             }
         }
     }
 
-    assert_eq!(som.recipe.files.len(), 2);
-    assert_eq!(
-        som.recipe
+    let som_files = |style_index: usize| {
+        som.recipe.styles[style_index]
             .files
             .iter()
             .map(|file| (file.payload_file.as_str(), file.dest.as_str()))
-            .collect::<Vec<_>>(),
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        som_files(0),
         vec![
             (
                 "globalresources_en.embb",
@@ -221,32 +234,67 @@ fn real_source_mods_match_the_contract_and_payload_files() {
             )
         ]
     );
-    assert_eq!(som.recipe.config_line.strategy, ArchCfgStrategy::AppendEnd);
-    let compat = som
-        .recipe
-        .compat_archive_mode
-        .as_ref()
-        .expect("SoM compat archive mode");
-    assert_eq!(compat.kind, CompatArchiveKind::SomArchive);
     assert_eq!(
-        compat.required_payload_files,
+        som_files(1),
         vec![
-            "globalresources_en.embb",
-            "globalresources_en.bndlxml05",
-            "font_latin.embb",
-            "font_latin.bndlxml05"
+            (
+                "globalresources_en.subtitles.embb",
+                "el_overlay/globalbundles/globalresources_en.embb"
+            ),
+            (
+                "font_latin.embb",
+                "el_overlay/interface/bundles/gfx/font_latin.embb"
+            )
         ]
     );
-    assert_eq!(som.notes_el.len(), 5);
+    assert_eq!(som.recipe.config_line.strategy, ArchCfgStrategy::AppendEnd);
+    for (style_index, expected) in [
+        (
+            0,
+            vec![
+                "globalresources_en.embb",
+                "globalresources_en.bndlxml05",
+                "font_latin.embb",
+                "font_latin.bndlxml05",
+            ],
+        ),
+        (
+            1,
+            vec![
+                "globalresources_en.subtitles.embb",
+                "globalresources_en.subtitles.bndlxml05",
+                "font_latin.embb",
+                "font_latin.bndlxml05",
+            ],
+        ),
+    ] {
+        let compat = som.recipe.styles[style_index]
+            .compat_archive_mode
+            .as_ref()
+            .expect("SoM compat archive mode");
+        assert_eq!(compat.kind, CompatArchiveKind::SomArchive);
+        assert_eq!(
+            compat
+                .required_payload_files
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+    assert_eq!(som.notes_el.len(), 6);
     assert!(som.notes_el.join("\n").contains("27.863"));
+    assert!(som.notes_el.join("\n").contains("υπότιτλοι"));
 
-    assert_eq!(sow.recipe.files.len(), 4);
-    assert_eq!(
-        sow.recipe
+    let sow_files = |style_index: usize| {
+        sow.recipe.styles[style_index]
             .files
             .iter()
             .map(|file| (file.payload_file.as_str(), file.dest.as_str()))
-            .collect::<Vec<_>>(),
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        sow_files(0),
         vec![
             (
                 "string.strdb",
@@ -267,10 +315,35 @@ fn real_source_mods_match_the_contract_and_payload_files() {
         ]
     );
     assert_eq!(
+        sow_files(1),
+        vec![
+            (
+                "string.subtitles.strdb",
+                "el_overlay/database/string/enus/string.strdb"
+            ),
+            (
+                "font_latin.embb",
+                "el_overlay/interface/bundles/gfx/font_latin.embb"
+            ),
+            (
+                "font_latin.bndl",
+                "el_overlay/interface/bundles/gfx/font_latin.bndl"
+            ),
+            (
+                "fonts_latin.gfx",
+                "el_overlay/interface/fonts/fonts_latin.gfx"
+            )
+        ]
+    );
+    assert_eq!(
         sow.recipe.config_line.strategy,
         ArchCfgStrategy::InsertAfterHotChunk
     );
-    assert!(sow.recipe.compat_archive_mode.is_none());
+    assert!(sow
+        .recipe
+        .styles
+        .iter()
+        .all(|style| style.compat_archive_mode.is_none()));
     let sow_notes = sow.notes_el.join("\n");
     assert!(sow_notes.contains("68.547"));
     assert!(sow_notes.contains("59.968"));
@@ -320,19 +393,23 @@ fn real_source_entries_compile_to_a_valid_remote_catalog() {
     let som_mod = &catalog.games[0].mods[0];
     assert_eq!(
         som_mod.payload.url,
-        "https://ellinify.example/downloads/shadow-of-mordor-greek-0.1.0.zip"
+        "https://ellinify.example/downloads/shadow-of-mordor-greek-0.2.0.zip"
     );
-    assert_eq!(som_mod.payload.files.len(), 4);
+    assert_eq!(som_mod.payload.files.len(), 6);
     assert_eq!(
-        som_mod.recipe.compat_archive_mode.as_ref().unwrap().kind,
+        som_mod.recipe.styles[0]
+            .compat_archive_mode
+            .as_ref()
+            .unwrap()
+            .kind,
         CompatArchiveKind::SomArchive
     );
     let sow_mod = &catalog.games[1].mods[0];
     assert_eq!(
         sow_mod.payload.url,
-        "https://ellinify.example/downloads/shadow-of-war-greek-0.1.0.zip"
+        "https://ellinify.example/downloads/shadow-of-war-greek-0.2.0.zip"
     );
-    assert_eq!(sow_mod.payload.files.len(), 4);
+    assert_eq!(sow_mod.payload.files.len(), 5);
 
     // The resolved JSON is also valid when serialized/parsed through serde again.
     let roundtrip = serde_json::to_value(catalog.built()).expect("serialize built catalog");
@@ -345,7 +422,7 @@ fn credits_files_cover_required_attributions_and_license_notice() {
     let sow = read_repo_text("catalog/credits/shadow-of-war.md");
 
     for text in [&som, &sow] {
-        assert!(text.contains("not affiliated"));
+        assert!(text.to_lowercase().contains("not affiliated"));
         assert!(text.contains("Monolith Productions"));
         assert!(text.contains("Warner Bros."));
         assert!(text.contains("Middle-earth Enterprises"));
@@ -372,8 +449,7 @@ fn credits_files_cover_required_attributions_and_license_notice() {
     }
     for needle in [
         "68,547",
-        "59,968",
-        "59,096",
+        "59089",
         "ImHex-Patterns",
         "xNightswitch",
         "hieutran018",

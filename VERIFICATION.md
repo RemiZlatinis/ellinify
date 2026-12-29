@@ -1,158 +1,170 @@
-# Verification — Ellinify v0.1.0 release candidate
+# Verification — Ellinify (v0.2.0 mods/styles/update system)
 
-Date: 2026-12-29 (run started `2026-12-29T17:56:22Z`, finished `2026-12-29T17:59:58Z`)
-Verifier: A29 (independent end-to-end release-candidate verification)
-Automation: `bun run scripts/release/verify_rc.ts`
-Evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json) + per-step logs in
-[`evidence/rc/`](evidence/rc/); parity output in [`evidence/parity/`](evidence/parity/);
-audit context in [`docs/qa-report.md`](docs/qa-report.md) and [`evidence/A28.md`](evidence/A28.md).
-
-**Final status (A30): PASS — 20/20 steps PASS, 0 FAIL, 0 skipped** (`evidence/rc/summary.json`,
-run 2026-12-29T18:18:16Z → 18:22:42Z; see [A30 addendum](#a30-addendum-final-status) below).
-
-Historical A29 snapshot (before A30 fixes): **FAIL — 18/20 steps PASS, 2 FAIL**, blocked only by
-the open High product finding H1 and its four failing QA security regression tests. The A29 table
-below is retained as the pre-hardening baseline; the A30 addendum records final counts and the
-resolution of all A28 findings (see [`docs/resolution-log.md`](docs/resolution-log.md)).
+Date: 2026-12-29 (run started `2026-12-29T20:05:36Z`, finished `2026-12-29T20:12:54Z`, duration
+438,521 ms)
+Verifier: E3 (release engineering update & final gate) · App version `0.1.0` · Catalog mods
+`0.2.0` (`full` + `subtitles`)
+Automation: `bun run scripts/release/verify_rc.ts` → **21/21 steps PASS, 0 FAIL, 0 skipped**
+Evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json), per-step logs in
+[`evidence/rc/`](evidence/rc/) (plus console capture
+[`evidence/rc/verify-rc-console.log`](evidence/rc/verify-rc-console.log)), parity output in
+[`evidence/parity/`](evidence/parity/), fresh check in
+[`evidence/final/fresh-check-v020.log`](evidence/final/fresh-check-v020.log), handoff in
+[`evidence/E3.md`](evidence/E3.md). Historical v0.1.0 audit context remains in
+[`docs/qa-report.md`](docs/qa-report.md) and [`docs/resolution-log.md`](docs/resolution-log.md).
 
 ## Environment
 
 - OS: Linux 7.0.0-56-generic x64 (Ubuntu 26.04 container), 12 CPUs.
 - Toolchain: `bun 1.4.3`, `node v26.14.0`, `python3 3.14.4`, `git 2.53.0`,
   `rustc 1.101.0 (4fe83d837 2026-12-22)`, `cargo 1.101.0`, `rustfmt 1.12.0`, `clippy 0.1.101`.
-- Rust toolchain lives in `$HOME/.cargo/bin`; all cargo commands run with
-  `PATH="$HOME/.cargo/bin:$PATH"` (the verification script prepends it for child processes).
-- Fixed build inputs for reproducibility: `SOURCE_DATE_EPOCH=1798416000` (catalog
-  `generated_at=2026-12-28T00:00:00Z`), `ELLINIFY_SITE_URL=http://127.0.0.1:8787`,
-  local static server on `127.0.0.1:8787`.
+- Rust lives in `$HOME/.cargo/bin`; verifier prepends it to `PATH` for child processes.
+- Fixed build inputs: `SOURCE_DATE_EPOCH=1798416000` (catalog
+  `generated_at=2026-12-28T00:00:00Z`), `ELLINIFY_SITE_URL=http://127.0.0.1:8787`, local static
+  server on `127.0.0.1:8787`.
+- Current catalog payloads are **not committed**: `payloads:fetch` downloads them from the mod
+  repositories' GitHub Releases. Built catalog `payload.url` stays the external pinned GitHub
+  Releases URL; the built site carries a local `downloads/` mirror.
 
 ## Results table
 
 | # | Gate / step | Result | Key output / counts | Evidence |
 |---|---|---|---|---|
-| 00 | Environment probe + `bun install --frozen-lockfile` | PASS | versions above; install exit 0, no lock changes | [`00-environment-install.log`](evidence/rc/00-environment-install.log) |
+| 00 | Environment probe, frozen install, GitHub release asset probe | PASS | versions above; `bun install --frozen-lockfile` exit 0; HEAD both mod release assets HTTP 200 with content-length 4,190,229 / 19,930,416 | [`00-environment-install.log`](evidence/rc/00-environment-install.log) |
 | 01 | `cargo fmt --all --check` | PASS | exit 0 | [`01-cargo-fmt.log`](evidence/rc/01-cargo-fmt.log) |
 | 02 | `cargo clippy --workspace --all-targets -- -D warnings` | PASS | exit 0 | [`02-cargo-clippy.log`](evidence/rc/02-cargo-clippy.log) |
-| 03 | `cargo test --workspace --locked` | **FAIL** | 33 suites: **229 passed, 4 failed, 3 ignored**. Only failures: 4 H1 tests in `ellinify-core` `tests/qa_security.rs` (`install_overlay_*_symlinked_parent`, `restore_overlay_*_symlinked_parent`, `restore_overlay_must_not_delete_*_symlinked_overlay_dir`, `install_archive_*_symlinked_loose_parent`). All other suites pass. | [`03-cargo-test.log`](evidence/rc/03-cargo-test.log) |
+| 03 | `cargo test --workspace --locked` | PASS | 38 suites: **275 passed, 0 failed, 0 ignored** | [`03-cargo-test.log`](evidence/rc/03-cargo-test.log) |
 | 04 | `bun run typecheck` (app TS) | PASS | exit 0 | [`04-app-typecheck.log`](evidence/rc/04-app-typecheck.log) |
-| 05 | `bun run test:ui` (Vitest) | PASS | 19 files, **270 tests passed** | [`05-test-ui.log`](evidence/rc/05-test-ui.log) |
-| 06 | `bun run test:scripts` (Bun tests) | PASS | 6 files, **53 passed, 0 failed** (479 expects; includes 6 release helper tests) | [`06-test-scripts.log`](evidence/rc/06-test-scripts.log) |
+| 05 | `bun run test:ui` (Vitest) | PASS | 19 files, **288 tests passed** | [`05-test-ui.log`](evidence/rc/05-test-ui.log) |
+| 06 | `bun run test:scripts` (Bun tests) | PASS | 6 files, **61 passed, 0 failed** (489 expects; includes release verifier 7, parity 6, CI workflow tests) | [`06-test-scripts.log`](evidence/rc/06-test-scripts.log) |
 | 07 | `bun run build:web` (Vite) | PASS | exit 0; `dist/index.html` built | [`07-build-web.log`](evidence/rc/07-build-web.log) |
-| 08 | `bun run payloads:verify` (real committed zips) | PASS | 6 passed, 0 failed (90 expects) | [`08-payloads-verify.log`](evidence/rc/08-payloads-verify.log) |
-| 09 | `bun run catalog:validate` | PASS | `2 games, 2 mods, 2 payloads (8 payload files)` | [`09-catalog-validate.log`](evidence/rc/09-catalog-validate.log) |
-| 10 | `catalog:build --site-url http://127.0.0.1:8787` (fixed epoch) | PASS | catalog sha256 `1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4`; `generated_at=2026-12-28T00:00:00Z`; dist + website copies match; both zips match catalog sha256/size | [`10-catalog-build-local.log`](evidence/rc/10-catalog-build-local.log) |
-| 11 | `bun run site:typecheck` (Astro check, catalog generated) | PASS | exit 0 | [`11-site-typecheck.log`](evidence/rc/11-site-typecheck.log) |
-| 12 | `bun run site:build` | PASS | `website/dist/catalog/v1/catalog.json` byte-identical to dist catalog; both zips in `website/dist/downloads/` match; 6 pages present with `lang="el"` | [`12-site-build.log`](evidence/rc/12-site-build.log) |
-| 13 | `bun run site:test` | PASS | 69 website tests + `verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)`; catalog hash deterministic across rebuilds | [`13-site-test.log`](evidence/rc/13-site-test.log) |
-| 14 | `bun run catalog:build --check --site-url http://127.0.0.1:8787` | PASS | `catalog:build --check ok` with `SOURCE_DATE_EPOCH=1798416000` | [`14-catalog-build-check.log`](evidence/rc/14-catalog-build-check.log) |
-| 15 | Local HTTP serve `website/dist` on `127.0.0.1:8787` | PASS | catalog 200 (10718 B, sha256 `1e0069…`); both payload zips 200 with matching sha256/size; `/`, `/games/`, `/safety/`, `/requests/`, `/credits/` 200 with `lang="el"` + Greek markers; `/robots.txt` 200 | [`15-http-site.log`](evidence/rc/15-http-site.log) |
-| 16 | `cargo build -p ellinify-cli --locked` | PASS | `ellinify-cli 0.1.0` at `target/debug/ellinify-cli` | [`16-cli-build.log`](evidence/rc/16-cli-build.log) |
-| 17 | CLI real-payload E2E over HTTP catalog (SoM + SoW) | PASS | both games: detect/status → install (HTTP download into temp cache, verified hash/size) → check (8/8 items ok) → reinstall idempotent → restore (`restored`, full tree byte-identical); details below | [`17-cli-e2e-http-catalog.log`](evidence/rc/17-cli-e2e-http-catalog.log) |
-| 18 | Legacy parity `scripts/parity/run_parity.ts --no-build` | PASS | **8/8 scenarios, 92/92 checks, 0 diffs** (see [`evidence/parity/results.json`](evidence/parity/results.json)) | [`18-legacy-parity.log`](evidence/rc/18-legacy-parity.log) |
-| 19 | `bun run check` (aggregate gate, fixed env) | **FAIL** | exit 101 at `cargo test --workspace` — same 4 H1 `qa_security` failures; preceding `cargo fmt` + `cargo clippy` pass; later gates already verified individually at steps 04–14 | [`19-root-check.log`](evidence/rc/19-root-check.log) |
+| 08 | `bun run payloads:fetch` | PASS | verifies/caches both v0.2.0 zips from GitHub Releases; sha256/size match | [`08-payloads-fetch.log`](evidence/rc/08-payloads-fetch.log) |
+| 09 | `bun run payloads:verify` | PASS | `2 payloads (11 files), zips verified` | [`09-payloads-verify.log`](evidence/rc/09-payloads-verify.log) |
+| 10 | `bun run catalog:validate` | PASS | `2 games, 2 mods, 2 payloads (11 payload files)` | [`10-catalog-validate.log`](evidence/rc/10-catalog-validate.log) |
+| 11 | `catalog:build --site-url http://127.0.0.1:8787` (fixed epoch) | PASS | catalog sha256 `9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f`; `generated_at=2026-12-28T00:00:00Z`; dist/website copies match; payload URL = pinned GitHub Releases mod asset; mods v0.2.0 with styles `full,subtitles`; local mirror zips match sha256/size | [`11-catalog-build-local.log`](evidence/rc/11-catalog-build-local.log) |
+| 12 | `bun run site:typecheck` (Astro check) | PASS | exit 0 | [`12-site-typecheck.log`](evidence/rc/12-site-typecheck.log) |
+| 13 | `bun run site:build` | PASS | `website/dist/catalog/v1/catalog.json` byte-identical to dist catalog; both mirror zips match; 6 pages `lang="el"` | [`13-site-build.log`](evidence/rc/13-site-build.log) |
+| 14 | `bun run site:test` | PASS | **69 website tests** + `verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)`; deterministic catalog across rebuilds | [`14-site-test.log`](evidence/rc/14-site-test.log) |
+| 15 | `catalog:build --check --site-url http://127.0.0.1:8787` | PASS | `catalog:build --check ok` | [`15-catalog-build-check.log`](evidence/rc/15-catalog-build-check.log) |
+| 16 | Local HTTP serve `website/dist` on `127.0.0.1:8787` | PASS | catalog 200 (16,428 B, sha256 `9f2895…`), `site_url` local, external GitHub payload URLs; local mirror `/downloads/<archive>` 200 with matching sha256/size; HEAD GitHub release assets 200 with matching content-length; `/`, `/games/`, `/safety/`, `/requests/`, `/credits/` 200 Greek + `lang="el"`; `/robots.txt` 200 | [`16-http-site.log`](evidence/rc/16-http-site.log) |
+| 17 | `cargo build -p ellinify-cli --locked` | PASS | `ellinify-cli 0.1.0` at `target/debug/ellinify-cli` | [`17-cli-build.log`](evidence/rc/17-cli-build.log) |
+| 18 | CLI real-payload E2E over HTTP catalog + GitHub Releases (SoM + SoW, styles) | PASS | both games: real HTTPS download from GitHub Releases → full install (check 9/9) → switch `subtitles` (check 9/9) → reinstall without `--style` preserves subtitles idempotently (zero tree-byte changes) → restore `restored`/`keptFiles: []` byte-identical tree/config | [`18-cli-e2e-http-catalog.log`](evidence/rc/18-cli-e2e-http-catalog.log) |
+| 19 | Legacy parity `scripts/parity/run_parity.ts --no-build` | PASS | **14/14 scenarios, 186/186 checks, 0 diffs** vs current v0.2.0 legacy Python installers from the independent mod repos | [`19-legacy-parity.log`](evidence/rc/19-legacy-parity.log), [`evidence/parity/`](evidence/parity/) |
+| 20 | `bun run check` (aggregate gate, fixed env) | PASS | exit 0; leaves deterministic dist/site catalog sha256 `9f2895…` | [`20-root-check.log`](evidence/rc/20-root-check.log) |
 
-### Real-payload CLI E2E (step 17)
+### Real-payload CLI E2E (step 18)
 
-Real committed payloads were downloaded over HTTP from `http://127.0.0.1:8787/downloads/...` into
-temp `<cache>/payloads/downloads/<sha256>.zip` and verified before install; fake game trees came
-from `bun run fixtures:make` (`target/rc-work/fixtures`), and the CLI used
-`--catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json` (not the fixture catalog).
+Real v0.2.0 payloads were downloaded over HTTPS from the GitHub Releases URLs in the served
+catalog (using the `payload.url` in the built catalog, not the local mirror) into temp
+`<cache>/payloads/downloads/<sha256>.zip` and verified before install; fake game trees came from
+`bun run fixtures:make`; CLI used `--catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json`.
 
-| Game | Payload archive (sha256 / bytes) | archcfg original → installed → restored | Restored full tree | Install/check/reinstall/restore state |
-|---|---|---|---|---|
-| `shadow-of-mordor-goty` | `shadow-of-mordor-greek-0.1.0.zip` (`61157d3aa072…`, 2,978,714 B) | `e1be550f66e8…` → `37f42b498b2c…` → `e1be550f66e8…` (byte-identical; 1 marker line) | digest `e0fe0a108b5b…` = original | install `installed`/check 8 ok/reinstall identical/`restored`, `keptBackup=false`, no `el_overlay` or `_ellinify_backup` |
-| `shadow-of-war` | `shadow-of-war-greek-0.1.0.zip` (`9655f2058d6f…`, 17,241,509 B) | `4e0640b6eaeb…` → `a5e6cbf540cf…` → `4e0640b6eaeb…` (byte-identical; 1 marker line) | digest `509cf68fdf49…` = original | install `installed`/check 8 ok/reinstall identical/`restored`, `keptBackup=false`, no `el_overlay` or `_ellinify_backup` |
+| Game | Payload (archive, sha256 / bytes) | Styles exercised | archcfg original → installed → restored | Restored full tree | Check / idempotence / restore |
+|---|---|---|---|---|---|
+| `shadow-of-mordor-goty` | `shadow-of-mordor-greek-0.2.0.zip`, `a1ea3beffc37…`, 4,190,229 B | `--style full` (2 files) → `--style subtitles` (2 files) | `e1be550f66e8…` (140 B) → `37f42b498b2c…` (155 B) → `e1be550f66e8…` (byte-identical, 1 marker line) | digest `e0fe0a108b5b…` = original | 9/9 check items incl. `style` (both styles); reinstall preserves `subtitles`, tree bytes unchanged, manifest `created_at`/`installedAt` unchanged; restore `restored`, `keptBackup=false`, `keptFiles=[]`, no `el_overlay`/`_ellinify_backup` |
+| `shadow-of-war` | `shadow-of-war-greek-0.2.0.zip`, `e24ddd12e1c0…`, 19,930,416 B | `--style full` (4 files) → `--style subtitles` (4 files) | `4e0640b6eaeb…` (287 B) → `a5e6cbf540cf…` (302 B) → `4e0640b6eaeb…` (byte-identical, 1 marker line) | digest `509cf68fdf49…` = original | Same assertions; style switch keeps pristine backup config and same archcfg bytes; raw install-subtitles and reinstall JSON responses are byte-identical per game (`a4ad9b02…` SoM, `4bd0fce3…` SoW) |
 
-Reinstall assertions all passed: normalized install state, `installedAt`, manifest `created_at`,
-backup pristine `default.archcfg`, overlay file hashes, and installed config bytes unchanged; no
-duplicate marker lines. Raw JSON response hashes per game are recorded in
-`evidence/rc/summary.json` (`steps[17].details.games.*.jsonSha256`); `install` and `reinstall`
-responses hash identically for both games (`fae4dd7fb218…` SoM, `1bc07904e74a…` SoW).
+Check item ids for both styles: `manifest`, `backup`, `overlay_files`, `overlay_foreign`,
+`archcfg_line`, `archcfg_crlf`, `archcfg_original_match`, `config_matches_manifest`, `style`
+(9 total). Full details/JSON hashes are recorded in `evidence/rc/summary.json`
+(`steps[18].details.games.*`).
 
-## Historical A29 blocker — fixed by A30
+### Parity (step 19)
 
-**H1 (High, product bug): symlinked parent directories inside a game folder escape the game
-directory.** Overlay install/restore could write/delete `x64/default.archcfg` or `el_overlay` files
-through a symlinked parent; archive install could overwrite loose files behind a symlinked `game/`
-folder. Fixed in A30 with `fsutil::safe_game_file_path` containment + `symlink_metadata` guards
-(see [`docs/resolution-log.md`](docs/resolution-log.md)). The four regression tests in
-`crates/ellinify-core/tests/qa_security.rs` stay and now pass.
+14/14 scenarios, 186/186 checks, 0 diffs vs the current legacy installers in
+`/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack` and
+`.../shadow-of-war-greek-language-pack`: SoM/SoW overlay `full` + `subtitles`, style switches
+`full → subtitles → full` (+ restore), SoM archive `full` + `subtitles` (+ restore), idempotent
+reinstall, restore untouched/partial, preflight failures (incl. `MOD_STYLE_UNKNOWN`), legacy v0.2
+backup detection + restore (both games), and legacy v0.1 manifest compatibility. Justified
+differences (archive compressed bytes, legacy SoM preflight gaps, partial-restore exit code,
+legacy v0.1 payload bytes synthetic) are documented in [`docs/parity-report.md`](docs/parity-report.md).
 
-All other A28 findings were also resolved in A30: M1 catalog cache URL-keying, M2 legacy+app
-backup precedence, L1 `safe_join` nested drive prefix, L2 restore `keptFiles` reporting, L3 website
-`https:`-only Steam links, L4 manual path canonicalization, L5 archive strict manifest validation +
-symlink guard, L6 dialog `<main>` focus fallback. A29 handoff note: root `check` now runs
-`bun run catalog:build` before `site:typecheck`; verified from deleted generated dirs
-(`evidence/final/fresh-check.log`).
+### Fresh aggregate gate
+
+`evidence/final/fresh-check-v020.log`: after deleting `dist/`, `website/dist/`,
+`website/public/{catalog,downloads}`, `website/src/generated/`, and `catalog/payloads/*.zip`,
+`SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check` exited 0;
+`payloads:fetch` downloaded both zips from GitHub Releases (2 downloaded), all Rust/UI/script/
+catalog/site gates passed, and `verify_site` passed with the same counts (6 pages, 72 links, 29
+resources, 7 assets, 2 payloads).
+
+### Bug found & fixed during this gate
+
+The first verifier run caught a real update-path bug: `AppService::install_mod_with_style` with
+`style: None` resolved the first recipe style before core could preserve the installed style, so
+reinstall/update without `--style` reset an installed `subtitles` game to `full`. Fixed in
+`crates/ellinify-api/src/service.rs` (installed manifest style is preserved when no explicit style
+is given and still exists in the recipe; explicit unknown style still returns
+`MOD_STYLE_UNKNOWN`), with a CLI regression assertion in `crates/ellinify-cli/tests/cli.rs`; the
+re-run passed 21/21.
 
 ## Known limitations (environment / honest scope)
 
-- **Tauri desktop shell NOT compiled locally.** This container has no `pkg-config` and no
+- **Tauri desktop shell NOT compiled locally.** No `pkg-config` and no
   `webkit2gtk-4.1-dev`/`gtk+-3.0`/`libsoup` dev headers and no sudo. `src-tauri` is excluded from
-  the root Cargo workspace and was only statically reviewed (A28); CI's `tauri` job
-  (`cargo check --manifest-path src-tauri/Cargo.toml` on Linux/Windows) is written but **not run**
-  here. No `.deb`/`.rpm`/AppImage/NSIS bundles were produced; `bun run tauri build` was not run.
-- **Windows not executed.** Windows registry/Steam detection, path handling, NSIS install, and
-  UAC/admin-hint behavior are covered only by injected unit tests, static review, and CI config;
-  no real Windows runtime test was possible here.
+  the root Cargo workspace and was checked statically (A28) + CI workflow configured; CI's
+  `tauri` job has not run here. **No `.deb`/`.rpm`/AppImage/NSIS bundle exists in this workspace;
+  building the Linux AppImage is pending/being handled separately by the coordinator** (updates
+  the final artifact status when available).
+- **Hosted catalog asset not published here.** The app default catalog URL is
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; the
+  `catalog.json` asset must be uploaded to the `catalog` release by the coordinator/operator after
+  build (`VERIFICATION` local HTTP tests used the locally served catalog). GitHub Release asset
+  HTTP availability for the two mod payloads was verified live.
+- **Windows not executed.** Registry/Steam detection, path handling, NSIS install, and
+  UAC/admin-hint behavior are covered by injected unit tests, static review, and CI config only.
 - **No real game launch / no real Steam folder touched.** All install/restore tests use fake game
-  trees and the real committed payloads; in-game confirmation of both localizations is still
-  pending (catalog notes and site copy state this honestly).
-- **CI/release workflows not executed.** `.github/workflows/{ci,release}.yml` are statically
-  validated (`scripts/ci/validate_workflows.test.ts` passes) but no GitHub-hosted runner ran; draft
-  release creation, asset upload and bundles are untested on GitHub.
-- **Unsigned builds.** No code signing/notarization is configured: Windows NSIS installer is not
-  Authenticode-signed (SmartScreen warning expected); Linux packages are not signed and no package
-  repository exists. No macOS build. No app auto-updater.
-- **Parity harness needs the read-only legacy repo + Python 3** (available locally here, not in
-  CI). Documented justified legacy differences remain: archive compressed bytes differ while
-  logical parity holds, legacy SoM lacks LF-only/foreign-overlay preflight checks, legacy partial
-  restore exits 1 vs new CLI 0, manifest metadata differences; legacy archive restore on legacy
-  manifests is refused by new CLI (`RESTORE_REFUSED`). See [`docs/parity-report.md`](docs/parity-report.md).
-- **GOG/Epic/Heroic detection not implemented in v1** (reserved data type only). Manual folder
-  selection is validated. Archive mode is SoM-only.
-- **Operator-controlled deployment untested:** local HTTP site serving was verified; real domain,
-  HTTPS/TLS, hosting/CDN cache headers, and app bundle release remain operator actions.
+  trees and the real v0.2.0 payload files; in-game confirmation of both localizations and both
+  styles is still pending.
+- **CI/release workflows not executed.** Statically validated and `bash -n` checked; draft
+  release creation, bundle builds, catalog asset upload, and signing are operator/coordinator
+  actions. Binaries are unsigned (SmartScreen expected).
+- **Parity harness needs the independent mod repo checkouts + Python 3** (available locally;
+  override with `ELLINIFY_SOM_MOD_DIR`/`ELLINIFY_SOW_MOD_DIR`); it does not run in CI. Justified
+  differences documented in `docs/parity-report.md`.
+- **Optional website domain:** website falls back to `https://ellinify.example` for local builds;
+  set `ELLINIFY_SITE_URL` if hosting the optional static site on a custom domain. Repository and
+  issue-template URLs already use `https://github.com/RemiZlatinis/ellinify`.
+- **Not implemented in v1 (by design):** GOG/Epic/Heroic detection (GOG reserved type; manual
+  folder works), legacy archive-mode restore (`RESTORE_REFUSED`; overlay legacy restore works),
+  binary app auto-updater (in-app catalog/translation updates and style switching work; app
+  binaries update via GitHub Releases downloads), additional mods per game, macOS build.
 
 ## Operator TODOs
 
-1. **Real domain / catalog URL:** replace placeholder `https://ellinify.example` in
-   `crates/ellinify-core/src/config.rs` (`DEFAULT_CATALOG_URL`), `website/src/config.ts`
-   (`SITE_URL`), and `.github/ISSUE_TEMPLATE/config.yml`; rebuild catalog/site with the real
-   `ELLINIFY_SITE_URL`/`--site-url`; host `website/dist/` (see [`docs/website-deploy.md`](docs/website-deploy.md)).
-2. **GitHub repository URL:** replace placeholder `https://github.com/ellinify/ellinify`
-   (`website/src/config.ts` and issue template contact link).
-3. **Release asset URLs:** set `WINDOWS_DOWNLOAD_URL` / `LINUX_DOWNLOAD_URL` in
-   `website/src/config.ts` once the first GitHub Release assets exist (currently
-   `releases/latest`).
-4. **Code signing:** obtain a Windows Authenticode certificate and configure signing in CI;
-   decide on Linux package signing; unsigned note already in release workflow/docs.
-5. **In-game confirmation:** pending for both Shadow of Mordor GOTY and Shadow of War Greek
-   localizations; keep catalog/site/release notes honest and update once confirmed.
-6. **GOG:** planned for later; not implemented/detected in v1.
-7. **Legacy archive restore:** unsupported (legacy overlay restore works and is parity-tested).
-8. **GitHub settings:** ensure Actions `GITHUB_TOKEN` has `contents: write` for draft releases,
-   create the `game-request` label, keep blank issues enabled.
-9. **First CI/release run:** run CI on a real runner (Tauri compile on Linux + Windows), build and
-   review bundles, verify SHA256SUMS, publish draft manually.
-10. **Done in A30 (historical A29 item):** root `check` ordering fixed and verified from a fresh
-    generated-dir state; A28 findings M1/M2/L1–L6 resolved (see
-    [`docs/resolution-log.md`](docs/resolution-log.md)).
+1. **Publish catalog asset:** create/upload `catalog.json` on the `catalog` release of
+   `RemiZlatinis/ellinify` (from `dist/catalog/v1/catalog.json`), so the app default catalog URL
+   resolves.
+2. **Build/publish desktop bundles (including AppImage):** build via `bun run tauri build` /
+   release workflow, verify, and upload; update website `WINDOWS_DOWNLOAD_URL` /
+   `LINUX_DOWNLOAD_URL` if asset names/version change.
+3. **Code signing:** Windows Authenticode certificate + CI secrets; optional Linux package
+   signing. Keep unsigned note until then.
+4. **In-game confirmation:** confirm both games and both styles in the real games; update
+   catalog/site copy honestly afterwards.
+5. **GitHub settings:** Actions `GITHUB_TOKEN` needs `contents: write` for release uploads; create
+   the `game-request` label; keep blank issues enabled.
+6. **Optional website custom domain:** set `ELLINIFY_SITE_URL` and rebuild site/catalog if using
+   a custom domain; static hosting is optional (app catalog is on GitHub Releases).
+7. **Run CI/release on GitHub:** Tauri compile on Linux/Windows, bundle build, review draft
+   release and `SHA256SUMS.txt`, publish manually.
 
 ## Exact commands to reproduce
 
-Recommended one-command reproduction (runs all 20 steps, writes `evidence/rc/*.log` and
-`evidence/rc/summary.json`, exits non-zero while H1 is open; expected `20/20 PASS` after A30 fix):
+One-command reproduction (runs all 21 steps, writes `evidence/rc/*.log` and
+`evidence/rc/summary.json`; needs network for GitHub Releases asset checks/downloads):
 
 ```bash
-bun run scripts/release/verify_rc.ts
-# or: bun test scripts/release   # 6 fast helper tests only
+PATH="$HOME/.cargo/bin:$PATH" bun run scripts/release/verify_rc.ts
+# fast helper tests only: bun test scripts/release/verify_rc.test.ts
 ```
 
 Individual gates (Fish/POSIX-compatible with `env`):
 
 ```bash
-env PATH="$HOME/.cargo/bin:$PATH" bun install --frozen-lockfile
+bun install --frozen-lockfile
+bun run payloads:fetch
 env PATH="$HOME/.cargo/bin:$PATH" cargo fmt --all --check
 env PATH="$HOME/.cargo/bin:$PATH" cargo clippy --workspace --all-targets -- -D warnings
 env PATH="$HOME/.cargo/bin:$PATH" cargo test --workspace --locked
@@ -160,9 +172,9 @@ bun run typecheck
 bun run test:ui
 bun run test:scripts
 bun run build:web
-bun run payloads:verify
 bun run catalog:validate
 env SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787
+bun run payloads:verify
 env SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:typecheck
 env SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build
 env SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test
@@ -172,83 +184,8 @@ env PATH="$HOME/.cargo/bin:$PATH" bun run scripts/parity/run_parity.ts --no-buil
 env PATH="$HOME/.cargo/bin:$PATH" SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check
 ```
 
-The script starts its own `Bun.serve` static server on `http://127.0.0.1:8787` for step 15
-(catalog + payload zip SHA-256/size + Greek page checks) and keeps it up for step 17 (CLI E2E),
-then stops it and cleans `target/rc-work` (set `ELLINIFY_RC_KEEP_WORK=1` to keep fixtures/caches).
-To reproduce only the CLI real-payload flow manually, start a static server for `website/dist`
-built with the local site URL and run `fixtures:make` + `target/debug/ellinify-cli --catalog-url
-http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir … --cache-dir … --log-dir … install
---game-id <id> --game-dir <fake> --json` (see [`docs/cli.md`](docs/cli.md)).
-
-## A30 addendum (final status)
-
-Date: 2026-12-29 · Verifier: A30 (release hardening & final gate)
-
-**Result: PASS — `bun run scripts/release/verify_rc.ts` → 20/20 steps PASS, 0 FAIL, 0 skipped**
-(run `2026-12-29T18:18:16Z` → `18:22:42Z`, duration 265,846 ms;
-[`evidence/rc/summary.json`](evidence/rc/summary.json), per-step logs in
-[`evidence/rc/`](evidence/rc/), full console capture in
-[`evidence/final/verify-rc.log`](evidence/final/verify-rc.log)).
-
-### Final gate evidence
-
-| Gate | Result | Counts / notes |
-|---|---|---|
-| `cargo fmt --all --check` | PASS | exit 0 |
-| `cargo clippy --workspace --all-targets -- -D warnings` | PASS | exit 0 |
-| `cargo test --workspace --locked` | PASS | 38 suites: **267 passed, 0 failed, 0 ignored** (was 229/4/3 at A29); H1 tests green; M1/M2/L1 un-ignored |
-| `bun run typecheck` / `bun run site:typecheck` | PASS | exit 0 (Astro 0 errors / 0 warnings) |
-| `bun run test:ui` | PASS | 19 files, **273 passed** (was 270; +keptFiles warnings, +dialog focus fallback) |
-| `bun run test:scripts` | PASS | 6 files, **53 passed, 0 failed** (479 expect calls) |
-| `bun run build:web` | PASS | Vite `dist/index.html` |
-| `bun run payloads:verify` | PASS | 6 passed |
-| `bun run catalog:validate` | PASS | 2 games, 2 mods, 2 payloads (8 files) |
-| deterministic `catalog:build` + `--check` | PASS | catalog sha256 `1e0069c9457830d91e4ff13ae8505ba2ec4cdb6bf940e0fae2233b66987a37b4`, `generated_at=2026-12-28T00:00:00Z` |
-| `bun run site:build` + `bun run site:test` | PASS | 69 website tests + `verify_site ok` (6 pages, 72 links, 29 resources, 7 assets, 2 payloads sha256+size) |
-| CLI real-payload E2E over HTTP catalog (SoM + SoW) | PASS | install → check 8/8 ok → idempotent reinstall → restore `restored`/`keptFiles: []` byte-identical tree/config |
-| Legacy parity `run_parity.ts --no-build` | PASS | **8/8 scenarios, 92/92 checks, 0 diffs** (`evidence/parity/results.json`) |
-| `bun run check` after deleting `dist`, `website/dist`, `website/public/{catalog,downloads}`, `website/src/generated` | PASS | exit 0, `evidence/final/fresh-check.log` |
-| `bun run scripts/qa/static_audit.ts` | PASS | 57 checks |
-
-### Findings resolution
-
-All A28 findings are fixed or accepted/documented; full mapping (file/test per finding) is in
-[`docs/resolution-log.md`](docs/resolution-log.md):
-
-- **H1 (High, Fixed):** real-path containment (`safe_game_file_path` + `symlink_metadata` guards)
-  before game-file reads/writes/deletes across overlay install/check/restore, legacy restore,
-  archive loose/backup/target paths; four original QA tests pass plus new symlink/error-code tests.
-- **M1 (Fixed):** catalog cache is served only when its normalized `meta.url` matches the configured
-  catalog URL; mismatched cache is ignored and fetch is attempted.
-- **M2 (Fixed):** valid app `_ellinify_backup` takes precedence over `_greek_mod_backup` in state,
-  install/repair preflight, and restore; legacy folder preserved.
-- **L1–L6 (Fixed):** `safe_join` nested drive prefixes; `keptFiles` in `RestoreResultView` + honest
-  Greek/UI warnings; website `https:`-only Steam links; manual path canonicalization; archive
-  `validate_manifest` + symlink backup guard; dialog `<main>` focus fallback.
-- **Root `check` fresh-clone ordering (Fixed):** `catalog:build` runs before `site:typecheck`.
-
-### Remaining limitations / honest scope (unchanged unless noted)
-
-- **Tauri desktop shell NOT compiled locally:** no `pkg-config`/`webkit2gtk-4.1-dev`/`gtk+-3.0` dev
-  headers and no sudo; `src-tauri` is excluded from the root workspace and only statically reviewed
-  (A28) plus configured for CI's `tauri` job; no bundles/installers were produced locally.
-- **Windows not executed:** registry/Steam detection, Windows path handling, NSIS install, and
-  UAC/admin hints are covered by injected unit tests, static review, and CI config only.
-- **No real game launch / no real Steam folder touched:** all tests use fake game trees and the
-  real committed payloads; in-game confirmation of both localizations is still pending.
-- **CI/release workflows not executed on GitHub:** statically validated; draft release/bundles/
-  signing/upload not run here.
-- **Unsigned builds:** Windows NSIS/Linux packages are unsigned; code signing is an operator TODO.
-- **Legacy archive restore unsupported** (`RESTORE_REFUSED`); legacy overlay restore supported and
-  parity-tested. Archive mode is SoM-only.
-- **Accepted residual risks (documented):** contract-permitted HTTP catalog/payload URLs and
-  ≤5 redirects without per-hop re-validation; catalog cache has no TTL (now URL-keyed);
-  TOCTOU with concurrent local writers; trusted local catalog/settings/env overrides; mock mode
-  forceable via `?mock=1`/localStorage; unsigned binaries rely on HTTPS + catalog hashes.
-- **Operator TODOs remain:** replace placeholder `https://ellinify.example` and
-  `https://github.com/ellinify/ellinify`, set real download URLs, code signing, confirm both
-  localizations in-game, configure GitHub release permissions/label, run first CI/release and
-  publish draft manually.
-
-Evidence summary also in [`evidence/A30.md`](evidence/A30.md); QA fix mapping in
-[`docs/resolution-log.md`](docs/resolution-log.md).
+`verify_rc.ts` starts its own `Bun.serve` static server on `http://127.0.0.1:8787`, serves the
+built site + catalog, tests real GitHub Release URLs and local mirror downloads, runs the CLI
+real-payload E2E (downloading the GitHub Release zips into temp cache), runs the full parity
+harness, then the aggregate `bun run check`; it stops the server and cleans `target/rc-work` (set
+`ELLINIFY_RC_KEEP_WORK=1` to keep fixtures/caches).

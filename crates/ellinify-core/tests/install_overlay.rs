@@ -118,7 +118,7 @@ fn fresh_install_som_writes_files_config_and_backup() {
     assert_eq!(report.installed_path, fx.game_dir);
     assert_eq!(report.files_written.len(), 2);
     assert!(report.check.ok);
-    assert_eq!(report.check.items.len(), 8);
+    assert_eq!(report.check.items.len(), 9);
     for item in &report.check.items {
         assert_eq!(item.status, CheckItemStatus::Ok, "item {}", item.id);
     }
@@ -178,6 +178,7 @@ fn fresh_install_som_writes_files_config_and_backup() {
             "archcfg_crlf",
             "archcfg_original_match",
             "config_matches_manifest",
+            "style",
         ]
     );
     for item in &check.items {
@@ -412,10 +413,11 @@ fn update_removes_unmodified_stale_files_and_reports_modified_ones() {
         b"ELLINIFY-UPDATED-STALE-globalresources\n".to_vec(),
     )];
     let mut updated_mod = build_updated_mod(testkit::SOM_GAME_ID, "0.3.0", &new_files);
-    updated_mod
-        .recipe
-        .files
-        .retain(|file| file.payload_file != "font_latin.embb");
+    for style in &mut updated_mod.recipe.styles {
+        style
+            .files
+            .retain(|file| file.payload_file != "font_latin.embb");
+    }
     let updated_payload_dir =
         testkit::write_fixture_payload_dir(fx.tmp.path().join("staging-stale"), &new_files);
     let stale_dest = fx
@@ -643,4 +645,209 @@ fn rollback_failure_leaves_interrupted_manifest() {
     let error = install_overlay(&fx.game_dir, &fx.game, &fx.mod_, &fx.payload_dir).unwrap_err();
     assert_eq!(error.code(), "INSTALL_INTERRUPTED");
     let _ = fx.tmp;
+}
+
+fn style_overlay_files(game_id: &str, style: &str) -> &'static [(&'static str, &'static str)] {
+    match (game_id, style) {
+        (testkit::SOM_GAME_ID, "full") => testkit::SOM_OVERLAY_FILES,
+        (testkit::SOM_GAME_ID, "subtitles") => testkit::SOM_SUBTITLES_OVERLAY_FILES,
+        (testkit::SOW_GAME_ID, "full") => testkit::SOW_OVERLAY_FILES,
+        (testkit::SOW_GAME_ID, "subtitles") => testkit::SOW_SUBTITLES_OVERLAY_FILES,
+        other => panic!("unexpected game/style {other:?}"),
+    }
+}
+
+fn check_item_status(report: &ellinify_core::types::CheckReport, id: &str) -> CheckItemStatus {
+    report
+        .items
+        .iter()
+        .find(|item| item.id == id)
+        .unwrap_or_else(|| panic!("missing check item {id}"))
+        .status
+}
+
+#[test]
+fn fresh_install_supports_both_styles_for_both_games() {
+    for game_id in [testkit::SOM_GAME_ID, testkit::SOW_GAME_ID] {
+        for style in ["full", "subtitles"] {
+            let fx = fixture_for(game_id);
+            let report = ellinify_core::install::install_overlay_with_style(
+                &fx.game_dir,
+                &fx.game,
+                &fx.mod_,
+                &fx.payload_dir,
+                Some(style),
+            )
+            .unwrap();
+            assert!(report.check.ok, "{game_id}/{style}: {:?}", report.check);
+            assert_eq!(
+                check_item_status(&report.check, "style"),
+                CheckItemStatus::Ok
+            );
+            let manifest = backup::load_manifest(&fx.game_dir.join(BACKUP_DIR)).unwrap();
+            assert_eq!(manifest.style.as_deref(), Some(style));
+            for (payload, dest) in style_overlay_files(game_id, style) {
+                assert_eq!(
+                    fs::read(fx.game_dir.join(dest)).unwrap(),
+                    payload_bytes(&fx.files, payload),
+                    "{game_id}/{style}: {dest}"
+                );
+            }
+            let state = detect_install_state(&fx.game_dir, &fx.game, testkit::MOD_ID);
+            assert_eq!(state.status, InstallStatus::Installed);
+            assert_eq!(state.installed_style.as_deref(), Some(style));
+
+            let other = if style == "full" { "subtitles" } else { "full" };
+            let mismatch = check_overlay(&fx.game_dir, &fx.game, testkit::MOD_ID);
+            assert!(
+                mismatch.ok,
+                "check without explicit style verifies installed style"
+            );
+            let mismatch = ellinify_core::install::check_overlay_with_style(
+                &fx.game_dir,
+                &fx.game,
+                testkit::MOD_ID,
+                Some(other),
+            );
+            assert!(!mismatch.ok);
+            assert_eq!(check_item_status(&mismatch, "style"), CheckItemStatus::Fail);
+        }
+    }
+}
+
+#[test]
+fn style_switch_full_subtitles_restores_byte_identical_for_both_games() {
+    for game_id in [testkit::SOM_GAME_ID, testkit::SOW_GAME_ID] {
+        let fx = fixture_for(game_id);
+        let stock = if game_id == testkit::SOM_GAME_ID {
+            testkit::som_stock_archcfg()
+        } else {
+            testkit::sow_stock_archcfg()
+        };
+        ellinify_core::install::install_overlay_with_style(
+            &fx.game_dir,
+            &fx.game,
+            &fx.mod_,
+            &fx.payload_dir,
+            Some("full"),
+        )
+        .unwrap();
+        let backup_path = fx.game_dir.join(BACKUP_DIR).join("files").join(ARCHCFG_REL);
+        let pristine = fs::read(&backup_path).unwrap();
+        assert_eq!(pristine, stock);
+        let created_at = backup::load_manifest(&fx.game_dir.join(BACKUP_DIR))
+            .unwrap()
+            .created_at;
+
+        let switched = ellinify_core::install::install_overlay_with_style(
+            &fx.game_dir,
+            &fx.game,
+            &fx.mod_,
+            &fx.payload_dir,
+            Some("subtitles"),
+        )
+        .unwrap();
+        assert_eq!(switched.outcome, InstallOutcome::Updated);
+        assert!(switched.check.ok);
+        let manifest = backup::load_manifest(&fx.game_dir.join(BACKUP_DIR)).unwrap();
+        assert_eq!(manifest.style.as_deref(), Some("subtitles"));
+        assert_eq!(manifest.created_at, created_at);
+        assert_eq!(fs::read(&backup_path).unwrap(), stock);
+        for (payload, dest) in style_overlay_files(game_id, "subtitles") {
+            assert_eq!(
+                fs::read(fx.game_dir.join(dest)).unwrap(),
+                payload_bytes(&fx.files, payload)
+            );
+        }
+        assert_eq!(
+            detect_install_state(&fx.game_dir, &fx.game, testkit::MOD_ID)
+                .installed_style
+                .as_deref(),
+            Some("subtitles")
+        );
+
+        let switched_back = ellinify_core::install::install_overlay_with_style(
+            &fx.game_dir,
+            &fx.game,
+            &fx.mod_,
+            &fx.payload_dir,
+            Some("full"),
+        )
+        .unwrap();
+        assert_eq!(switched_back.outcome, InstallOutcome::Updated);
+        assert!(switched_back.check.ok);
+        let manifest = backup::load_manifest(&fx.game_dir.join(BACKUP_DIR)).unwrap();
+        assert_eq!(manifest.style.as_deref(), Some("full"));
+        for (payload, dest) in style_overlay_files(game_id, "full") {
+            assert_eq!(
+                fs::read(fx.game_dir.join(dest)).unwrap(),
+                payload_bytes(&fx.files, payload)
+            );
+        }
+        assert_eq!(fs::read(&backup_path).unwrap(), stock);
+
+        let restored = ellinify_core::install::restore_overlay(&fx.game_dir, &fx.game).unwrap();
+        assert_eq!(
+            restored.outcome,
+            ellinify_core::types::RestoreOutcome::Restored
+        );
+        let installed_config = if game_id == testkit::SOM_GAME_ID {
+            testkit::som_stock_archcfg()
+        } else {
+            testkit::sow_stock_archcfg()
+        };
+        assert_eq!(
+            fs::read(fx.game_dir.join(ARCHCFG_REL)).unwrap(),
+            installed_config
+        );
+        assert!(!fx.game_dir.join(OVERLAY_DIR).exists());
+        assert!(!fx.game_dir.join(BACKUP_DIR).exists());
+    }
+}
+
+#[test]
+fn update_preserves_installed_style_unless_explicitly_changed() {
+    let fx = fixture_for(testkit::SOM_GAME_ID);
+    ellinify_core::install::install_overlay_with_style(
+        &fx.game_dir,
+        &fx.game,
+        &fx.mod_,
+        &fx.payload_dir,
+        Some("subtitles"),
+    )
+    .unwrap();
+    let mut new_files = fx.files.clone();
+    for (name, bytes) in &mut new_files {
+        if name == "globalresources_en.subtitles.embb" {
+            *bytes = b"ELLINIFY-UPDATED-subtitles\n".to_vec();
+        }
+    }
+    let updated_mod = build_updated_mod(testkit::SOM_GAME_ID, "0.2.0", &new_files);
+    let updated_payload_dir =
+        testkit::write_fixture_payload_dir(fx.tmp.path().join("staging-v2"), &new_files);
+    let report =
+        install_overlay(&fx.game_dir, &fx.game, &updated_mod, &updated_payload_dir).unwrap();
+    assert_eq!(report.outcome, InstallOutcome::Updated);
+    assert!(report.check.ok);
+    let manifest = backup::load_manifest(&fx.game_dir.join(BACKUP_DIR)).unwrap();
+    assert_eq!(manifest.style.as_deref(), Some("subtitles"));
+    assert_eq!(manifest.mod_version, "0.2.0");
+    assert_eq!(
+        fs::read(
+            fx.game_dir
+                .join("el_overlay/globalbundles/globalresources_en.embb")
+        )
+        .unwrap(),
+        payload_bytes(&new_files, "globalresources_en.subtitles.embb")
+    );
+
+    let unknown = ellinify_core::install::install_overlay_with_style(
+        &fx.game_dir,
+        &fx.game,
+        &updated_mod,
+        &updated_payload_dir,
+        Some("no-such-style"),
+    )
+    .unwrap_err();
+    assert_eq!(unknown.code(), "MOD_STYLE_UNKNOWN");
 }

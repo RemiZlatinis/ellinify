@@ -5,11 +5,24 @@
   "description": "Root validates dist/catalog/v1/catalog.json. #/$defs/backup_manifest and #/$defs/settings provide the machine-readable backup manifest and settings contracts.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "generated_at", "app_min_version", "site_url", "games"],
+  "required": [
+    "schema_version",
+    "generated_at",
+    "app_min_version",
+    "site_url",
+    "games"
+  ],
   "properties": {
-    "schema_version": { "type": "integer", "const": 1 },
-    "generated_at": { "$ref": "#/$defs/dateTime" },
-    "app_min_version": { "$ref": "#/$defs/semver" },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "generated_at": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "app_min_version": {
+      "$ref": "#/$defs/semver"
+    },
     "site_url": {
       "type": "string",
       "format": "uri",
@@ -17,7 +30,9 @@
     },
     "games": {
       "type": "array",
-      "items": { "$ref": "#/$defs/builtGame" }
+      "items": {
+        "$ref": "#/$defs/builtGame"
+      }
     }
   },
   "$defs": {
@@ -61,162 +76,270 @@
     },
     "platform": {
       "type": "string",
-      "enum": ["windows", "linux"]
+      "enum": [
+        "windows",
+        "linux"
+      ]
     },
     "storeKind": {
       "type": "string",
-      "enum": ["steam", "gog"]
+      "enum": [
+        "steam",
+        "gog"
+      ]
     },
     "recipeKind": {
       "type": "string",
-      "enum": ["overlay", "archive"]
+      "enum": [
+        "overlay",
+        "archive"
+      ]
     },
     "strategy": {
       "type": "string",
-      "enum": ["append_end", "insert_after_hotchunk"]
+      "enum": [
+        "append_end",
+        "insert_after_hotchunk"
+      ]
     },
     "gameStore": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["store"],
+      "required": [
+        "store"
+      ],
       "properties": {
-        "store": { "$ref": "#/$defs/storeKind" },
+        "store": {
+          "$ref": "#/$defs/storeKind"
+        },
         "app_id": {
           "oneOf": [
-            { "type": "string", "pattern": "^[0-9]+$" },
-            { "type": "null" }
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "steam_dir_hints": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
     "gameValidation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["strong_markers", "loose_globs"],
+      "required": [
+        "strong_markers",
+        "loose_globs"
+      ],
       "properties": {
         "strong_markers": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/safeRelativePath" }
+          "items": {
+            "$ref": "#/$defs/safeRelativePath"
+          }
         },
         "loose_globs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/safeGlob" }
+          "items": {
+            "$ref": "#/$defs/safeGlob"
+          }
         }
       }
     },
     "payloadFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "sha256", "size"],
+      "required": [
+        "name",
+        "sha256",
+        "size"
+      ],
       "properties": {
-        "name": { "$ref": "#/$defs/fileName" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 }
+        "name": {
+          "$ref": "#/$defs/fileName"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "payloadSpec": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "sha256", "size", "files"],
+      "required": [
+        "url",
+        "sha256",
+        "size",
+        "files"
+      ],
       "properties": {
         "url": {
           "type": "string",
           "format": "uri",
           "pattern": "^(https?|file)://"
         },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
         "files": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/payloadFile" }
+          "items": {
+            "$ref": "#/$defs/payloadFile"
+          }
         }
       }
     },
     "recipeFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["payload_file", "dest"],
+      "required": [
+        "payload_file",
+        "dest"
+      ],
       "properties": {
-        "payload_file": { "$ref": "#/$defs/fileName" },
-        "dest": { "$ref": "#/$defs/safeRelativePath" }
+        "payload_file": {
+          "$ref": "#/$defs/fileName"
+        },
+        "dest": {
+          "$ref": "#/$defs/safeRelativePath"
+        }
       }
     },
     "configLine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "line", "strategy", "require_crlf"],
+      "required": [
+        "path",
+        "line",
+        "strategy",
+        "require_crlf"
+      ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "line": { "$ref": "#/$defs/line" },
-        "strategy": { "$ref": "#/$defs/strategy" },
-        "require_crlf": { "type": "boolean" }
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        },
+        "strategy": {
+          "$ref": "#/$defs/strategy"
+        },
+        "require_crlf": {
+          "type": "boolean"
+        }
       }
     },
     "compatArchiveMode": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "required_payload_files"],
+      "required": [
+        "kind",
+        "required_payload_files"
+      ],
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["som-archive"]
+          "enum": [
+            "som-archive"
+          ]
         },
         "required_payload_files": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/fileName" }
+          "items": {
+            "$ref": "#/$defs/fileName"
+          }
         }
       }
     },
     "recipe": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "files", "config_line"],
+      "required": [
+        "kind",
+        "config_line",
+        "styles"
+      ],
       "properties": {
-        "kind": { "$ref": "#/$defs/recipeKind" },
-        "files": {
+        "kind": {
+          "$ref": "#/$defs/recipeKind"
+        },
+        "config_line": {
+          "$ref": "#/$defs/configLine"
+        },
+        "styles": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/recipeFile" }
-        },
-        "config_line": { "$ref": "#/$defs/configLine" },
-        "compat_archive_mode": { "$ref": "#/$defs/compatArchiveMode" }
+          "items": {
+            "$ref": "#/$defs/recipeStyle"
+          }
+        }
       }
     },
     "backupConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["dir", "legacy_dirs"],
+      "required": [
+        "dir",
+        "legacy_dirs"
+      ],
       "properties": {
-        "dir": { "$ref": "#/$defs/fileName" },
+        "dir": {
+          "$ref": "#/$defs/fileName"
+        },
         "legacy_dirs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/fileName" }
+          "items": {
+            "$ref": "#/$defs/fileName"
+          }
         }
       }
     },
     "changelogEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "date", "items_el"],
+      "required": [
+        "version",
+        "date",
+        "items_el"
+      ],
       "properties": {
-        "version": { "$ref": "#/$defs/semver" },
-        "date": { "$ref": "#/$defs/date" },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
         "items_el": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -240,26 +363,59 @@
         "license"
       ],
       "properties": {
-        "schema_version": { "type": "integer", "const": 1 },
-        "game_id": { "$ref": "#/$defs/id" },
-        "id": { "$ref": "#/$defs/id" },
-        "name_el": { "type": "string", "minLength": 1 },
-        "version": { "$ref": "#/$defs/semver" },
-        "released_at": { "$ref": "#/$defs/date" },
-        "summary_el": { "type": "string", "minLength": 1 },
-        "payload": { "$ref": "#/$defs/payloadSpec" },
-        "recipe": { "$ref": "#/$defs/recipe" },
-        "backup": { "$ref": "#/$defs/backupConfig" },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "game_id": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "released_at": {
+          "$ref": "#/$defs/date"
+        },
+        "summary_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "$ref": "#/$defs/payloadSpec"
+        },
+        "recipe": {
+          "$ref": "#/$defs/recipe"
+        },
+        "backup": {
+          "$ref": "#/$defs/backupConfig"
+        },
         "notes_el": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "changelog_el": {
           "type": "array",
-          "items": { "$ref": "#/$defs/changelogEntry" }
+          "items": {
+            "$ref": "#/$defs/changelogEntry"
+          }
         },
-        "credits_ref": { "$ref": "#/$defs/safeRelativePath" },
-        "license": { "type": "string", "minLength": 1 }
+        "credits_ref": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "builtGame": {
@@ -277,26 +433,48 @@
         "mods"
       ],
       "properties": {
-        "schema_version": { "type": "integer", "const": 1 },
-        "id": { "$ref": "#/$defs/id" },
-        "title": { "type": "string", "minLength": 1 },
-        "title_el": { "type": "string", "minLength": 1 },
-        "summary_el": { "type": "string", "minLength": 1 },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary_el": {
+          "type": "string",
+          "minLength": 1
+        },
         "stores": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/gameStore" }
+          "items": {
+            "$ref": "#/$defs/gameStore"
+          }
         },
         "platforms": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/platform" }
+          "items": {
+            "$ref": "#/$defs/platform"
+          }
         },
-        "validation": { "$ref": "#/$defs/gameValidation" },
+        "validation": {
+          "$ref": "#/$defs/gameValidation"
+        },
         "mods": {
           "type": "array",
-          "items": { "$ref": "#/$defs/builtMod" }
+          "items": {
+            "$ref": "#/$defs/builtMod"
+          }
         }
       }
     },
@@ -313,44 +491,96 @@
         "strategy"
       ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "line": { "$ref": "#/$defs/line" },
-        "original_sha256": { "$ref": "#/$defs/sha256" },
-        "original_size": { "type": "integer", "minimum": 0 },
-        "installed_sha256": { "$ref": "#/$defs/sha256" },
-        "installed_size": { "type": "integer", "minimum": 0 },
-        "strategy": { "$ref": "#/$defs/strategy" }
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        },
+        "original_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "original_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "installed_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "installed_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "strategy": {
+          "$ref": "#/$defs/strategy"
+        }
       }
     },
     "backedUpFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "backup", "sha256", "size"],
+      "required": [
+        "path",
+        "backup",
+        "sha256",
+        "size"
+      ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "backup": { "$ref": "#/$defs/safeRelativePath" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 }
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "backup": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "payloadHash": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sha256", "size"],
+      "required": [
+        "sha256",
+        "size"
+      ],
       "properties": {
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 }
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "createdFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "payload", "sha256", "size"],
+      "required": [
+        "path",
+        "payload",
+        "sha256",
+        "size"
+      ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "payload": { "$ref": "#/$defs/fileName" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 }
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "payload": {
+          "$ref": "#/$defs/fileName"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "archiveEntryRecord": {
@@ -365,12 +595,26 @@
         "installed_size"
       ],
       "properties": {
-        "path": { "$ref": "#/$defs/line" },
-        "payload": { "$ref": "#/$defs/fileName" },
-        "original_size": { "type": "integer", "minimum": 0 },
-        "original_sha256": { "$ref": "#/$defs/sha256" },
-        "installed_sha256": { "$ref": "#/$defs/sha256" },
-        "installed_size": { "type": "integer", "minimum": 0 }
+        "path": {
+          "$ref": "#/$defs/line"
+        },
+        "payload": {
+          "$ref": "#/$defs/fileName"
+        },
+        "original_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "original_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "installed_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "installed_size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "archiveRecord": {
@@ -386,16 +630,35 @@
         "entries"
       ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "backup": { "$ref": "#/$defs/safeRelativePath" },
-        "original_sha256": { "$ref": "#/$defs/sha256" },
-        "original_size": { "type": "integer", "minimum": 0 },
-        "installed_sha256": { "$ref": "#/$defs/sha256" },
-        "installed_size": { "type": "integer", "minimum": 0 },
-        "backend": { "type": "string", "minLength": 1 },
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "backup": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "original_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "original_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "installed_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "installed_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backend": {
+          "type": "string",
+          "minLength": 1
+        },
         "entries": {
           "type": "array",
-          "items": { "$ref": "#/$defs/archiveEntryRecord" }
+          "items": {
+            "$ref": "#/$defs/archiveEntryRecord"
+          }
         }
       }
     },
@@ -412,13 +675,29 @@
         "installed_size"
       ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "payload": { "$ref": "#/$defs/fileName" },
-        "backup": { "$ref": "#/$defs/safeRelativePath" },
-        "original_sha256": { "$ref": "#/$defs/sha256" },
-        "original_size": { "type": "integer", "minimum": 0 },
-        "installed_sha256": { "$ref": "#/$defs/sha256" },
-        "installed_size": { "type": "integer", "minimum": 0 }
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "payload": {
+          "$ref": "#/$defs/fileName"
+        },
+        "backup": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "original_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "original_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "installed_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "installed_size": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "backup_manifest": {
@@ -443,60 +722,152 @@
         "loose"
       ],
       "properties": {
-        "manifest_version": { "type": "integer", "const": 1 },
-        "tool": { "type": "string", "const": "ellinify" },
-        "app_version": { "$ref": "#/$defs/semver" },
-        "game_id": { "$ref": "#/$defs/id" },
-        "mod_id": { "$ref": "#/$defs/id" },
-        "mod_version": { "$ref": "#/$defs/semver" },
-        "recipe_kind": { "$ref": "#/$defs/recipeKind" },
+        "manifest_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "tool": {
+          "type": "string",
+          "const": "ellinify"
+        },
+        "app_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "game_id": {
+          "$ref": "#/$defs/id"
+        },
+        "mod_id": {
+          "$ref": "#/$defs/id"
+        },
+        "mod_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "recipe_kind": {
+          "$ref": "#/$defs/recipeKind"
+        },
+        "style": {
+          "$ref": "#/$defs/id"
+        },
         "status": {
           "type": "string",
-          "enum": ["installing", "installed"]
+          "enum": [
+            "installing",
+            "installed"
+          ]
         },
-        "created_at": { "$ref": "#/$defs/dateTime" },
-        "updated_at": { "$ref": "#/$defs/dateTime" },
-        "game_dir": { "type": "string", "minLength": 1 },
-        "archcfg": { "$ref": "#/$defs/archcfgBackup" },
+        "created_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "game_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "archcfg": {
+          "$ref": "#/$defs/archcfgBackup"
+        },
         "backed_up": {
           "type": "array",
-          "items": { "$ref": "#/$defs/backedUpFile" }
+          "items": {
+            "$ref": "#/$defs/backedUpFile"
+          }
         },
         "payloads": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/fileName" },
-          "additionalProperties": { "$ref": "#/$defs/payloadHash" }
+          "propertyNames": {
+            "$ref": "#/$defs/fileName"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/payloadHash"
+          }
         },
         "created": {
           "type": "array",
-          "items": { "$ref": "#/$defs/createdFile" }
+          "items": {
+            "$ref": "#/$defs/createdFile"
+          }
         },
         "archives": {
           "type": "array",
-          "items": { "$ref": "#/$defs/archiveRecord" }
+          "items": {
+            "$ref": "#/$defs/archiveRecord"
+          }
         },
         "loose": {
           "type": "array",
-          "items": { "$ref": "#/$defs/looseFileRecord" }
+          "items": {
+            "$ref": "#/$defs/looseFileRecord"
+          }
         }
       }
     },
     "settings": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema_version", "manual_game_dirs"],
+      "required": [
+        "schema_version",
+        "manual_game_dirs"
+      ],
       "properties": {
-        "schema_version": { "type": "integer", "const": 1 },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
         "manual_game_dirs": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/id" },
-          "additionalProperties": { "type": "string", "minLength": 1 }
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "catalog_url_override": {
           "oneOf": [
-            { "type": "string", "minLength": 1 },
-            { "type": "null" }
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
           ]
+        }
+      }
+    },
+    "recipeStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name_el",
+        "description_el",
+        "files"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/recipeFile"
+          }
+        },
+        "compat_archive_mode": {
+          "$ref": "#/$defs/compatArchiveMode"
         }
       }
     }

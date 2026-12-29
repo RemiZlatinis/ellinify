@@ -31,7 +31,7 @@ Catalog precedence: explicit `--catalog-file` / `--catalog-url` > settings `cata
 ellinify-cli catalog validate --catalog <built-catalog.json>
 ellinify-cli detect [--json]
 ellinify-cli status [--json]
-ellinify-cli install --game-id <id> [--game-dir <path>] [--mode overlay|archive] [--json]
+ellinify-cli install --game-id <id> [--game-dir <path>] [--mode overlay|archive] [--style <id>] [--json]
 ellinify-cli check   --game-id <id> [--game-dir <path>] [--json]
 ellinify-cli restore --game-id <id> [--game-dir <path>] [--json]
 ```
@@ -39,10 +39,16 @@ ellinify-cli restore --game-id <id> [--game-dir <path>] [--json]
 - `--game-dir <path>` validates the folder and saves it as the manual override for the game in the
   config dir (so a following `status`/`check`/`restore` with the same `--config-dir` reuses it).
 - `install` emits progress lines to stderr; `restore` is silent on success.
-- `install --mode archive` is available only for games with `compat_archive_mode` (Shadow of
-  Mordor GOTY); otherwise exits `3` with `ARCHIVE_MODE_UNAVAILABLE`. Archive mode requires fake
-  game `.arch05` archives containing the target LTAR entries (see core tests); legacy overlay
-  restore is supported, legacy archive restore is refused with `RESTORE_REFUSED`.
+- `install --style <id>` selects a recipe style (`full` or `subtitles` for v0.2.0 mods). When
+  omitted, the installed manifest style is preserved (updates/repairs/style-preserving reinstall),
+  otherwise the first style (`full`) is used. Unknown style ids exit `3` with
+  `MOD_STYLE_UNKNOWN`. `state.games[].mods[].installState.installedStyle` reports the style;
+  overlay checks include a `style` item (9 items total).
+- `install --mode archive` is available only for games/styles with `compat_archive_mode` (Shadow
+  of Mordor GOTY, `full` or `subtitles`); otherwise exits `3` with `ARCHIVE_MODE_UNAVAILABLE`.
+  Archive mode requires fake game `.arch05` archives containing the target LTAR entries (see core
+  tests); legacy overlay restore (v0.1/v0.2) is supported, legacy archive restore is refused with
+  `RESTORE_REFUSED`.
 
 ### JSON on stdout (`--json`)
 
@@ -64,12 +70,13 @@ On failure stdout is empty; the error (code, Greek message, optional detail) is 
 |---|---|
 | `0` | Success |
 | `2` | Usage error (clap) or validation failure (`catalog validate`, invalid `--kind`, conflicting flags) |
-| `3` | Operation failed (`ApiError`, e.g. `GAME_DIR_INVALID`, `CONFIG_INVALID_CRLF`, `ARCHIVE_MODE_UNAVAILABLE`) |
+| `3` | Operation failed (`ApiError`, e.g. `GAME_DIR_INVALID`, `CONFIG_INVALID_CRLF`, `MOD_STYLE_UNKNOWN`, `ARCHIVE_MODE_UNAVAILABLE`) |
 
 ## Fixtures
 
-`bun run fixtures:make -- --out <dir>` creates fake game trees and a fixture built catalog with
-`file://` URLs to the committed payload zips (works offline, for tests/CLI/E2E):
+`bun run fixtures:make -- --out <dir>` creates fake game trees and a fixture built catalog
+(`recipe.styles` full + subtitles) with `file://` URLs to the v0.2.0 payload zips in
+`catalog/payloads/` (run `bun run payloads:fetch` first; works offline afterwards):
 
 ```sh
 bun run fixtures:make -- --out /tmp/ellinify-fixtures
@@ -83,7 +90,8 @@ Flags:
 - `--kind som|sow|all` (default `all`)
 - `--site-url <url>`: use `${url}/downloads/<archive>` payload URLs instead of `file://`
 - `--legacy-installed`: also create `games/{som,sow}-legacy` trees with `_greek_mod_backup`
-  (legacy overlay install, real payload files, valid legacy manifest)
+  (legacy overlay install, real payload files, valid v0.2-style legacy manifest with
+  `"style": "full"`)
 - `--legacy-som`, `--legacy-sow`: per-game legacy trees
 - `--other-mod`: create `games/{som,sow}-other-mod` trees with another mod's archcfg marker
 

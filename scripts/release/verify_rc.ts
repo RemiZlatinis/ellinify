@@ -21,6 +21,7 @@ import {
 } from "node:fs";
 import { arch as osArch, cpus, homedir, release as osRelease, type as osType, version as osVersion } from "node:os";
 import { extname, join, relative, resolve, sep } from "node:path";
+import { PAYLOAD_SOURCES } from "../payloads/fetch.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 export const RC_SITE_URL = "http://127.0.0.1:8787";
@@ -36,7 +37,11 @@ const CATALOG_URL = `${RC_SITE_URL}/catalog/v1/catalog.json`;
 const SOM_GAME_ID = "shadow-of-mordor-goty";
 const SOW_GAME_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
-const MOD_VERSION = "0.1.0";
+const MOD_VERSION = "0.2.0";
+const MOD_STYLES = ["full", "subtitles"] as const;
+const EXPECTED_PAYLOAD_BY_ARCHIVE = new Map(
+  PAYLOAD_SOURCES.map((source) => [source.archive, source]),
+);
 
 const HOME_DIR = process.env.HOME ?? homedir();
 const CARGO_BIN_DIR = join(HOME_DIR, ".cargo", "bin");
@@ -171,6 +176,26 @@ export function snapshotTree(root: string): TreeSnapshot {
 
 export function treeSnapshotDigest(snapshot: TreeSnapshot): string {
   return sha256Hex(JSON.stringify(snapshot));
+}
+
+/** True when `url` is one of the pinned GitHub Releases payload URLs from the mod repos. */
+export function isExpectedModReleaseUrl(url: string): boolean {
+  return PAYLOAD_SOURCES.some((source) => source.url === url);
+}
+
+/** Built catalog payload URL must stay an external GitHub Releases URL, not the site URL. */
+export function isExternalModReleaseUrl(url: string, archive: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  if (parsed.hostname !== "github.com") return false;
+  if (!parsed.pathname.startsWith("/RemiZlatinis/")) return false;
+  if (!parsed.pathname.includes(`/releases/download/v${MOD_VERSION}/`)) return false;
+  return parsed.pathname.endsWith(`/${archive}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -454,8 +479,19 @@ let catalogInfo: {
   catalogFileHash: string;
   catalogGeneratedAt: string;
   siteUrl: string;
-  payloads: Record<string, { archive: string; sha256: string; size: number; gameId: string }>;
-  games: Array<{ id: string; modId: string; version: string; payloadUrl: string; payloadSha256: string; payloadSize: number }>;
+  payloads: Record<
+    string,
+    { archive: string; url: string; sha256: string; size: number; gameId: string }
+  >;
+  games: Array<{
+    id: string;
+    modId: string;
+    version: string;
+    styles: string[];
+    payloadUrl: string;
+    payloadSha256: string;
+    payloadSize: number;
+  }>;
 } | null = null;
 let websiteDistCatalogHash: string | null = null;
 let servedCatalog: JsonObject | null = null;
@@ -494,6 +530,7 @@ function normalizeInstallState(installState: JsonObject): JsonObject {
     installedVersion: installState.installedVersion ?? null,
     installedAt: installState.installedAt ?? null,
     mode: installState.mode ?? null,
+    installedStyle: installState.installedStyle ?? null,
     checkOk: check === null ? null : check.ok ?? null,
   };
 }
@@ -567,7 +604,39 @@ async function stepEnvironment(ctx: StepContext): Promise<JsonObject> {
   ctx.check(environmentVersions.cargo?.startsWith("cargo "), "cargo version reported");
 
   await ctx.run(BUN_BIN, ["install", "--frozen-lockfile"], { displayBinary: "bun" });
-  return { versions: { ...environmentVersions }, os: osInfo, cargoPath: CARGO_BIN_DIR };
+
+  // Probe the GitHub Releases payload assets that the built catalog will reference.
+  const githubReleaseAssets: Array<{
+    archive: string;
+    url: string;
+    status: number;
+    contentLength: number | null;
+  }> = [];
+  for (const source of PAYLOAD_SOURCES) {
+    const response = await fetch(source.url, { method: "HEAD", redirect: "follow" });
+    const lengthHeader = response.headers.get("content-length");
+    const contentLength = lengthHeader === null ? null : Number(lengthHeader);
+    ctx.log(
+      `HEAD ${source.url} -> status=${response.status} content-length=${lengthHeader ?? "(none)"} expected=${source.size}`,
+    );
+    ctx.check(response.status === 200, `GitHub release asset reachable (HTTP 200): ${source.archive}`);
+    ctx.check(
+      contentLength === null || contentLength === source.size,
+      `GitHub release asset content-length matches ${source.size}: ${source.archive}`,
+    );
+    githubReleaseAssets.push({
+      archive: source.archive,
+      url: source.url,
+      status: response.status,
+      contentLength,
+    });
+  }
+  return {
+    versions: { ...environmentVersions },
+    os: osInfo,
+    cargoPath: CARGO_BIN_DIR,
+    githubReleaseAssets,
+  };
 }
 
 async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
@@ -611,8 +680,24 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
     "built catalog game ids are shadow-of-mordor-goty and shadow-of-war",
   );
 
-  const payloads: Record<string, { archive: string; sha256: string; size: number; gameId: string }> = {};
-  const gameSummaries: Array<{ id: string; modId: string; version: string; payloadUrl: string; payloadSha256: string; payloadSize: number }> = [];
+  ctx.check(
+    sha256Hex(readFileSync(websiteGeneratedCatalogPath)) === catalogHash,
+    "website/src/generated catalog copy byte-identical to dist catalog",
+  );
+
+  const payloads: Record<
+    string,
+    { archive: string; url: string; sha256: string; size: number; gameId: string }
+  > = {};
+  const gameSummaries: Array<{
+    id: string;
+    modId: string;
+    version: string;
+    styles: string[];
+    payloadUrl: string;
+    payloadSha256: string;
+    payloadSize: number;
+  }> = [];
   for (const game of games) {
     const gameId = asString(game.id, "game.id");
     const mods = asArray(game.mods, `game ${gameId} mods`).map((item, index) =>
@@ -620,14 +705,64 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
     );
     ctx.check(mods.length === 1, `game ${gameId} has 1 mod`);
     const mod = mods[0]!;
+    const modVersion = asString(mod.version, `game ${gameId} mod.version`);
+    ctx.check(modVersion === MOD_VERSION, `${gameId} mod version == ${MOD_VERSION}`);
+    const recipe = asObject(mod.recipe, `game ${gameId} recipe`);
+    const styleDefs = asArray(recipe.styles, `game ${gameId} recipe.styles`).map((style, index) =>
+      asObject(style, `game ${gameId} style[${index}]`),
+    );
+    const styleIds = styleDefs.map((style) => asString(style.id, `${gameId} style.id`));
+    ctx.check(
+      JSON.stringify(styleIds) === JSON.stringify(MOD_STYLES),
+      `${gameId} styles are [${MOD_STYLES.join(", ")}] (got ${styleIds.join(", ")})`,
+    );
+    for (const style of styleDefs) {
+      const files = asArray(style.files, `${gameId} style files`);
+      ctx.check(files.length > 0, `${gameId} style ${String(style.id)} has overlay files`);
+    }
+
     const payload = asObject(mod.payload, `game ${gameId} payload`);
     const url = asString(payload.url, `game ${gameId} payload.url`);
     const payloadSha = asString(payload.sha256, `game ${gameId} payload.sha256`);
     const payloadSize = Number(payload.size);
-    const expectedPrefix = `${RC_SITE_URL}/downloads/`;
-    ctx.check(url.startsWith(expectedPrefix), `${gameId} payload URL is local site URL (${url})`);
     const archive = url.slice(url.lastIndexOf("/") + 1);
     ctx.check(archive.endsWith(".zip"), `${gameId} payload URL ends with .zip`);
+    ctx.check(
+      isExternalModReleaseUrl(url, archive) && isExpectedModReleaseUrl(url),
+      `${gameId} payload URL is the pinned GitHub Releases mod asset (${url})`,
+    );
+    ctx.check(
+      !url.startsWith(`${RC_SITE_URL}/`),
+      `${gameId} payload URL is not the local site mirror URL`,
+    );
+    const expectedSource = EXPECTED_PAYLOAD_BY_ARCHIVE.get(archive);
+    ctx.check(expectedSource !== undefined, `${gameId} archive is a known v0.2.0 mod payload`);
+    if (expectedSource) {
+      ctx.check(payloadSha === expectedSource.sha256, `${gameId} payload sha256 matches payload source`);
+      ctx.check(payloadSize === expectedSource.size, `${gameId} payload size matches payload source`);
+      const builtFiles = asArray(payload.files, `game ${gameId} payload.files`)
+        .map((file, index) => asObject(file, `game ${gameId} payload.files[${index}]`))
+        .map((file) => ({
+          name: asString(file.name, "payload file name"),
+          sha256: asString(file.sha256, "payload file sha256"),
+          size: Number(file.size),
+        }))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      ctx.check(
+        JSON.stringify(builtFiles) === JSON.stringify(expectedSource.files),
+        `${gameId} built payload.files match the source file metadata`,
+      );
+      for (const style of styleDefs) {
+        for (const rawFile of asArray(style.files, `${gameId} style files`)) {
+          const file = asObject(rawFile, `${gameId} style file`);
+          const payloadFile = asString(file.payload_file, `${gameId} style payload_file`);
+          ctx.check(
+            expectedSource.files.some((item) => item.name === payloadFile),
+            `${gameId} style ${String(style.id)} references payload file ${payloadFile}`,
+          );
+        }
+      }
+    }
     ctx.check(/^[0-9a-f]{64}$/.test(payloadSha), `${gameId} payload sha256 is 64 hex chars`);
     ctx.check(Number.isInteger(payloadSize) && payloadSize > 0, `${gameId} payload size is positive`);
 
@@ -640,15 +775,26 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
       ctx.check(sha256Hex(data) === payloadSha, `sha256 matches catalog: ${relToRepo(zipPath)}`);
       ctx.check(data.length === payloadSize, `size matches catalog: ${relToRepo(zipPath)}`);
     }
-    payloads[archive] = { archive, sha256: payloadSha, size: payloadSize, gameId };
+    payloads[archive] = { archive, url, sha256: payloadSha, size: payloadSize, gameId };
     gameSummaries.push({
       id: gameId,
       modId: asString(mod.id, "mod.id"),
-      version: asString(mod.version, "mod.version"),
+      version: modVersion,
+      styles: styleIds,
       payloadUrl: url,
       payloadSha256: payloadSha,
       payloadSize,
     });
+  }
+
+  const checksumsPath = join(REPO_ROOT, "dist", "checksums.sha256");
+  ctx.check(existsSync(checksumsPath), "dist/checksums.sha256 exists");
+  const checksumsText = readFileSync(checksumsPath, "utf8");
+  for (const archive of Object.keys(payloads).sort()) {
+    ctx.check(
+      checksumsText.includes(`downloads/${archive}`),
+      `dist/checksums.sha256 includes downloads/${archive}`,
+    );
   }
 
   catalogInfo = {
@@ -664,6 +810,7 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
     catalogGeneratedAt: catalogInfo.catalogGeneratedAt,
     siteUrl: catalogInfo.siteUrl,
     payloads,
+    games: gameSummaries,
   };
 }
 
@@ -826,11 +973,21 @@ async function stepHttpServeAndFetch(ctx: StepContext): Promise<JsonObject> {
   ctx.check(catalog.generated_at === RC_CATALOG_GENERATED_AT, "HTTP catalog generated_at deterministic");
   ctx.echo(`HTTP catalog sha256=${catalogHash}`);
 
-  // Payload zips over HTTP.
+  // Payload URLs stay on GitHub Releases; the site also serves a local mirror copy.
   const games = asArray(catalog.games, "catalog.games").map((item, index) =>
     asObject(item, `catalog.games[${index}]`),
   );
-  const zipResults: Array<{ gameId: string; url: string; status: number; sha256: string; size: number }> = [];
+  const zipResults: Array<{
+    gameId: string;
+    url: string;
+    archive: string;
+    mirrorUrl: string;
+    mirrorStatus: number;
+    githubHeadStatus: number;
+    githubContentLength: number | null;
+    sha256: string;
+    size: number;
+  }> = [];
   for (const game of games) {
     const gameId = asString(game.id, "game.id");
     const mods = asArray(game.mods, `game ${gameId} mods`).map((item, index) =>
@@ -841,26 +998,62 @@ async function stepHttpServeAndFetch(ctx: StepContext): Promise<JsonObject> {
       const url = asString(payload.url, `game ${gameId} payload.url`);
       const expectedSha = asString(payload.sha256, `game ${gameId} payload.sha256`);
       const expectedSize = Number(payload.size);
-      const parsedUrl = new URL(url);
-      ctx.check(parsedUrl.origin === RC_SITE_URL, `${gameId} payload URL origin is ${RC_SITE_URL}`);
-      ctx.check(parsedUrl.pathname.startsWith("/downloads/"), `${gameId} payload URL under /downloads/`);
-      const response = await fetch(url);
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      const sha = sha256Hex(bytes);
-      ctx.log(
-        `GET ${url} -> status=${response.status} content-type=${response.headers.get("content-type") ?? ""} size=${bytes.length} sha256=${sha}`,
-      );
-      ctx.check(response.status === 200, `GET ${parsedUrl.pathname} -> 200`);
+      const archive = url.slice(url.lastIndexOf("/") + 1);
       ctx.check(
-        (response.headers.get("content-type") ?? "").includes("application/zip"),
-        `${parsedUrl.pathname} content-type is application/zip`,
+        isExternalModReleaseUrl(url, archive) && isExpectedModReleaseUrl(url),
+        `${gameId} catalog payload URL is GitHub Releases mod asset`,
       );
-      ctx.check(bytes.length === expectedSize, `${parsedUrl.pathname} HTTP size matches catalog (${expectedSize})`);
-      ctx.check(sha === expectedSha, `${parsedUrl.pathname} HTTP sha256 matches catalog`);
-      zipResults.push({ gameId, url, status: response.status, sha256: sha, size: bytes.length });
+      ctx.check(
+        !url.startsWith(`${RC_SITE_URL}/`),
+        `${gameId} catalog payload URL is not the local mirror`,
+      );
+
+      // Local mirror served by the static site (fallback download).
+      const mirrorPath = `/downloads/${archive}`;
+      const mirrorUrl = `${RC_SITE_URL}${mirrorPath}`;
+      const mirrorResponse = await fetch(mirrorUrl);
+      const mirrorBytes = new Uint8Array(await mirrorResponse.arrayBuffer());
+      const mirrorSha = sha256Hex(mirrorBytes);
+      ctx.log(
+        `GET ${mirrorPath} (mirror) -> status=${mirrorResponse.status} content-type=${mirrorResponse.headers.get("content-type") ?? ""} size=${mirrorBytes.length} sha256=${mirrorSha}`,
+      );
+      ctx.check(mirrorResponse.status === 200, `GET ${mirrorPath} -> 200`);
+      ctx.check(
+        (mirrorResponse.headers.get("content-type") ?? "").includes("application/zip"),
+        `${mirrorPath} content-type is application/zip`,
+      );
+      ctx.check(
+        mirrorBytes.length === expectedSize,
+        `${mirrorPath} mirror size matches catalog (${expectedSize})`,
+      );
+      ctx.check(mirrorSha === expectedSha, `${mirrorPath} mirror sha256 matches catalog`);
+
+      // External GitHub Releases asset referenced by the catalog (HEAD; full GET in CLI E2E).
+      const githubResponse = await fetch(url, { method: "HEAD", redirect: "follow" });
+      const lengthHeader = githubResponse.headers.get("content-length");
+      const githubContentLength = lengthHeader === null ? null : Number(lengthHeader);
+      ctx.log(
+        `HEAD ${url} -> status=${githubResponse.status} content-length=${lengthHeader ?? "(none)"}`,
+      );
+      ctx.check(githubResponse.status === 200, `HEAD GitHub payload asset ${archive} -> 200`);
+      ctx.check(
+        githubContentLength === null || githubContentLength === expectedSize,
+        `GitHub payload asset ${archive} content-length matches catalog (${expectedSize})`,
+      );
+      zipResults.push({
+        gameId,
+        url,
+        archive,
+        mirrorUrl,
+        mirrorStatus: mirrorResponse.status,
+        githubHeadStatus: githubResponse.status,
+        githubContentLength,
+        sha256: mirrorSha,
+        size: mirrorBytes.length,
+      });
     }
   }
-  ctx.check(zipResults.length === 2, "fetched both payload zips over HTTP with verified sha256/size");
+  ctx.check(zipResults.length === 2, "verified both payload mirrors and GitHub release asset URLs");
 
   // Greek pages over HTTP.
   const pageChecks: Array<{ route: string; status: number; markers: string[] }> = [];
@@ -1014,6 +1207,99 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     const expectedPayloadSize = Number(payloadSpec.size);
     const payloadUrl = asString(payloadSpec.url, `${gameId} payload.url`);
     const payloadArchive = payloadUrl.slice(payloadUrl.lastIndexOf("/") + 1);
+    ctx.check(
+      isExternalModReleaseUrl(payloadUrl, payloadArchive) && isExpectedModReleaseUrl(payloadUrl),
+      `${gameId} CLI E2E catalog payload URL is the GitHub Releases mod asset`,
+    );
+
+    const payloadFileMeta = new Map<string, { sha256: string; size: number }>();
+    for (const rawFile of asArray(payloadSpec.files, `${gameId} payload.files`)) {
+      const file = asObject(rawFile, `${gameId} payload file`);
+      payloadFileMeta.set(asString(file.name, `${gameId} payload file name`), {
+        sha256: asString(file.sha256, `${gameId} payload file sha256`),
+        size: Number(file.size),
+      });
+    }
+    const recipe = asObject(catalogMod.recipe, `${gameId} recipe`);
+    const styleFiles = new Map<
+      string,
+      Array<{ dest: string; payloadFile: string; sha256: string; size: number }>
+    >();
+    for (const rawStyle of asArray(recipe.styles, `${gameId} recipe.styles`)) {
+      const style = asObject(rawStyle, `${gameId} style`);
+      const styleId = asString(style.id, `${gameId} style id`);
+      const files = asArray(style.files, `${gameId} style ${styleId} files`).map((rawFile) => {
+        const file = asObject(rawFile, `${gameId} style ${styleId} file`);
+        const payloadFile = asString(file.payload_file, `${gameId} style payload_file`);
+        const meta = payloadFileMeta.get(payloadFile);
+        assertCondition(meta !== undefined, `${gameId} payload metadata for ${payloadFile}`);
+        return {
+          dest: asString(file.dest, `${gameId} style dest`),
+          payloadFile,
+          sha256: meta.sha256,
+          size: meta.size,
+        };
+      });
+      styleFiles.set(styleId, files);
+    }
+    ctx.check(
+      JSON.stringify([...styleFiles.keys()]) === JSON.stringify(MOD_STYLES),
+      `${gameId} catalog exposes styles full and subtitles`,
+    );
+
+    const manifestPath = join(gameDir, "_ellinify_backup/manifest.json");
+    const readManifest = (what: string): JsonObject =>
+      asObject(
+        parseJsonText(readFileSync(manifestPath, "utf8"), `${gameId} manifest ${what}`),
+        `${gameId} manifest ${what}`,
+      );
+
+    const verifyStyleInstalled = (styleId: string, label: string): void => {
+      const files = styleFiles.get(styleId);
+      assertCondition(files !== undefined, `${gameId} style ${styleId} present in catalog`);
+      const manifestNow = readManifest(label);
+      const createdEntries = asArray(manifestNow.created, `${gameId} manifest.created ${label}`).map(
+        (item, index) => asObject(item, `${gameId} manifest.created[${index}]`),
+      );
+      const createdPaths = createdEntries
+        .map((entry) => asString(entry.path, `${gameId} created path`))
+        .sort();
+      const expectedPaths = files.map((file) => file.dest).sort();
+      ctx.check(
+        JSON.stringify(createdPaths) === JSON.stringify(expectedPaths),
+        `${gameId} ${label} manifest.created matches ${styleId} style destinations`,
+      );
+      for (const file of files) {
+        const targetPath = join(gameDir, file.dest);
+        ctx.check(existsSync(targetPath), `${gameId} ${label} overlay file exists: ${file.dest}`);
+        if (!existsSync(targetPath)) continue;
+        const data = readFileSync(targetPath);
+        ctx.check(
+          sha256Hex(data) === file.sha256,
+          `${gameId} ${label} overlay sha256 matches ${styleId} payload ${file.payloadFile}: ${file.dest}`,
+        );
+        ctx.check(
+          data.length === file.size,
+          `${gameId} ${label} overlay size matches ${styleId} payload: ${file.dest}`,
+        );
+        const createdEntry = createdEntries.find((entry) => entry.path === file.dest);
+        ctx.check(
+          createdEntry !== undefined &&
+            createdEntry.payload === file.payloadFile &&
+            createdEntry.sha256 === file.sha256 &&
+            Number(createdEntry.size) === file.size,
+          `${gameId} ${label} manifest.created entry matches ${styleId}: ${file.dest}`,
+        );
+      }
+      const overlayTree = snapshotTree(join(gameDir, "el_overlay"));
+      const overlayFiles = Object.keys(overlayTree.files)
+        .map((rel) => `el_overlay/${rel}`)
+        .sort();
+      ctx.check(
+        JSON.stringify(overlayFiles) === JSON.stringify(expectedPaths),
+        `${gameId} ${label} el_overlay contains exactly the ${styleId} files`,
+      );
+    };
 
     // 1. detect --json
     const detect = await runCliJson(ctx, baseArgs, ["detect", "--json"], `${gameId} detect`);
@@ -1032,6 +1318,7 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     const statusBefore = await runCliJson(ctx, baseArgs, ["status", "--json"], `${gameId} status before`);
     const statusBeforeMod = modInstallState(statusBefore.json, gameId);
     ctx.check(statusBeforeMod.status === "not_installed", `${gameId} status before install is not_installed`);
+    ctx.check(statusBeforeMod.installedStyle === null, `${gameId} status before install has installedStyle null`);
     const statusBeforeCatalog = asObject(statusBefore.json.catalog, `${gameId} status catalog`);
     const statusSource = asString(statusBeforeCatalog.source, `${gameId} status catalog.source`);
     ctx.check(
@@ -1040,46 +1327,54 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     );
     ctx.check(statusBeforeCatalog.error === null, `${gameId} status catalog.error == null`);
 
-    // 3. install --json
-    const install = await runCliJson(
+    // 3. install --style full (real GitHub Releases payload download over HTTPS)
+    const installFull = await runCliJson(
       ctx,
       baseArgs,
-      ["install", "--game-id", gameId, "--game-dir", gameDir, "--json"],
-      `${gameId} install`,
+      ["install", "--game-id", gameId, "--game-dir", gameDir, "--style", "full", "--json"],
+      `${gameId} install full`,
     );
-    ctx.check(install.json.gameId === gameId, `${gameId} install result gameId matches`);
-    ctx.check(install.json.modId === MOD_ID, `${gameId} install result modId == greek-el`);
-    ctx.check(install.json.version === MOD_VERSION, `${gameId} install result version == 0.1.0`);
+    ctx.check(installFull.json.gameId === gameId, `${gameId} install full result gameId matches`);
+    ctx.check(installFull.json.modId === MOD_ID, `${gameId} install full result modId == greek-el`);
     ctx.check(
-      typeof install.json.installedPath === "string" &&
-        resolve(install.json.installedPath) === resolve(gameDir),
-      `${gameId} install installedPath matches fake game dir`,
+      installFull.json.version === MOD_VERSION,
+      `${gameId} install full result version == ${MOD_VERSION}`,
     );
-    ctx.check(install.stderr.includes("%"), `${gameId} install emitted progress lines on stderr`);
-    const installCheck = checkReportSummary(install.json.check, `${gameId} install check`);
-    ctx.check(installCheck.ok, `${gameId} install check.ok == true`);
-    ctx.check(installCheck.itemCount > 0, `${gameId} install check has items`);
-    ctx.check(installCheck.failItems.length === 0, `${gameId} install check has no fail items`);
-    const installState = asObject(install.json.state, `${gameId} install state`);
-    const installModState = modInstallState(installState, gameId);
-    ctx.check(installModState.status === "installed", `${gameId} install state status == installed`);
-    ctx.check(installModState.installedModId === MOD_ID, `${gameId} install state installedModId == greek-el`);
     ctx.check(
-      installModState.installedVersion === MOD_VERSION,
-      `${gameId} install state installedVersion == 0.1.0`,
+      typeof installFull.json.installedPath === "string" &&
+        resolve(installFull.json.installedPath) === resolve(gameDir),
+      `${gameId} install full installedPath matches fake game dir`,
     );
-    ctx.check(installModState.mode === "overlay", `${gameId} install state mode == overlay`);
-    ctx.check(typeof installModState.installedAt === "string" && installModState.installedAt.length > 0,
-      `${gameId} install state has installedAt`);
-    const installGame = findGame(installState, gameId);
+    ctx.check(installFull.stderr.includes("%"), `${gameId} install full emitted progress lines on stderr`);
+    const installFullCheck = checkReportSummary(installFull.json.check, `${gameId} install full check`);
+    ctx.check(installFullCheck.ok, `${gameId} install full check.ok == true`);
+    ctx.check(installFullCheck.itemCount === 9, `${gameId} install full check has 9 items (incl. style)`);
+    ctx.check(installFullCheck.failItems.length === 0, `${gameId} install full check has no fail items`);
+    ctx.check(
+      installFullCheck.items.some((item) => item.id === "style" && item.status === "ok"),
+      `${gameId} install full check includes style ok`,
+    );
+    const installFullState = asObject(installFull.json.state, `${gameId} install full state`);
+    const installFullModState = modInstallState(installFullState, gameId);
+    ctx.check(installFullModState.status === "installed", `${gameId} install full state status == installed`);
+    ctx.check(installFullModState.installedModId === MOD_ID, `${gameId} install full state installedModId == greek-el`);
+    ctx.check(
+      installFullModState.installedVersion === MOD_VERSION,
+      `${gameId} install full state installedVersion == ${MOD_VERSION}`,
+    );
+    ctx.check(installFullModState.mode === "overlay", `${gameId} install full state mode == overlay`);
+    ctx.check(installFullModState.installedStyle === "full", `${gameId} install full state installedStyle == full`);
+    ctx.check(
+      typeof installFullModState.installedAt === "string" && installFullModState.installedAt.length > 0,
+      `${gameId} install full state has installedAt`,
+    );
+    const installGame = findGame(installFullState, gameId);
     const installLocation = asObject(installGame.install, `${gameId} install location`);
     ctx.check(installLocation.status === "ok", `${gameId} active install location status == ok`);
     const activeLocation = asObject(installLocation.active, `${gameId} active location`);
     ctx.check(activeLocation.source === "manual", `${gameId} active location source == manual`);
 
-    // Cache verification: real payload downloaded over HTTP into temp cache with matching hash.
-    // AppPaths::payloads_cache_dir() is <cache-dir>/payloads, and payload::acquire_payload caches
-    // at <payloads-cache-dir>/downloads/<sha256>.zip.
+    // Cache verification: real payload downloaded over HTTPS from GitHub Releases into temp cache.
     const cacheDownloadsDir = join(cacheDir, "payloads", "downloads");
     const cacheZipPath = join(cacheDownloadsDir, `${expectedPayloadSha}.zip`);
     ctx.check(
@@ -1094,21 +1389,21 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
       : [];
     ctx.check(cacheZips.length === 1, `${gameId} cache has exactly 1 downloaded payload zip`);
 
-    // Backup manifest + pristine backup verification.
+    // Backup manifest + pristine backup verification (full style).
     const backupDir = join(gameDir, "_ellinify_backup");
     ctx.check(existsSync(backupDir), `${gameId} _ellinify_backup exists after install`);
-    const manifestPath = join(backupDir, "manifest.json");
     ctx.check(existsSync(manifestPath), `${gameId} backup manifest.json exists`);
-    const manifest = asObject(parseJsonText(readFileSync(manifestPath, "utf8"), `${gameId} manifest`), `${gameId} manifest`);
-    ctx.check(manifest.manifest_version === 1, `${gameId} manifest_version == 1`);
-    ctx.check(manifest.tool === "ellinify", `${gameId} manifest tool == ellinify`);
-    ctx.check(manifest.game_id === gameId, `${gameId} manifest game_id matches`);
-    ctx.check(manifest.mod_id === MOD_ID, `${gameId} manifest mod_id == greek-el`);
-    ctx.check(manifest.mod_version === MOD_VERSION, `${gameId} manifest mod_version == 0.1.0`);
-    ctx.check(manifest.recipe_kind === "overlay", `${gameId} manifest recipe_kind == overlay`);
-    ctx.check(manifest.status === "installed", `${gameId} manifest status == installed`);
-    const manifestCreatedAt = asString(manifest.created_at, `${gameId} manifest.created_at`);
-    const archcfgManifest = asObject(manifest.archcfg, `${gameId} manifest.archcfg`);
+    const manifestFull = readManifest("after full install");
+    ctx.check(manifestFull.manifest_version === 1, `${gameId} manifest_version == 1`);
+    ctx.check(manifestFull.tool === "ellinify", `${gameId} manifest tool == ellinify`);
+    ctx.check(manifestFull.game_id === gameId, `${gameId} manifest game_id matches`);
+    ctx.check(manifestFull.mod_id === MOD_ID, `${gameId} manifest mod_id == greek-el`);
+    ctx.check(manifestFull.mod_version === MOD_VERSION, `${gameId} manifest mod_version == ${MOD_VERSION}`);
+    ctx.check(manifestFull.recipe_kind === "overlay", `${gameId} manifest recipe_kind == overlay`);
+    ctx.check(manifestFull.style === "full", `${gameId} manifest style == full after full install`);
+    ctx.check(manifestFull.status === "installed", `${gameId} manifest status == installed`);
+    const manifestCreatedAt = asString(manifestFull.created_at, `${gameId} manifest.created_at`);
+    const archcfgManifest = asObject(manifestFull.archcfg, `${gameId} manifest.archcfg`);
     ctx.check(
       archcfgManifest.original_sha256 === originalArchcfgSha,
       `${gameId} manifest archcfg.original_sha256 matches original`,
@@ -1120,36 +1415,13 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
       backupConfigBytes.equals(originalArchcfg) && sha256Hex(backupConfigBytes) === originalArchcfgSha,
       `${gameId} backup config bytes identical to original`,
     );
-    const backedUpEntries = asArray(manifest.backed_up, `${gameId} manifest.backed_up`);
+    const backedUpEntries = asArray(manifestFull.backed_up, `${gameId} manifest.backed_up`);
     const configBackupEntry = backedUpEntries
       .map((item, index) => asObject(item, `${gameId} backed_up[${index}]`))
       .find((item) => item.path === "x64/default.archcfg");
     ctx.check(configBackupEntry !== undefined, `${gameId} manifest backed_up records x64/default.archcfg`);
     ctx.check(configBackupEntry?.sha256 === originalArchcfgSha, `${gameId} backed_up sha256 matches original`);
-
-    // Overlay files written atomically with manifest hashes; no foreign files.
-    const createdEntries = asArray(manifest.created, `${gameId} manifest.created`).map((item, index) =>
-      asObject(item, `${gameId} manifest.created[${index}]`),
-    );
-    const createdPaths: string[] = [];
-    for (const entry of createdEntries) {
-      const relPath = asString(entry.path, `${gameId} created path`);
-      createdPaths.push(relPath);
-      const targetPath = join(gameDir, relPath);
-      ctx.check(existsSync(targetPath), `${gameId} overlay file exists: ${relPath}`);
-      const data = readFileSync(targetPath);
-      ctx.check(sha256Hex(data) === asString(entry.sha256, `${gameId} created sha256`), `${gameId} overlay hash matches: ${relPath}`);
-      ctx.check(data.length === Number(entry.size), `${gameId} overlay size matches: ${relPath}`);
-    }
-    ctx.check(createdPaths.length >= 2, `${gameId} manifest.created has overlay files`);
-    const overlayTreeBeforeReinstall = snapshotTree(join(gameDir, "el_overlay"));
-    const overlayFiles = Object.keys(overlayTreeBeforeReinstall.files)
-      .map((rel) => `el_overlay/${rel}`)
-      .sort();
-    ctx.check(
-      JSON.stringify(overlayFiles) === JSON.stringify([...createdPaths].sort()),
-      `${gameId} el_overlay contains exactly the manifest-created files`,
-    );
+    verifyStyleInstalled("full", "full install");
 
     // Config line: single marker, CRLF preserved.
     const installedArchcfg = readFileSync(archcfgPath);
@@ -1163,28 +1435,119 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
       `${gameId} manifest archcfg.installed_sha256 matches installed config`,
     );
     ctx.log(
-      `installed ${gameId}: archcfg sha256=${installedArchcfgSha} size=${installedArchcfg.length} markerLines=${markerCountInstalled} overlayFiles=${createdPaths.length}`,
+      `installed full ${gameId}: archcfg sha256=${installedArchcfgSha} size=${installedArchcfg.length} markerLines=${markerCountInstalled} overlayFiles=${styleFiles.get("full")?.length ?? 0}`,
     );
 
-    // 4. check --json
-    const check = await runCliJson(
+    // 4. check --json (full)
+    const checkFull = await runCliJson(
       ctx,
       baseArgs,
       ["check", "--game-id", gameId, "--game-dir", gameDir, "--json"],
-      `${gameId} check`,
+      `${gameId} check full`,
     );
-    const checkModState = modInstallState(check.json, gameId);
-    ctx.check(checkModState.status === "installed", `${gameId} check state status == installed`);
-    const checkReport = checkReportSummary(checkModState.check, `${gameId} check report`);
-    ctx.check(checkReport.ok, `${gameId} check report ok == true`);
-    ctx.check(checkReport.failItems.length === 0, `${gameId} check report has no fail items`);
+    const checkFullModState = modInstallState(checkFull.json, gameId);
+    ctx.check(checkFullModState.status === "installed", `${gameId} check full state status == installed`);
+    ctx.check(checkFullModState.installedStyle === "full", `${gameId} check full state installedStyle == full`);
+    const checkFullReport = checkReportSummary(checkFullModState.check, `${gameId} check full report`);
+    ctx.check(checkFullReport.ok, `${gameId} check full report ok == true`);
+    ctx.check(checkFullReport.itemCount === 9, `${gameId} check full report has 9 items`);
+    ctx.check(checkFullReport.failItems.length === 0, `${gameId} check full report has no fail items`);
     ctx.check(
       readFileSync(archcfgPath).equals(installedArchcfg),
-      `${gameId} check leaves installed archcfg unchanged`,
+      `${gameId} check full leaves installed archcfg unchanged`,
     );
-    const normalizedInstallState = normalizeInstallState(installModState);
 
-    // 5. reinstall (idempotent)
+    // 5. style switch full -> subtitles (--style subtitles)
+    const switchSubtitles = await runCliJson(
+      ctx,
+      baseArgs,
+      ["install", "--game-id", gameId, "--game-dir", gameDir, "--style", "subtitles", "--json"],
+      `${gameId} switch subtitles`,
+    );
+    ctx.check(switchSubtitles.json.gameId === gameId, `${gameId} switch subtitles result gameId matches`);
+    ctx.check(
+      switchSubtitles.json.version === MOD_VERSION,
+      `${gameId} switch subtitles result version == ${MOD_VERSION}`,
+    );
+    const switchCheck = checkReportSummary(switchSubtitles.json.check, `${gameId} switch subtitles check`);
+    ctx.check(switchCheck.ok, `${gameId} switch subtitles check.ok == true`);
+    ctx.check(switchCheck.itemCount === 9, `${gameId} switch subtitles check has 9 items`);
+    ctx.check(switchCheck.failItems.length === 0, `${gameId} switch subtitles check has no fail items`);
+    ctx.check(
+      switchCheck.items.some((item) => item.id === "style" && item.status === "ok"),
+      `${gameId} switch subtitles check includes style ok`,
+    );
+    const switchState = asObject(switchSubtitles.json.state, `${gameId} switch subtitles state`);
+    const switchModState = modInstallState(switchState, gameId);
+    ctx.check(switchModState.status === "installed", `${gameId} switch subtitles state status == installed`);
+    ctx.check(
+      switchModState.installedVersion === MOD_VERSION,
+      `${gameId} switch subtitles state installedVersion == ${MOD_VERSION}`,
+    );
+    ctx.check(switchModState.mode === "overlay", `${gameId} switch subtitles state mode == overlay`);
+    ctx.check(
+      switchModState.installedStyle === "subtitles",
+      `${gameId} switch subtitles state installedStyle == subtitles`,
+    );
+    const manifestSubtitles = readManifest("after subtitles switch");
+    ctx.check(manifestSubtitles.style === "subtitles", `${gameId} manifest style == subtitles after switch`);
+    ctx.check(
+      manifestSubtitles.mod_version === MOD_VERSION,
+      `${gameId} manifest mod_version == ${MOD_VERSION} after switch`,
+    );
+    ctx.check(
+      manifestSubtitles.created_at === manifestCreatedAt,
+      `${gameId} style switch keeps manifest created_at`,
+    );
+    ctx.check(
+      readFileSync(backupConfigPath).equals(originalArchcfg),
+      `${gameId} style switch keeps pristine original backup config`,
+    );
+    const subtitlesArchcfg = readFileSync(archcfgPath);
+    ctx.check(
+      subtitlesArchcfg.equals(installedArchcfg),
+      `${gameId} style switch keeps archcfg bytes unchanged`,
+    );
+    ctx.check(
+      countMarkerLines(subtitlesArchcfg.toString("utf8")) === 1,
+      `${gameId} style switch has no duplicate marker lines`,
+    );
+    verifyStyleInstalled("subtitles", "subtitles switch");
+
+    // 6. check --json (subtitles)
+    const checkSubtitles = await runCliJson(
+      ctx,
+      baseArgs,
+      ["check", "--game-id", gameId, "--game-dir", gameDir, "--json"],
+      `${gameId} check subtitles`,
+    );
+    const checkSubtitlesModState = modInstallState(checkSubtitles.json, gameId);
+    ctx.check(checkSubtitlesModState.status === "installed", `${gameId} check subtitles state status == installed`);
+    ctx.check(
+      checkSubtitlesModState.installedStyle === "subtitles",
+      `${gameId} check subtitles state installedStyle == subtitles`,
+    );
+    const checkSubtitlesReport = checkReportSummary(
+      checkSubtitlesModState.check,
+      `${gameId} check subtitles report`,
+    );
+    ctx.check(checkSubtitlesReport.ok, `${gameId} check subtitles report ok == true`);
+    ctx.check(checkSubtitlesReport.itemCount === 9, `${gameId} check subtitles report has 9 items`);
+    ctx.check(checkSubtitlesReport.failItems.length === 0, `${gameId} check subtitles report has no fail items`);
+    ctx.check(
+      checkSubtitlesReport.items.some((item) => item.id === "style" && item.status === "ok"),
+      `${gameId} check subtitles report includes style ok`,
+    );
+    ctx.check(
+      readFileSync(archcfgPath).equals(installedArchcfg),
+      `${gameId} check subtitles leaves archcfg unchanged`,
+    );
+    const normalizedSubtitlesState = normalizeInstallState(checkSubtitlesModState);
+
+    // 7. reinstall / idempotence without --style (preserves installed subtitles style)
+    const treeBeforeReinstall = snapshotTree(gameDir);
+    const treeBeforeReinstallDigest = treeSnapshotDigest(treeBeforeReinstall);
+    const overlayTreeBeforeReinstall = snapshotTree(join(gameDir, "el_overlay"));
     const reinstall = await runCliJson(
       ctx,
       baseArgs,
@@ -1193,13 +1556,19 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     );
     const reinstallCheck = checkReportSummary(reinstall.json.check, `${gameId} reinstall check`);
     ctx.check(reinstallCheck.ok, `${gameId} reinstall check.ok == true`);
+    ctx.check(reinstallCheck.itemCount === 9, `${gameId} reinstall check has 9 items`);
+    ctx.check(reinstallCheck.failItems.length === 0, `${gameId} reinstall check has no fail items`);
     const reinstallState = asObject(reinstall.json.state, `${gameId} reinstall state`);
     const reinstallModState = modInstallState(reinstallState, gameId);
     ctx.check(reinstallModState.status === "installed", `${gameId} reinstall state status == installed`);
+    ctx.check(
+      reinstallModState.installedStyle === "subtitles",
+      `${gameId} reinstall without --style preserves subtitles style`,
+    );
     const normalizedReinstallState = normalizeInstallState(reinstallModState);
     ctx.check(
-      JSON.stringify(normalizedReinstallState) === JSON.stringify(normalizedInstallState),
-      `${gameId} reinstall state matches first install state (status/version/installedAt/mode/check)`,
+      JSON.stringify(normalizedReinstallState) === JSON.stringify(normalizedSubtitlesState),
+      `${gameId} reinstall state matches subtitles check state (status/version/installedAt/mode/style/check)`,
     );
     const reinstallArchcfg = readFileSync(archcfgPath);
     ctx.check(reinstallArchcfg.equals(installedArchcfg), `${gameId} reinstall archcfg bytes unchanged`);
@@ -1209,24 +1578,32 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
       reinstallBackupConfig.equals(originalArchcfg),
       `${gameId} reinstall backup original archcfg unchanged`,
     );
-    const manifestAfterReinstall = asObject(
-      parseJsonText(readFileSync(manifestPath, "utf8"), `${gameId} manifest after reinstall`),
-      `${gameId} manifest after reinstall`,
-    );
+    const manifestAfterReinstall = readManifest("after reinstall");
     ctx.check(
       manifestAfterReinstall.created_at === manifestCreatedAt,
       `${gameId} reinstall keeps manifest created_at`,
+    );
+    ctx.check(
+      manifestAfterReinstall.style === "subtitles",
+      `${gameId} reinstall keeps manifest style subtitles`,
     );
     const reinstallOverlayTree = snapshotTree(join(gameDir, "el_overlay"));
     ctx.check(
       treeSnapshotDigest(reinstallOverlayTree) === treeSnapshotDigest(overlayTreeBeforeReinstall),
       `${gameId} reinstall overlay files unchanged`,
     );
+    const reinstallTree = snapshotTree(gameDir);
+    ctx.check(
+      treeSnapshotDigest(reinstallTree) === treeBeforeReinstallDigest,
+      `${gameId} reinstall changes no bytes in the game tree (idempotent)`,
+    );
     const installedAtAfterReinstall = asString(reinstallModState.installedAt, `${gameId} reinstall installedAt`);
-    ctx.check(installedAtAfterReinstall === asString(installModState.installedAt, `${gameId} install installedAt`),
-      `${gameId} reinstall installedAt unchanged`);
+    ctx.check(
+      installedAtAfterReinstall === asString(checkSubtitlesModState.installedAt, `${gameId} subtitles installedAt`),
+      `${gameId} reinstall installedAt unchanged`,
+    );
 
-    // 6. restore --json
+    // 8. restore --json (byte-identical original tree)
     const restore = await runCliJson(
       ctx,
       baseArgs,
@@ -1250,6 +1627,7 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(restoreModState.status === "not_installed", `${gameId} restore state status == not_installed`);
     ctx.check(restoreModState.installedVersion === null, `${gameId} restore clears installedVersion`);
     ctx.check(restoreModState.mode === null, `${gameId} restore clears mode`);
+    ctx.check(restoreModState.installedStyle === null, `${gameId} restore clears installedStyle`);
 
     const restoredArchcfg = readFileSync(archcfgPath);
     ctx.check(restoredArchcfg.equals(originalArchcfg), `${gameId} restored archcfg byte-identical to original`);
@@ -1261,7 +1639,6 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(restoredTreeDigest === originalTreeDigest, `${gameId} restored full game tree identical to original`);
     ctx.log(`restored ${gameId}: treeDigest=${restoredTreeDigest}`);
 
-    const checkItems = checkReport.items;
     results[kind] = {
       gameId,
       fixtureGameDir: relToRepo(gameDir),
@@ -1272,6 +1649,23 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
         size: expectedPayloadSize,
         cachePath: relToRepo(cacheZipPath),
         cacheVerified: true,
+        downloadedFromGitHubReleases: true,
+      },
+      styles: {
+        catalogOrder: [...styleFiles.keys()],
+        fileCount: {
+          full: styleFiles.get("full")?.length ?? 0,
+          subtitles: styleFiles.get("subtitles")?.length ?? 0,
+        },
+        manifestStyle: {
+          fullInstall: manifestFull.style ?? null,
+          afterSwitch: manifestSubtitles.style ?? null,
+          afterReinstall: manifestAfterReinstall.style ?? null,
+        },
+        checkItems: {
+          full: checkFullReport.items,
+          subtitles: checkSubtitlesReport.items,
+        },
       },
       archcfg: {
         originalSha256: originalArchcfgSha,
@@ -1290,22 +1684,27 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
       manifest: {
         createdAt: manifestCreatedAt,
         installedSha256: archcfgManifest.installed_sha256,
-        createdCount: createdPaths.length,
+        createdCount: styleFiles.get("subtitles")?.length ?? 0,
         backupOriginalSha256: sha256Hex(backupConfigBytes),
       },
       states: {
         detectCatalogSource: detectSource,
         statusCatalogSource: statusSource,
         statusBefore: statusBeforeMod.status,
-        installStatus: installModState.status,
-        installMode: installModState.mode,
-        installVersion: installModState.installedVersion,
-        installedAt: installModState.installedAt,
-        checkStatus: checkModState.status,
-        checkOk: checkReport.ok,
-        checkItemCount: checkReport.itemCount,
-        checkItems,
+        installFullStatus: installFullModState.status,
+        installFullMode: installFullModState.mode,
+        installFullVersion: installFullModState.installedVersion,
+        installFullStyle: installFullModState.installedStyle,
+        installedAt: installFullModState.installedAt,
+        checkFullOk: checkFullReport.ok,
+        checkFullItemCount: checkFullReport.itemCount,
+        switchSubtitlesStatus: switchModState.status,
+        switchSubtitlesStyle: switchModState.installedStyle,
+        checkSubtitlesStatus: checkSubtitlesModState.status,
+        checkSubtitlesOk: checkSubtitlesReport.ok,
+        checkSubtitlesItemCount: checkSubtitlesReport.itemCount,
         reinstallStatus: reinstallModState.status,
+        reinstallStyle: reinstallModState.installedStyle,
         reinstallCheckOk: reinstallCheck.ok,
         restoreKind: restore.json.kind,
         restoreOutcome: restore.json.outcome,
@@ -1318,14 +1717,17 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
         markerLineCountAfterReinstall: countMarkerLines(reinstallArchcfg.toString("utf8")),
         backupOriginalUnchanged: true,
         overlayFilesUnchanged: true,
+        treeBytesUnchanged: true,
         installedAtUnchanged: true,
         manifestCreatedAtUnchanged: true,
       },
       jsonSha256: {
         detect: detect.jsonSha256,
         statusBefore: statusBefore.jsonSha256,
-        install: install.jsonSha256,
-        check: check.jsonSha256,
+        installFull: installFull.jsonSha256,
+        checkFull: checkFull.jsonSha256,
+        switchSubtitles: switchSubtitles.jsonSha256,
+        checkSubtitles: checkSubtitles.jsonSha256,
         reinstall: reinstall.jsonSha256,
         restore: restore.jsonSha256,
       },
@@ -1343,10 +1745,18 @@ async function stepLegacyParity(ctx: StepContext): Promise<JsonObject> {
   const resultsPath = join(REPO_ROOT, "evidence", "parity", "results.json");
   ctx.check(existsSync(resultsPath), "evidence/parity/results.json exists after parity run");
   const resultsFile = asObject(parseJsonText(readFileSync(resultsPath, "utf8"), "parity results"), "parity results");
+  ctx.check(
+    typeof resultsFile.somModRoot === "string" && resultsFile.somModRoot.includes("shadow-of-mordor-greek-language-pack"),
+    "parity results record the SoM mod repository root",
+  );
+  ctx.check(
+    typeof resultsFile.sowModRoot === "string" && resultsFile.sowModRoot.includes("shadow-of-war-greek-language-pack"),
+    "parity results record the SoW mod repository root",
+  );
   const results = asArray(resultsFile.results, "parity results.results").map((item, index) =>
     asObject(item, `parity results[${index}]`),
   );
-  ctx.check(results.length === 8, "parity harness ran 8 scenarios");
+  ctx.check(results.length === 14, "parity harness ran 14 scenarios");
   let passedScenarios = 0;
   let totalChecks = 0;
   let passedChecks = 0;
@@ -1384,7 +1794,7 @@ async function stepLegacyParity(ctx: StepContext): Promise<JsonObject> {
       notes: notes.length,
     });
   }
-  ctx.check(passedScenarios === 8, "parity 8/8 scenarios pass");
+  ctx.check(passedScenarios === 14, "parity 14/14 scenarios pass");
   ctx.check(passedChecks === totalChecks, `parity all checks pass (${passedChecks}/${totalChecks})`);
   ctx.check(totalDiffs === 0, "parity 0 diffs");
   ctx.echo(`parity: ${passedScenarios}/${results.length} scenarios, ${passedChecks}/${totalChecks} checks, ${totalDiffs} diffs`);
@@ -1490,27 +1900,37 @@ async function main(): Promise<number> {
       await ctx.run(BUN_BIN, ["run", "build:web"], { displayBinary: "bun" });
       ctx.check(existsSync(join(REPO_ROOT, "dist", "index.html")), "dist/index.html exists after build:web");
     });
-    await runStep("08-payloads-verify", "bun run payloads:verify (real committed payload zips)", async (ctx) => {
+    await runStep("08-payloads-fetch", "bun run payloads:fetch (GitHub Releases payload zips)", async (ctx) => {
+      await ctx.run(BUN_BIN, ["run", "payloads:fetch"], { displayBinary: "bun" });
+      for (const source of PAYLOAD_SOURCES) {
+        const zipPath = join(REPO_ROOT, "catalog", "payloads", source.archive);
+        ctx.check(existsSync(zipPath), `payload zip present after fetch: ${relToRepo(zipPath)}`);
+        const data = readFileSync(zipPath);
+        ctx.check(sha256Hex(data) === source.sha256, `fetched payload sha256 matches source: ${source.archive}`);
+        ctx.check(data.length === source.size, `fetched payload size matches source: ${source.archive}`);
+      }
+    });
+    await runStep("09-payloads-verify", "bun run payloads:verify (downloaded v0.2.0 payload zips)", async (ctx) => {
       await ctx.run(BUN_BIN, ["run", "payloads:verify"], { displayBinary: "bun" });
     });
-    await runStep("09-catalog-validate", "bun run catalog:validate (catalog sources)", async (ctx) => {
+    await runStep("10-catalog-validate", "bun run catalog:validate (catalog sources)", async (ctx) => {
       await ctx.run(BUN_BIN, ["run", "catalog:validate"], { displayBinary: "bun" });
     });
-    await runStep("10-catalog-build-local", "catalog:build with fixed epoch + local site URL", stepCatalogBuildLocal);
-    await runStep("11-site-typecheck", "bun run site:typecheck (Astro check, catalog generated)", async (ctx) => {
+    await runStep("11-catalog-build-local", "catalog:build with fixed epoch + local site URL", stepCatalogBuildLocal);
+    await runStep("12-site-typecheck", "bun run site:typecheck (Astro check, catalog generated)", async (ctx) => {
       await ctx.run(BUN_BIN, ["run", "site:typecheck"], {
         displayBinary: "bun",
         env: { SOURCE_DATE_EPOCH: RC_SOURCE_DATE_EPOCH, ELLINIFY_SITE_URL: RC_SITE_URL },
       });
     });
-    await runStep("12-site-build", "bun run site:build (site + catalog + payloads)", stepSiteBuild);
-    await runStep("13-site-test", "bun run site:test (site tests + verify_site)", stepSiteTest);
-    await runStep("14-catalog-build-check", "catalog:build --check deterministic outputs", stepCatalogBuildCheck);
-    await runStep("15-http-site", "Serve website/dist on 127.0.0.1:8787 + HTTP catalog/zips/pages checks", stepHttpServeAndFetch);
-    await runStep("16-cli-build", "cargo build -p ellinify-cli --locked", stepCliBuild);
-    await runStep("17-cli-e2e-http-catalog", "CLI real-payload E2E over HTTP catalog (SoM + SoW)", stepCliE2e);
-    await runStep("18-legacy-parity", "Legacy parity harness --no-build", stepLegacyParity);
-    await runStep("19-root-check", "bun run check aggregate gate", stepRootCheck);
+    await runStep("13-site-build", "bun run site:build (site + catalog + payloads)", stepSiteBuild);
+    await runStep("14-site-test", "bun run site:test (site tests + verify_site)", stepSiteTest);
+    await runStep("15-catalog-build-check", "catalog:build --check deterministic outputs", stepCatalogBuildCheck);
+    await runStep("16-http-site", "Serve website/dist on 127.0.0.1:8787 + HTTP catalog/mirror/pages checks", stepHttpServeAndFetch);
+    await runStep("17-cli-build", "cargo build -p ellinify-cli --locked", stepCliBuild);
+    await runStep("18-cli-e2e-http-catalog", "CLI real-payload E2E over HTTP catalog + GitHub Releases (SoM + SoW, styles)", stepCliE2e);
+    await runStep("19-legacy-parity", "Legacy parity harness --no-build", stepLegacyParity);
+    await runStep("20-root-check", "bun run check aggregate gate", stepRootCheck);
   } catch (error) {
     fatalError = error instanceof Error ? error.stack ?? error.message : String(error);
     console.error(`[FATAL] ${fatalError}`);

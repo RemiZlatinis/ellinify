@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use ellinify_core::archcfg;
 use ellinify_core::archive;
 use ellinify_core::backup;
-use ellinify_core::catalog::Catalog;
+use ellinify_core::catalog::{resolve_recipe_style, Catalog};
 use ellinify_core::config;
 use ellinify_core::detect::{self, DetectEnv};
 use ellinify_core::error::{CoreError, CoreResult};
@@ -29,7 +29,7 @@ use crate::dto::{
     AppInfo, AppStateView, CatalogStatus, ChangelogEntryView, CheckItemView, CheckReportView,
     DetectedCandidate, GameInstallView, GameStore, GameView, GetAppStateOptions,
     InstallLocationStatus, InstallProgressEvent, InstallResultView, InstallStateView,
-    KnownPathKind, ModSummaryView, ModView, RestoreResultView,
+    KnownPathKind, ModStyleView, ModSummaryView, ModView, RestoreResultView,
 };
 use crate::errors::ApiError;
 use crate::messages_el;
@@ -349,6 +349,16 @@ impl AppService {
         mode: Option<InstallMode>,
         progress_cb: &mut dyn FnMut(InstallProgressEvent),
     ) -> Result<InstallResultView, ApiError> {
+        self.install_mod_with_style(game_id, mode, None, progress_cb)
+    }
+
+    pub fn install_mod_with_style(
+        &self,
+        game_id: &str,
+        mode: Option<InstallMode>,
+        style: Option<&str>,
+        progress_cb: &mut dyn FnMut(InstallProgressEvent),
+    ) -> Result<InstallResultView, ApiError> {
         let loaded = self.load_for_work().map_err(ApiError::from_core)?;
         let game = find_game(&loaded.catalog, game_id).map_err(ApiError::from_core)?;
         let game_mod = find_mod(game).map_err(ApiError::from_core)?;
@@ -357,8 +367,22 @@ impl AppService {
         let game_dir = self
             .active_dir(game, &settings)
             .map_err(ApiError::from_core)?;
+        // Requested style defaults to the installed style for updates/repairs, else first style.
+        let requested_style = match style {
+            Some(explicit) => Some(explicit.to_string()),
+            None => backup::try_load_manifest(&backup::backup_dir(&game_dir))
+                .ok()
+                .flatten()
+                .filter(|manifest| manifest.game_id == game.id && manifest.mod_id == game_mod.id)
+                .and_then(|manifest| manifest.style)
+                .filter(|id| game_mod.recipe.styles.iter().any(|style| style.id == *id)),
+        };
+        let resolved_style = resolve_recipe_style(&game_mod.recipe, requested_style.as_deref())
+            .map_err(ApiError::from_core)?;
+        let style_id = resolved_style.id.clone();
         let effective_mode = mode.unwrap_or(InstallMode::Overlay);
-        validate_archive_mode(game_mod, effective_mode).map_err(ApiError::from_core)?;
+        validate_archive_mode(game_mod, effective_mode, Some(&style_id))
+            .map_err(ApiError::from_core)?;
 
         let mut emitter = ProgressEmitter::new(&game.id, progress_cb);
         emitter.emit(
@@ -374,6 +398,7 @@ impl AppService {
             game_mod,
             &game_dir,
             effective_mode,
+            &style_id,
             &mut emitter,
         ) {
             Ok(result) => Ok(result),
@@ -391,6 +416,7 @@ impl AppService {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn install_inner(
         &self,
         loaded: &LoadedCatalog,
@@ -398,9 +424,10 @@ impl AppService {
         game_mod: &BuiltMod,
         game_dir: &Path,
         mode: InstallMode,
+        style_id: &str,
         emitter: &mut ProgressEmitter<'_>,
     ) -> CoreResult<InstallResultView> {
-        self.preflight_quick(game, game_mod, game_dir, mode)?;
+        self.preflight_quick(game, game_mod, game_dir, mode, style_id)?;
         emitter.emit(
             ProgressPhase::Preparing,
             5,
@@ -496,12 +523,24 @@ impl AppService {
         );
         let check = match mode {
             InstallMode::Overlay => {
-                install::install_overlay(game_dir, game, game_mod, staging.path())?;
-                install::check_overlay(game_dir, game, &game_mod.id)
+                install::install_overlay_with_style(
+                    game_dir,
+                    game,
+                    game_mod,
+                    staging.path(),
+                    Some(style_id),
+                )?;
+                install::check_overlay_with_style(game_dir, game, &game_mod.id, Some(style_id))
             }
             InstallMode::Archive => {
-                archive::install_archive(game_dir, game, game_mod, staging.path())?;
-                archive::check_archive(game_dir, game, game_mod)
+                archive::install_archive_with_style(
+                    game_dir,
+                    game,
+                    game_mod,
+                    staging.path(),
+                    Some(style_id),
+                )?;
+                archive::check_archive_with_style(game_dir, game, game_mod, Some(style_id))
             }
         };
         emitter.emit(
@@ -550,6 +589,7 @@ impl AppService {
         game_mod: &BuiltMod,
         game_dir: &Path,
         mode: InstallMode,
+        style_id: &str,
     ) -> CoreResult<()> {
         let metadata = fs::symlink_metadata(game_dir).map_err(|error| {
             CoreError::game_dir_invalid(format!("{}: {error}", game_dir.display()))
@@ -612,7 +652,8 @@ impl AppService {
             )));
         }
         if mode == InstallMode::Overlay {
-            let report = install::check_overlay(game_dir, game, &game_mod.id);
+            let report =
+                install::check_overlay_with_style(game_dir, game, &game_mod.id, Some(style_id));
             let foreign = report
                 .items
                 .iter()
@@ -799,6 +840,7 @@ impl AppService {
                         installed_version: None,
                         installed_at: None,
                         mode: None,
+                        installed_style: None,
                         check: None,
                         message_el: Some(
                             messages_el::install_status_message(InstallStatus::Unsupported)
@@ -901,6 +943,7 @@ impl AppService {
                     installed_version: None,
                     installed_at: None,
                     mode: Some(InstallMode::Archive),
+                    installed_style: None,
                     check: None,
                     message_el: Some(ApiError::from_core(error).message),
                 },
@@ -1011,13 +1054,18 @@ fn ensure_platform_supported(game: &BuiltGame) -> CoreResult<()> {
     Ok(())
 }
 
-fn validate_archive_mode(game_mod: &BuiltMod, mode: InstallMode) -> CoreResult<()> {
+fn validate_archive_mode(
+    game_mod: &BuiltMod,
+    mode: InstallMode,
+    style_id: Option<&str>,
+) -> CoreResult<()> {
     if mode != InstallMode::Archive {
         return Ok(());
     }
-    let Some(compat) = &game_mod.recipe.compat_archive_mode else {
+    let style = resolve_recipe_style(&game_mod.recipe, style_id)?;
+    let Some(compat) = &style.compat_archive_mode else {
         return Err(CoreError::archive_mode_unavailable(
-            "mod recipe has no compat_archive_mode",
+            "mod style has no compat_archive_mode",
         ));
     };
     if compat.kind != CompatArchiveKind::SomArchive {
@@ -1070,7 +1118,21 @@ fn build_mod_summary(game_mod: &BuiltMod) -> ModSummaryView {
                 items_el: entry.items_el.clone(),
             })
             .collect(),
-        supports_archive_mode: game_mod.recipe.compat_archive_mode.is_some(),
+        supports_archive_mode: game_mod
+            .recipe
+            .styles
+            .iter()
+            .any(|style| style.compat_archive_mode.is_some()),
+        styles: game_mod
+            .recipe
+            .styles
+            .iter()
+            .map(|style| ModStyleView {
+                id: style.id.clone(),
+                name_el: style.name_el.clone(),
+                description_el: style.description_el.clone(),
+            })
+            .collect(),
     }
 }
 
@@ -1100,6 +1162,7 @@ fn install_state_to_view(state: InstallState) -> InstallStateView {
         installed_version: state.installed_version,
         installed_at: state.installed_at,
         mode: state.mode,
+        installed_style: state.installed_style,
         check: state.check.as_ref().map(check_report_to_view),
         message_el,
     }
@@ -1112,6 +1175,7 @@ fn archive_state_to_view(report: archive::ArchiveStateReport) -> InstallStateVie
         installed_version: report.installed_version,
         installed_at: report.installed_at,
         mode: report.mode,
+        installed_style: report.installed_style,
         check: report.check.as_ref().map(check_report_to_view),
         message_el: Some(messages_el::install_status_message(report.status).to_string()),
     }

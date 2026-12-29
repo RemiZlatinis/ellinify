@@ -22,11 +22,11 @@ does **not** execute GitHub Actions.
 
 | Job | Runner | What it does |
 |---|---|---|
-| `web` | `ubuntu-latest` | Bun 1.4.3, frozen install, `typecheck`, `test:ui`, `test:scripts`, `build:web` |
-| `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.example`, then asserts the build outputs exist and the built catalog parses |
+| `web` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `typecheck`, `test:ui`, `test:scripts`, `build:web` |
+| `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://github.com/RemiZlatinis/ellinify`, then asserts the build outputs exist, the built catalog parses, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
 | `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
 | `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
-| `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, deterministic `site:build`, `site:test` |
+| `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, deterministic `site:build` (also fetches payloads/builds catalog), `site:test` |
 
 ### Notes
 
@@ -52,6 +52,7 @@ Run from the repo root (prepend `PATH="$HOME/.cargo/bin:$PATH"` if Rust was inst
 
 ```bash
 bun install --frozen-lockfile
+bun run payloads:fetch
 bun run typecheck
 bun run test:ui
 bun run test:scripts
@@ -61,9 +62,10 @@ bun run build:web
 **catalog**
 
 ```bash
+bun run payloads:fetch
 bun run payloads:verify
 bun run catalog:validate
-SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.example
+SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
 test -s dist/catalog/v1/catalog.json
 test -s dist/checksums.sha256
 test -s website/public/catalog/v1/catalog.json
@@ -91,9 +93,14 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 ```bash
 bun install --frozen-lockfile
+bun run payloads:fetch
 SOURCE_DATE_EPOCH=1798416000 bun run site:build
 bun run site:test
 ```
+
+Payload zips are fetched from the independent mod repositories' GitHub Releases
+(`payloads:fetch`); CI needs network access to GitHub Releases (or a warm
+`ELLINIFY_PAYLOAD_CACHE`).
 
 **workflow validation**
 

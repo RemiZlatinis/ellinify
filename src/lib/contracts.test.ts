@@ -75,31 +75,38 @@ const sourceModSom: SourceMod = {
   payload: { id: "shadow-of-mordor-greek", archive: "shadow-of-mordor-greek-0.1.0.zip" },
   recipe: {
     kind: "overlay",
-    files: [
-      {
-        payload_file: "globalresources_en.embb",
-        dest: "el_overlay/globalbundles/globalresources_en.embb",
-      },
-      {
-        payload_file: "font_latin.embb",
-        dest: "el_overlay/interface/bundles/gfx/font_latin.embb",
-      },
-    ],
     config_line: {
       path: "x64/default.archcfg",
       line: "..\\el_overlay",
       strategy: "append_end",
       require_crlf: true,
     },
-    compat_archive_mode: {
-      kind: "som-archive",
-      required_payload_files: [
-        "globalresources_en.embb",
-        "globalresources_en.bndlxml05",
-        "font_latin.embb",
-        "font_latin.bndlxml05",
-      ],
-    },
+    styles: [
+      {
+        id: "full",
+        name_el: "Πλήρη ελληνικά",
+        description_el: "Όλα τα κείμενα στα ελληνικά.",
+        files: [
+          {
+            payload_file: "globalresources_en.embb",
+            dest: "el_overlay/globalbundles/globalresources_en.embb",
+          },
+          {
+            payload_file: "font_latin.embb",
+            dest: "el_overlay/interface/bundles/gfx/font_latin.embb",
+          },
+        ],
+        compat_archive_mode: {
+          kind: "som-archive",
+          required_payload_files: [
+            "globalresources_en.embb",
+            "globalresources_en.bndlxml05",
+            "font_latin.embb",
+            "font_latin.bndlxml05",
+          ],
+        },
+      },
+    ],
   },
   backup: { dir: "_ellinify_backup", legacy_dirs: ["_greek_mod_backup"] },
   notes_el: [
@@ -122,27 +129,34 @@ const sourceModSow: SourceMod = {
   payload: { id: "shadow-of-war-greek", archive: "shadow-of-war-greek-0.1.0.zip" },
   recipe: {
     kind: "overlay",
-    files: [
-      { payload_file: "string.strdb", dest: "el_overlay/database/string/enus/string.strdb" },
-      {
-        payload_file: "font_latin.embb",
-        dest: "el_overlay/interface/bundles/gfx/font_latin.embb",
-      },
-      {
-        payload_file: "font_latin.bndl",
-        dest: "el_overlay/interface/bundles/gfx/font_latin.bndl",
-      },
-      {
-        payload_file: "fonts_latin.gfx",
-        dest: "el_overlay/interface/fonts/fonts_latin.gfx",
-      },
-    ],
     config_line: {
       path: "x64/default.archcfg",
       line: "..\\el_overlay",
       strategy: "insert_after_hotchunk",
       require_crlf: true,
     },
+    styles: [
+      {
+        id: "full",
+        name_el: "Πλήρη ελληνικά",
+        description_el: "Όλα τα κείμενα στα ελληνικά.",
+        files: [
+          { payload_file: "string.strdb", dest: "el_overlay/database/string/enus/string.strdb" },
+          {
+            payload_file: "font_latin.embb",
+            dest: "el_overlay/interface/bundles/gfx/font_latin.embb",
+          },
+          {
+            payload_file: "font_latin.bndl",
+            dest: "el_overlay/interface/bundles/gfx/font_latin.bndl",
+          },
+          {
+            payload_file: "fonts_latin.gfx",
+            dest: "el_overlay/interface/fonts/fonts_latin.gfx",
+          },
+        ],
+      },
+    ],
   },
   backup: { dir: "_ellinify_backup", legacy_dirs: ["_greek_mod_backup"] },
   notes_el: [
@@ -341,8 +355,8 @@ function expectInvalid(
 
 describe("contracts: error codes", () => {
   it("lists all binding error codes without duplicates", () => {
-    expect(ERROR_CODES).toHaveLength(27);
-    expect(new Set(ERROR_CODES).size).toBe(27);
+    expect(ERROR_CODES).toHaveLength(28);
+    expect(new Set(ERROR_CODES).size).toBe(28);
     for (const code of ERROR_CODES) {
       expect(code).toMatch(/^[A-Z][A-Z_]+$/);
       expect(isErrorCode(code)).toBe(true);
@@ -377,6 +391,7 @@ describe("contracts: API DTOs and commands", () => {
       installedVersion: null,
       installedAt: null,
       mode: null,
+      installedStyle: null,
       check: null,
       messageEl: null,
     };
@@ -423,6 +438,13 @@ describe("contracts: API DTOs and commands", () => {
                 { version: "0.1.0", date: "2026-12-29", itemsEl: ["Αρχική κυκλοφορία"] },
               ],
               supportsArchiveMode: true,
+              styles: [
+                {
+                  id: "full",
+                  nameEl: "Πλήρη ελληνικά",
+                  descriptionEl: "Όλα τα κείμενα στα ελληνικά.",
+                },
+              ],
               installState,
             },
           ],
@@ -488,6 +510,7 @@ describe("contracts: API DTOs and commands", () => {
     expectTypeOf<CommandArgsMap["install_mod"]>().toEqualTypeOf<{
       gameId: string;
       mode?: "overlay" | "archive";
+      style?: string;
     }>();
     expectTypeOf<BuiltMod["payload"]>().toEqualTypeOf<PayloadSpec>();
     expectTypeOf<BuiltGame["mods"]>().toEqualTypeOf<BuiltMod[]>();
@@ -535,8 +558,17 @@ describe("contracts: JSON schemas validate §4.4 examples", () => {
       ...sourceModSom,
       recipe: {
         ...sourceModSom.recipe,
-        files: [{ payload_file: "font_latin.embb", dest: "../escape.embb" }],
+        styles: [
+          {
+            ...sourceModSom.recipe.styles[0]!,
+            files: [{ payload_file: "font_latin.embb", dest: "../escape.embb" }],
+          },
+        ],
       },
+    });
+    expectInvalid(validateSource, {
+      ...sourceModSom,
+      recipe: { ...sourceModSom.recipe, styles: [] },
     });
     expectInvalid(validateSource, {
       ...sourceModSom,
@@ -700,6 +732,11 @@ describe("contracts: JSON schemas validate §4.4 examples", () => {
         },
       ],
     });
+    expectInvalid(validateBackupManifest, {
+      ...backupManifest,
+      style: "Bad Style",
+    });
+
     const missingLoose = clone(archiveManifest) as Record<string, unknown>;
     delete missingLoose["loose"];
     expectInvalid(validateBackupManifest, missingLoose);

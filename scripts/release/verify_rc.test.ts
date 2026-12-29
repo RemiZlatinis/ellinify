@@ -5,6 +5,8 @@ import { join } from "node:path";
 import {
   contentTypeFor,
   countMarkerLines,
+  isExpectedModReleaseUrl,
+  isExternalModReleaseUrl,
   resolveDistFile,
   sha256Hex,
   snapshotTree,
@@ -70,6 +72,40 @@ describe("verify_rc helpers", () => {
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
     }
+  });
+
+  test("payload URL helpers accept pinned GitHub Releases v0.2.0 mod assets", () => {
+    const som =
+      "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip";
+    const sow =
+      "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip";
+    expect(isExpectedModReleaseUrl(som)).toBe(true);
+    expect(isExpectedModReleaseUrl(sow)).toBe(true);
+    expect(isExpectedModReleaseUrl("http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.2.0.zip")).toBe(
+      false,
+    );
+    expect(isExternalModReleaseUrl(som, "shadow-of-mordor-greek-0.2.0.zip")).toBe(true);
+    expect(isExternalModReleaseUrl(sow, "shadow-of-war-greek-0.2.0.zip")).toBe(true);
+    expect(isExternalModReleaseUrl(som, "shadow-of-war-greek-0.2.0.zip")).toBe(false);
+    expect(
+      isExternalModReleaseUrl(
+        "http://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip",
+        "shadow-of-mordor-greek-0.2.0.zip",
+      ),
+    ).toBe(false);
+    expect(
+      isExternalModReleaseUrl(
+        "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.1.0/shadow-of-mordor-greek-0.1.0.zip",
+        "shadow-of-mordor-greek-0.1.0.zip",
+      ),
+    ).toBe(false);
+    expect(
+      isExternalModReleaseUrl(
+        "https://example.test/downloads/shadow-of-mordor-greek-0.2.0.zip",
+        "shadow-of-mordor-greek-0.2.0.zip",
+      ),
+    ).toBe(false);
+    expect(isExternalModReleaseUrl("not a url", "x.zip")).toBe(false);
   });
 
   test("snapshotTree is deterministic and includes dirs + file hashes", () => {

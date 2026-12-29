@@ -9,15 +9,34 @@ the page needs updating. Binding contracts live in [`contracts.md`](contracts.md
 
 | Layer | Function / command | Purpose |
 |---|---|---|
-| API | `AppService::install_mod(game_id, mode?, progress_cb)` | quick preflight, payload download/extract with progress, dispatch overlay/archive install, fresh state |
+| API | `AppService::install_mod(game_id, mode?, progress_cb)` | wrapper calling `install_mod_with_style(..., None)` (preserves installed style or first style) |
+| API | `AppService::install_mod_with_style(game_id, mode?, style?, progress_cb)` | quick preflight, payload download/extract with progress, resolve requested/installed/default style, dispatch overlay/archive install, fresh state |
 | API | `AppService::restore_mod(game_id)` | dispatch app overlay, app archive, or legacy overlay restore |
-| API | `AppService::check_mod(game_id)` / `get_app_state` | re-detect and return fresh `InstallStateView` |
-| Core | `install::install_overlay` | overlay install/update/repair with backup journal + rollback |
-| Core | `install::check_overlay` | 8-item check report for overlay installs |
+| API | `AppService::check_mod(game_id)` / `get_app_state` | re-detect and return fresh `InstallStateView` (includes `installedStyle`) |
+| Core | `install::install_overlay` / `install_overlay_with_style` | overlay install/update/repair/style switch with backup journal + rollback |
+| Core | `install::check_overlay` / `check_overlay_with_style` | 9-item check report for overlay installs (includes `style`) |
 | Core | `install::restore_overlay` / `restore_mod` | app overlay restore / dispatch helper |
-| Core | `legacy::detect_legacy` / `install::restore_legacy` | legacy `_greek_mod_backup` detect/restore |
-| Core | `archive::install_archive` / `check_archive` / `restore_archive` | SoM archive-mode compatibility (LTAR v3) |
-| Core | `install::detect_install_state` | classify status: installed/update/repair/legacy/damaged/interrupted/foreign/unsupported |
+| Core | `legacy::detect_legacy` / `install::restore_legacy` | legacy `_greek_mod_backup` detect/restore (v0.1 and v0.2 manifests) |
+| Core | `archive::install_archive` / `install_archive_with_style` / `check_archive_with_style` / `restore_archive` | SoM archive-mode compatibility (LTAR v3, per-style payloads) |
+| Core | `install::detect_install_state` | classify status: installed/update/repair/legacy/damaged/interrupted/foreign/unsupported (`installed_style` exposed) |
+
+## Styles (`recipe.styles`)
+
+Mods expose one or more styles in `recipe.styles` (v0.2.0: `full` first/default, `subtitles`).
+Each style has `id`, Greek `name_el`/`description_el`, `files[{payload_file, dest}]`, and optional
+`compat_archive_mode`. Style resolution when installing:
+
+1. Explicit `style` argument / CLI `--style <id>` (unknown id → `MOD_STYLE_UNKNOWN` before any
+   game write).
+2. Otherwise the style recorded in the existing `_ellinify_backup/manifest.json` (so updates,
+   repairs and reinstall/`Ενημέρωση` preserve the installed style).
+3. Otherwise the first recipe style (`full`).
+
+Switching style on an existing install keeps the same pristine backup (`files/x64/default.archcfg`)
+and updates overlay files, manifest `style`/`created[]`/`payloads{}` and state
+`installedStyle`. Destinations that belonged to the previous style but are not in the new style are
+removed only if their hash still matches the old manifest (`created[]`), otherwise kept/reported.
+An older manifest without `style` defaults to `full`.
 
 The API performs a quick preflight before downloading anything, then verifies the downloaded zip
 size again after `payload::acquire_payload`. The core performs the full preflight and repeats
@@ -58,8 +77,9 @@ Before any modification, `install_overlay_with_options` verifies:
 
 1. `game_dir` is a directory (symlinks are not followed as directories).
 2. Payload spec structure is sane (safe file names, valid sha256, no duplicates).
-3. Recipe plan is valid: `game_id` matches, `recipe.kind == overlay`, safe config path/line, every
-   destination starts with `el_overlay/`, payload files exist in the spec.
+3. Recipe plan for the resolved style is valid: `game_id` matches, `recipe.kind == overlay`, safe
+   config path/line, every destination starts with `el_overlay/`, payload files exist in the spec,
+   unique style ids and destinations.
 4. The payload staging directory contains every expected file with exact size + SHA-256.
 5. Every path is contained: `safe_game_file_path` rejects symlinked/non-directory parent
    components and paths escaping the canonical game directory before any game read/write/delete
@@ -90,11 +110,12 @@ config, so the pristine pre-install bytes are still recorded.
 Status values: `installed` / `installing` (manifest `status`), and install outcomes `Installed`,
 `Updated`, `Repaired`, `Unchanged`.
 
-1. **Plan writes.** For each recipe file: skip if destination already has the expected hash; refuse
-   if it exists with different content and is not a prior `created[]` file; verify
-   payload bytes size/hash again. Files previously created but no longer in the recipe are
-   scheduled for removal only if their current hash matches the old manifest; modified ones are
-   kept and reported. Ancestor directories are collected for empty-dir cleanup.
+1. **Plan writes (selected style).** For each file in the resolved style: skip if destination
+   already has the expected hash; refuse if it exists with different content and is not a prior
+   `created[]` file; verify payload bytes size/hash again. Files previously created but no longer
+   in the recipe/style are scheduled for removal only if their current hash matches the old
+   manifest; modified ones are kept and reported. Ancestor directories are collected for
+   empty-dir cleanup.
 2. **Backup before modify.** On a fresh backup: create `_ellinify_backup/`, write
    `files/x64/default.archcfg` atomically with original bytes, verify hash, write
    `manifest.json` with `status: "installing"`, then verify the backup (`BACKUP_EXISTS` if the
@@ -106,13 +127,14 @@ Status values: `installed` / `installing` (manifest `status`), and install outco
    and record. Remove empty ancestor directories bottom-up.
 5. **Write config.** Compute `archcfg_install_bytes(original_config, strategy)`; if different from
    current bytes, write atomically and verify exact bytes.
-6. **Finalize.** Update manifest to `status: "installed"`, `mod_version`, `created[]`,
+6. **Finalize.** Update manifest to `status: "installed"`, `mod_version`, `style`, `created[]`,
    `payloads`, `game_dir`, save and reload/verify; re-verify every installed overlay file hash;
-   run `check_overlay` and require it to pass (only exception: unrelated foreign files that were
-   intentionally kept).
-7. **Idempotence.** If an existing installed manifest matches version, payload map, created list,
-   archcfg record, no writes/removals/config change are needed, return `Unchanged` with a fresh
-   check report.
+   run `check_overlay_with_style` and require it to pass (only exception: unrelated foreign files
+   that were intentionally kept).
+7. **Idempotence.** If an existing installed manifest matches version, style, payload map, created
+   list, archcfg record, no writes/removals/config change are needed, return `Unchanged` with a
+   fresh check report. A style change (all other fields equal) is `Updated` and keeps `created_at`
+   and the pristine original backup.
 8. **Rollback.** On any failure: restore prior config bytes if touched; restore removed stale
    files; restore overwritten overlay files or delete files this install created; remove the
    fresh backup (or restore the superseded/prior backup and manifest); remove empty dirs. If
@@ -137,8 +159,9 @@ no unknown fields). Example overlay manifest:
   "app_version": "0.1.0",
   "game_id": "shadow-of-mordor-goty",
   "mod_id": "greek-el",
-  "mod_version": "0.1.0",
+  "mod_version": "0.2.0",
   "recipe_kind": "overlay",
+  "style": "full",
   "status": "installed",
   "created_at": "2026-12-29T00:00:00Z",
   "updated_at": "2026-12-29T00:00:00Z",
@@ -177,6 +200,8 @@ no unknown fields). Example overlay manifest:
 ```
 
 - `backed_up[].backup` is relative to `_ellinify_backup/` (always `files/<path>`).
+- `style` records the installed recipe style id (`full` or `subtitles` for v0.2.0). Older
+  manifests that omit it are treated as `full`.
 - `archcfg` is omitted in archive mode; `created` is empty there.
 - Archive manifests add `archives[]` records (`path`, `backup`, original/installed sha256+size,
   `backend: "rust-ltar05"`, `entries[]` with entry path/payload/original/installed hashes) and
@@ -205,7 +230,7 @@ no unknown fields). Example overlay manifest:
 
 ## Check report (`check_overlay`)
 
-Eight contract items (ids are stable; labels in `ellinify-api::messages_el`):
+Nine contract items (ids are stable; labels in `ellinify-api::messages_el`):
 
 | Item id | OK when |
 |---|---|
@@ -217,6 +242,10 @@ Eight contract items (ids are stable; labels in `ellinify-api::messages_el`):
 | `archcfg_crlf` | config has no LF-only lines |
 | `archcfg_original_match` | backup config exists and matches manifest `original_sha256` and backed-up entry hash |
 | `config_matches_manifest` | current config hash equals `installed_sha256` and stripping marker(s) from current equals stripping marker(s) from original |
+| `style` | installed manifest style matches the requested/expected style (check with no requested style expects the manifest's own style; defaults to first style if manifest omitted it) |
+
+The API `check` report item count for a healthy v0.2.0 overlay install is 9 (this includes the
+`style` item).
 
 `CheckReport.ok` is true only when every item is `ok`. `detect_install_state` classifies the game
 as:
@@ -225,8 +254,8 @@ as:
 |---|---|
 | `backup_damaged` | `_ellinify_backup` present but missing manifest/invalid/backup hash mismatch, or (only when no app backup) legacy dir with invalid manifest |
 | `interrupted` | manifest `status != installed` |
-| `update_available` | manifest `mod_version` differs from catalog mod version |
-| `needs_repair` | check fails (for example Steam "Verify integrity" reverted config, deleted/modified overlay file) |
+| `update_available` | manifest `mod_version` differs from catalog mod version (installed style is preserved by update) |
+| `needs_repair` | check fails (for example Steam "Verify integrity" reverted config, deleted/modified overlay file, style mismatch) |
 | `installed` | check passes, version matches |
 | `legacy_installed` | no `_ellinify_backup`, but `_greek_mod_backup` exists with a valid legacy manifest (overlay or archive) |
 | `foreign_overlay` | no backup/legacy, but `el_overlay/` has any entries |
@@ -267,12 +296,16 @@ existing `_ellinify_backup` → `install::restore_overlay`; else existing `_gree
 ### Legacy restore
 
 `legacy.rs` parses `_greek_mod_backup/manifest.json` tolerantly of extra legacy fields, validates
-the tool (`shadow-of-mordor-greek` / `shadow-of-war-greek`), mode, safe paths, and hashes.
+the tool (`shadow-of-mordor-greek` / `shadow-of-war-greek`), mode, safe paths, hashes, and optional
+v0.2 `style` (v0.1 manifests omit `style` and default to `full` in state/UI).
 `restore_legacy_overlay` implements the same config/overlay/backup rules as overlay restore using
 legacy fields (`archcfg.original_sha256`, optional `installed_sha256`, `backed_up[]`,
 `created[]`). **Only legacy overlay mode is restored.** A legacy manifest with `mode: "archive"`
 is refused with `RESTORE_REFUSED` (restore it with the original legacy tool). Fresh installs are
-refused while `_greek_mod_backup` exists (`LEGACY_INSTALL_PRESENT`).
+refused while `_greek_mod_backup` exists (`LEGACY_INSTALL_PRESENT`). Legacy v0.2.0 backups created
+by the independent mod repo installers (both games, full or subtitles) are detected as
+`legacy_installed` with their `style`/`installedStyle` and restored byte-identically; legacy
+overlay restore works for both v0.1 and v0.2 manifests.
 
 ### Archive restore (SoM)
 
@@ -311,15 +344,27 @@ Archive mode is an advanced compatibility fallback for SoM only, enabled by the 
   and untouched compressed streams byte-for-byte, recomputes offsets, writes replaced entries into
   a same-directory temp file, and `verify_patched_archive` re-reads and verifies before the
   atomic rename. Untouched entries keep their raw chunk streams.
+- **Styles in archive mode:** style resolves like overlay (`--style` / explicit style otherwise
+  installed manifest style otherwise first style). Per-style `compat_archive_mode.required_payload_files`
+  lists the required payload files (`full`: `globalresources_en.embb` +
+  `globalresources_en.bndlxml05`; `subtitles`: `globalresources_en.subtitles.embb` +
+  `globalresources_en.subtitles.bndlxml05`; plus `font_latin.embb` + `font_latin.bndlxml05`).
+  Archive entries still target the fixed asset names `globalresources_en.embb`,
+  `globalresources_en.bndlxml05`, `font_latin.embb`, `font_latin.bndlxml05`, so switching style
+  replaces the string archive entries with the selected style's payload while keeping the same
+  backup of the pristine original archives. Manifest `style` and `payloads` record the selected
+  style/files.
 - **Scan/plan:** finds `*.arch05` up to depth 3, skipping `_ellinify_backup*`,
   `_greek_mod_backup*`, `el_overlay`, and symlinks. Target entries are matched by case-insensitive
-  basename against the required payload files. Existing entries already equal to the payload are
-  skipped. Unreadable archives are skipped with warnings. Loose files are fixed paths:
+  basename against the required payload files (mapped to archive asset names). Existing entries
+  already equal to the selected style's payload are skipped. Unreadable archives are skipped with
+  warnings. Loose files are fixed paths:
   `game/globalbundles/globalresources_en.{embb,bndlxml05}` and
-  `game/interface/bundles/gfx/font_latin.{embb,bndlxml05}`. If either
-  `globalresources_en.embb` or `font_latin.embb` is not found, install fails with
-  `ARCHIVE_MODE_UNAVAILABLE` and a diagnostic (nothing changed). Missing `.bndlxml05` files only
-  warn.
+  `game/interface/bundles/gfx/font_latin.{embb,bndlxml05}`. If the required strings/font embb are
+  not found, install fails with `ARCHIVE_MODE_UNAVAILABLE` and a diagnostic (nothing changed).
+  Missing `.bndlxml05` files only warn.
+- **Style switch:** re-running archive install with a different style repatches only entries whose
+  data differs; the backup of originals is preserved, and restore returns the original archives.
 - **Preflight:** game dir exists; with no `_ellinify_backup`, a legacy backup manifest →
   `LEGACY_INSTALL_PRESENT` (a valid app archive backup takes precedence and allows repair while
   preserving a legacy folder); existing `_ellinify_backup` must be a real (non-symlink) directory
@@ -339,7 +384,8 @@ Archive mode is an advanced compatibility fallback for SoM only, enabled by the 
   differs from current mod), `archive:<rel>` (whole archive hash + table readability),
   `archive_entry:<rel>::<entry path>` (extracted entry hash), and `loose:<rel>`.
 - **One mode at a time:** switching between overlay and archive requires restoring the current
-  mode first; restore refuses the wrong recipe kind.
+  mode first; restore refuses the wrong recipe kind. Switching between `full` and `subtitles`
+  inside overlay or archive is done in place without restore (pristine backup preserved).
 
 ## Legacy detection and migration
 
@@ -363,10 +409,11 @@ All official codes are defined in `crates/ellinify-core/src/error.rs`; Greek mes
 | `CONFIG_ARCHCFG_MISSING`, `CONFIG_INVALID_CRLF` | missing/non-file `x64/default.archcfg`, or LF-only lines |
 | `OVERLAY_FOREIGN_FILES` | unexpected/modified file in `el_overlay/`, non-dir parent |
 | `LEGACY_INSTALL_PRESENT` | `_greek_mod_backup` exists during install |
+| `MOD_STYLE_UNKNOWN` | requested style id not present in the mod's `recipe.styles` |
 | `BACKUP_EXISTS`, `BACKUP_DAMAGED`, `BACKUP_MISSING` | wrong-mode/foreign backup, corrupt manifest/backup hashes, missing manifest |
 | `INSTALL_INTERRUPTED` | manifest `status: installing` from a prior interrupted run |
 | `PAYLOAD_DOWNLOAD_FAILED`, `PAYLOAD_HASH_MISMATCH`, `PAYLOAD_EXTRACT_FAILED`, `PAYLOAD_UNSAFE_PATH` | download/cache/zip verification/safety failures; symlinked or escaping game paths |
-| `ARCHIVE_MODE_UNAVAILABLE` | archive mode not configured or required SoM assets not found |
+| `ARCHIVE_MODE_UNAVAILABLE` | archive mode not configured for the style or required SoM assets not found |
 | `INSTALL_FAILED`, `RESTORE_REFUSED`, `RESTORE_FAILED` | engine failure (rolled back/partial), unsafe restore, write failure during restore |
 | `NOT_INSTALLED` | check against a folder with no installation |
 | `CATALOG_FETCH_FAILED`, `CATALOG_INVALID`, `CATALOG_UNSUPPORTED_VERSION` | catalog load/validation |

@@ -13,7 +13,9 @@ import {
   setMockPickedFolder,
   type MockScenario,
 } from "@/lib/api.mock";
-import type { AppStateView } from "@/lib/contracts";
+import * as mockApi from "@/lib/api.mock";
+import type { AppStateView, InstallMode } from "@/lib/contracts";
+import { createApiError } from "@/lib/errors";
 import { AppStateProvider } from "@/state";
 import { libraryCopy } from "./copy";
 import { LibraryPage } from "./LibraryPage";
@@ -378,7 +380,6 @@ describe("LibraryPage status pills and actions", () => {
     ["installed", el.status.install.installed, el.common.manage],
     ["needs-repair", el.status.install.needs_repair, el.common.repair],
     ["legacy", el.status.install.legacy_installed, el.common.manage],
-    ["update-available", el.status.install.update_available, el.common.update],
     ["backup-damaged", el.status.install.backup_damaged, el.common.manage],
     ["foreign-overlay", el.status.install.foreign_overlay, el.common.manage],
   ])("scenario %s shows the status pill and primary action", async (scenario, label, action) => {
@@ -486,6 +487,165 @@ describe("LibraryPage status pills and actions", () => {
   });
 });
 
+describe("LibraryPage updates", () => {
+  it("shows the update banner with count and hides it when no updates exist", async () => {
+    resetMock("default");
+    const { unmount } = render(
+      <AppStateProvider>
+        <LibraryPage onOpenGame={vi.fn()} />
+      </AppStateProvider>,
+    );
+    await findCard(/Shadow of Mordor/);
+    expect(
+      screen.queryByRole("region", { name: libraryCopy.updatesRegion }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    resetMock("update-available");
+    renderLibrary();
+    const somCard = await findCard(/Shadow of Mordor/);
+    expect(within(somCard).getByText(el.status.install.update_available)).toBeInTheDocument();
+    const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
+    expect(within(banner).getByText(libraryCopy.updatesAvailable(1))).toBeInTheDocument();
+    expect(
+      within(banner).getByRole("button", { name: libraryCopy.updateAll }),
+    ).toBeInTheDocument();
+    expect(within(somCard).getByRole("button", { name: el.common.update })).toBeInTheDocument();
+    expect(within(somCard).getByRole("button", { name: libraryCopy.manage })).toBeInTheDocument();
+  });
+
+  it("updates a single game with one click using its installed style and shows progress", async () => {
+    resetMock("update-all");
+    const initial = clone(await mockGetAppState());
+    const sow = initial.games.find((game) => game.id === SOW);
+    if (!sow?.mods[0]) throw new Error("missing SOW fixture");
+    sow.mods[0].installState.installedStyle = "subtitles";
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
+    );
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: async () => clone(initial),
+        installMod: installSpy,
+        onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
+      }),
+    );
+    const { user, onOpenGame } = renderLibrary();
+    const sowCard = await findCard(/Shadow of War/);
+
+    await user.click(within(sowCard).getByRole("button", { name: el.common.update }));
+    await waitFor(() =>
+      expect(installSpy).toHaveBeenCalledWith(SOW, undefined, "subtitles"),
+    );
+    expect(
+      await within(sowCard).findByRole("progressbar", {
+        name: libraryCopy.updateProgressLabel,
+      }),
+    ).toBeInTheDocument();
+    await waitFor(
+      () => expect(within(sowCard).getByText(el.status.install.installed)).toBeInTheDocument(),
+      { timeout: 4000 },
+    );
+    expect(onOpenGame).not.toHaveBeenCalled();
+
+    await user.click(within(sowCard).getByRole("button", { name: libraryCopy.manage }));
+    expect(onOpenGame).toHaveBeenCalledWith(SOW);
+  });
+
+  it("updates all games sequentially with progress and shows a success alert", async () => {
+    resetMock("update-all");
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
+    );
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => mockApi.mockGetAppState(opts),
+        installMod: installSpy,
+        onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
+      }),
+    );
+    const { user } = renderLibrary();
+    await findCard(/Shadow of Mordor/);
+
+    const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
+    expect(within(banner).getByText(libraryCopy.updatesAvailable(2))).toBeInTheDocument();
+    await user.click(within(banner).getByRole("button", { name: libraryCopy.updateAll }));
+
+    expect(
+      await within(banner).findByRole("progressbar", { name: libraryCopy.updateProgressLabel }),
+    ).toBeInTheDocument();
+    expect(
+      within(banner).getByText(/Ενημέρωση: Middle-earth: Shadow of Mordor/),
+    ).toBeInTheDocument();
+    expect(within(banner).getByRole("button", { name: libraryCopy.updatingAll })).toBeDisabled();
+
+    expect(
+      await screen.findByText(libraryCopy.updateAllSuccess, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(installSpy.mock.calls.map((call) => call[0])).toEqual([SOM, SOW]);
+    expect(installSpy).toHaveBeenNthCalledWith(1, SOM, undefined, "full");
+    expect(installSpy).toHaveBeenNthCalledWith(2, SOW, undefined, "full");
+    expect(screen.queryByRole("region", { name: libraryCopy.updatesRegion })).toBeNull();
+    const somCard = await findCard(/Shadow of Mordor/);
+    const sowCard = await findCard(/Shadow of War/);
+    expect(within(somCard).getByText(el.status.install.installed)).toBeInTheDocument();
+    expect(within(sowCard).getByText(el.status.install.installed)).toBeInTheDocument();
+  });
+
+  it("keeps successful updates and reports partial failures with retry", async () => {
+    resetMock("update-all");
+    const installMod = vi.fn((gameId: string, mode?: InstallMode, style?: string) => {
+      if (gameId === SOW) {
+        return Promise.reject(
+          createApiError("INSTALL_FAILED", { detail: "δοκιμή: αποτυχία κατά την ενημέρωση" }),
+        );
+      }
+      return mockApi.mockInstallMod(gameId, mode, style);
+    });
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => mockApi.mockGetAppState(opts),
+        installMod,
+        onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
+      }),
+    );
+    const { user } = renderLibrary();
+    const somCard = await findCard(/Shadow of Mordor/);
+    let sowCard = screen.getByRole("article", { name: /Shadow of War/ });
+
+    await user.click(
+      within(screen.getByRole("region", { name: libraryCopy.updatesRegion })).getByRole(
+        "button",
+        { name: libraryCopy.updateAll },
+      ),
+    );
+
+    const alert = await screen.findByText(libraryCopy.updateAllPartialTitle, undefined, {
+      timeout: 4000,
+    });
+    expect(alert.closest(".ui-alert")).toHaveClass("ui-alert--danger");
+    expect(
+      screen.getByText(
+        libraryCopy.updateFailedLine(
+          "Middle-earth: Shadow of War",
+          el.errors.INSTALL_FAILED.message,
+        ),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: libraryCopy.updateRetry }),
+    ).toBeInTheDocument();
+    await waitFor(
+      () => expect(within(somCard).getByText(el.status.install.installed)).toBeInTheDocument(),
+      { timeout: 4000 },
+    );
+    sowCard = screen.getByRole("article", { name: /Shadow of War/ });
+    expect(within(sowCard).getByText(el.status.install.update_available)).toBeInTheDocument();
+    const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
+    expect(within(banner).getByText(libraryCopy.updatesAvailable(1))).toBeInTheDocument();
+  });
+});
+
 describe("LibraryPage copy", () => {
   it("keeps every visible button label in Greek", async () => {
     renderLibrary();
@@ -501,7 +661,17 @@ describe("LibraryPage copy", () => {
       if (typeof value === "string") {
         if (!allowedLatin.has(value)) expect(value, key).toMatch(GREEK_RE);
       } else if (typeof value === "function") {
-        expect(value("20 Δεκεμβρίου 2026"), key).toMatch(GREEK_RE);
+        const result =
+          key === "updatesAvailable" || key === "updateAllPartialBody"
+            ? (value as (count: number) => string)(2)
+            : key === "updatingGame"
+              ? (value as (title: string) => string)("Shadow of War")
+              : key === "updateFailedLine"
+                ? (value as (title: string, message: string) => string)("Shadow of War", "σφάλμα")
+                : key === "updatePhase" || key === "updatePhaseLine"
+                  ? (value as (phase: string, percent: number) => string)("Λήψη", 40)
+                  : (value as (value: string) => string)("20 Δεκεμβρίου 2026");
+        expect(result, key).toMatch(GREEK_RE);
       }
     }
   });

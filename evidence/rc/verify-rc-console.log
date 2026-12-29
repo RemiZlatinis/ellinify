@@ -1,0 +1,121 @@
+[00-environment-install] os: Linux 7.0.0-56-generic x64 (cpus=12)
+[00-environment-install] $ bun --version
+[00-environment-install]   exit=0 (17ms)
+[00-environment-install] $ node --version
+[00-environment-install]   exit=0 (384ms)
+[00-environment-install] $ python3 --version
+[00-environment-install]   exit=0 (158ms)
+[00-environment-install] $ git --version
+[00-environment-install]   exit=0 (2ms)
+[00-environment-install] $ rustc --version
+[00-environment-install]   exit=0 (27ms)
+[00-environment-install] $ cargo --version
+[00-environment-install]   exit=0 (16ms)
+[00-environment-install] $ rustfmt --version
+[00-environment-install]   exit=0 (15ms)
+[00-environment-install] $ cargo clippy --version
+[00-environment-install]   exit=0 (51ms)
+[00-environment-install] $ bun install --frozen-lockfile
+[00-environment-install]   exit=0 (960ms)
+[PASS] 00-environment-install — Environment probe and frozen dependency install (2393ms) -> evidence/rc/00-environment-install.log
+[01-cargo-fmt] $ cargo fmt --all --check
+[01-cargo-fmt]   exit=0 (797ms)
+[PASS] 01-cargo-fmt — cargo fmt --all --check (798ms) -> evidence/rc/01-cargo-fmt.log
+[02-cargo-clippy] $ cargo clippy --workspace --all-targets -- -D warnings
+[02-cargo-clippy]   exit=0 (6839ms)
+[PASS] 02-cargo-clippy — cargo clippy --workspace --all-targets -- -D warnings (6840ms) -> evidence/rc/02-cargo-clippy.log
+[03-cargo-test] $ cargo test --workspace --locked
+[03-cargo-test]   exit=0 (48162ms)
+[PASS] 03-cargo-test — cargo test --workspace --locked (48246ms) -> evidence/rc/03-cargo-test.log
+[04-app-typecheck] $ bun run typecheck
+[04-app-typecheck]   exit=0 (6732ms)
+[PASS] 04-app-typecheck — bun run typecheck (app TS) (6741ms) -> evidence/rc/04-app-typecheck.log
+[05-test-ui] $ bun run test:ui
+[05-test-ui]   exit=0 (15798ms)
+[PASS] 05-test-ui — bun run test:ui (Vitest) (15802ms) -> evidence/rc/05-test-ui.log
+[06-test-scripts] $ bun run test:scripts
+[06-test-scripts]   exit=0 (19209ms)
+[PASS] 06-test-scripts — bun run test:scripts (Bun tests incl. release helpers) (19209ms) -> evidence/rc/06-test-scripts.log
+[07-build-web] $ bun run build:web
+[07-build-web]   exit=0 (19928ms)
+[PASS] 07-build-web — bun run build:web (Vite dist/) (19928ms) -> evidence/rc/07-build-web.log
+[08-payloads-fetch] $ bun run payloads:fetch
+[08-payloads-fetch]   exit=0 (1327ms)
+[PASS] 08-payloads-fetch — bun run payloads:fetch (GitHub Releases payload zips) (1358ms) -> evidence/rc/08-payloads-fetch.log
+[09-payloads-verify] $ bun run payloads:verify
+[09-payloads-verify]   exit=0 (1292ms)
+[PASS] 09-payloads-verify — bun run payloads:verify (downloaded v0.2.0 payload zips) (1292ms) -> evidence/rc/09-payloads-verify.log
+[10-catalog-validate] $ bun run catalog:validate
+[10-catalog-validate]   exit=0 (1586ms)
+[PASS] 10-catalog-validate — bun run catalog:validate (catalog sources) (1587ms) -> evidence/rc/10-catalog-validate.log
+[11-catalog-build-local] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787
+[11-catalog-build-local]   exit=0 (1427ms)
+[11-catalog-build-local] built catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f generated_at=2026-12-28T00:00:00Z
+[PASS] 11-catalog-build-local — catalog:build with fixed epoch + local site URL (1512ms) -> evidence/rc/11-catalog-build-local.log
+[12-site-typecheck] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:typecheck
+[12-site-typecheck]   exit=0 (18919ms)
+[PASS] 12-site-typecheck — bun run site:typecheck (Astro check, catalog generated) (18919ms) -> evidence/rc/12-site-typecheck.log
+[13-site-build] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build
+[13-site-build]   exit=0 (7017ms)
+[13-site-build] site catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f
+[PASS] 13-site-build — bun run site:build (site + catalog + payloads) (7045ms) -> evidence/rc/13-site-build.log
+[14-site-test] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test
+[14-site-test]   exit=0 (5579ms)
+[PASS] 14-site-test — bun run site:test (site tests + verify_site) (5579ms) -> evidence/rc/14-site-test.log
+[15-catalog-build-check] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --check --site-url http://127.0.0.1:8787
+[15-catalog-build-check]   exit=0 (1311ms)
+[PASS] 15-catalog-build-check — catalog:build --check deterministic outputs (1311ms) -> evidence/rc/15-catalog-build-check.log
+[16-http-site] serving website/dist at http://127.0.0.1:8787
+[16-http-site] HTTP catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f
+[PASS] 16-http-site — Serve website/dist on 127.0.0.1:8787 + HTTP catalog/mirror/pages checks (851ms) -> evidence/rc/16-http-site.log
+[17-cli-build] $ cargo build -p ellinify-cli --locked
+[17-cli-build]   exit=0 (911ms)
+[17-cli-build] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --version
+[17-cli-build]   exit=0 (38ms)
+[PASS] 17-cli-build — cargo build -p ellinify-cli --locked (949ms) -> evidence/rc/17-cli-build.log
+[18-cli-e2e-http-catalog] $ bun run fixtures:make -- --out /home/remi/.t3/projects/ellinify/target/rc-work/fixtures --site-url http://127.0.0.1:8787
+[18-cli-e2e-http-catalog]   exit=0 (40ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs detect --json
+[18-cli-e2e-http-catalog]   exit=0 (208ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs status --json
+[18-cli-e2e-http-catalog]   exit=0 (5ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs install --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --style full --json
+[18-cli-e2e-http-catalog]   exit=0 (2092ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs check --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json
+[18-cli-e2e-http-catalog]   exit=0 (227ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs install --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --style subtitles --json
+[18-cli-e2e-http-catalog]   exit=0 (1867ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs check --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json
+[18-cli-e2e-http-catalog]   exit=0 (270ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs install --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json
+[18-cli-e2e-http-catalog]   exit=0 (1181ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/som/logs restore --game-id shadow-of-mordor-goty --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/som --json
+[18-cli-e2e-http-catalog]   exit=0 (321ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs detect --json
+[18-cli-e2e-http-catalog]   exit=0 (153ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs status --json
+[18-cli-e2e-http-catalog]   exit=0 (5ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs install --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --style full --json
+[18-cli-e2e-http-catalog]   exit=0 (5982ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs check --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json
+[18-cli-e2e-http-catalog]   exit=0 (724ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs install --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --style subtitles --json
+[18-cli-e2e-http-catalog]   exit=0 (4852ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs check --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json
+[18-cli-e2e-http-catalog]   exit=0 (695ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs install --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json
+[18-cli-e2e-http-catalog]   exit=0 (3879ms)
+[18-cli-e2e-http-catalog] $ /home/remi/.t3/projects/ellinify/target/debug/ellinify-cli --catalog-url http://127.0.0.1:8787/catalog/v1/catalog.json --config-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/config --cache-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/cache --log-dir /home/remi/.t3/projects/ellinify/target/rc-work/apps/sow/logs restore --game-id shadow-of-war --game-dir /home/remi/.t3/projects/ellinify/target/rc-work/fixtures/games/sow --json
+[18-cli-e2e-http-catalog]   exit=0 (764ms)
+[PASS] 18-cli-e2e-http-catalog — CLI real-payload E2E over HTTP catalog + GitHub Releases (SoM + SoW, styles) (23622ms) -> evidence/rc/18-cli-e2e-http-catalog.log
+[19-legacy-parity] $ bun run scripts/parity/run_parity.ts --no-build
+[19-legacy-parity]   exit=0 (126969ms)
+[19-legacy-parity] parity: 14/14 scenarios, 186/186 checks, 0 diffs
+[PASS] 19-legacy-parity — Legacy parity harness --no-build (126972ms) -> evidence/rc/19-legacy-parity.log
+[20-root-check] $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check
+[20-root-check]   exit=0 (127448ms)
+[PASS] 20-root-check — bun run check aggregate gate (127449ms) -> evidence/rc/20-root-check.log
+
+=== verify_rc PASS ===
+steps: 21/21 passed, 0 failed, 0 skipped; duration=438521ms
+summary: evidence/rc/summary.json

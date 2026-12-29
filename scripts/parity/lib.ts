@@ -12,9 +12,14 @@ import { validateBuiltCatalogSchema } from "../catalog/lib.ts";
 import { makeFixtures } from "../fixtures/make_fixtures.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
-export const LEGACY_ROOT = resolve(
-  process.env.ELLINIFY_LEGACY_DIR ??
-    "/home/remi/.t3/scratch/2026-12-29-i-have-a-wild-idea-3bee9dfc",
+// v0.2.0 legacy reference installers live in the independent mod repositories.
+export const SOM_MOD_ROOT = resolve(
+  process.env.ELLINIFY_SOM_MOD_DIR ??
+    "/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack",
+);
+export const SOW_MOD_ROOT = resolve(
+  process.env.ELLINIFY_SOW_MOD_DIR ??
+    "/home/remi/.t3/projects/shadow-of-war-greek-language-pack",
 );
 export const PARITY_CATALOG_GENERATED_AT = "2026-12-29T00:00:00Z";
 
@@ -169,6 +174,14 @@ function normalizeBackupTop(rel: string): string {
     parts[0] = "_BACKUP_";
     return parts.join("/");
   }
+  if (parts[0]?.startsWith(`${SOM_BACKUP}.superseded-`)) {
+    parts[0] = "_BACKUP_.superseded";
+    return parts.join("/");
+  }
+  if (parts[0]?.startsWith(`${NEW_BACKUP}.superseded-`)) {
+    parts[0] = "_BACKUP_.superseded";
+    return parts.join("/");
+  }
   return rel;
 }
 
@@ -303,6 +316,8 @@ export function normalizeManifest(
   return {
     status: rec.status ?? null,
     kind: side === "legacy" ? (rec.mode ?? null) : (rec.recipe_kind ?? null),
+    // v0.1 manifests omitted `style`; the engine treats that as `full`.
+    style: typeof rec.style === "string" && rec.style.length > 0 ? rec.style : "full",
     archcfg: normalizeArchCfg(rec.archcfg),
     backed_up: normalizeBackedUp(rec.backed_up),
     payloads: normalizePayloads(rec.payloads),
@@ -346,6 +361,7 @@ export function compareManifestSemantics(
   for (const section of [
     "status",
     "kind",
+    "style",
     "archcfg",
     "backed_up",
     "payloads",

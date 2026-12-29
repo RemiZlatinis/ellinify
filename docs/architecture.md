@@ -33,8 +33,9 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
                     │ types · error · testkit       │   │                                 │
                     └───────────────────────────────┘   └─────────────────────────────────┘
 
-  Website (website/)  Astro static pages + generated catalog + payload downloads
-  Catalog pipeline    catalog/sources → scripts/catalog/build.ts → dist/ + website/public/...
+  Website (website/)  Astro static pages + generated catalog + local payload mirror
+  Catalog pipeline    catalog/sources + mod repo GitHub Releases payloads → scripts/catalog/build.ts
+                      → dist/ + website/public/... (catalog release asset published by operator)
 ```
 
 ### Repository layout
@@ -47,8 +48,8 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 | `src-tauri` | Thin Tauri v2 shell: `lib.rs` builder/state, `commands.rs` (9 commands, install lock, opener), `events.rs` (`install-progress` emit), `logging.rs` (stdout + rotating log file), `capabilities/default.json` (`core:default`, `dialog:allow-open`), restrictive CSP; own `[workspace]`, excluded from root workspace |
 | `src` | React 19 + TypeScript app: pages, state, API adapter + mock, i18n, styles, tests |
 | `website` | Astro static Greek site; generated catalog/downloads are gitignored |
-| `catalog` | Source game/mod JSON, JSON Schemas, credits, payload index + zips |
-| `scripts` | TypeScript tooling for payloads, catalog build/validate, fixtures, parity, CI tests |
+| `catalog` | Source game/mod JSON (`recipe.styles`), JSON Schemas, credits, payload index; payload zips are fetched into `catalog/payloads/` from the mod repos' GitHub Releases and gitignored |
+| `scripts` | TypeScript tooling for payload fetch/verify, catalog build/validate, fixtures, parity, release verifier, CI tests |
 | `assets/brand` | Brand SVG/PNG sources (logo, mark, icon, OG) |
 | `docs` | Contracts, UX copy, architecture, engine, security, testing, CI/release/deploy, ADRs |
 | `evidence` | Per-workstream command logs (text) |
@@ -59,11 +60,12 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 
 - `config.rs` — constants: app name/version/subtitle, default site/catalog URLs, backup/overlay/
   archcfg names, legacy tool names, environment variable names.
-- `types.rs` — strict serde models for source/built catalog, payload index, backup manifest,
+- `types.rs` — strict serde models for source/built catalog (including `recipe.styles`,
+  `RecipeStyle`, optional source `payload.url`), payload index, backup manifest (optional `style`),
   settings; enums (`Platform`, `StoreKind`, `RecipeKind`, `ArchCfgStrategy`, `InstallMode`,
   `InstallStatus`, `ProgressPhase`, `CheckItemStatus`, `RestoreKind`, `RestoreOutcome`, …); safe
   id/sha/path helpers.
-- `error.rs` — `CoreError` (`thiserror`) with the 27 contract codes (`code()`, `detail()`).
+- `error.rs` — `CoreError` (`thiserror`) with the 28 contract codes (`code()`, `detail()`).
 - `detect.rs` — VDF/ACF parser, Steam root/library discovery (Linux paths + Flatpak, Windows
   registry via `winreg` behind `#[cfg(windows)]` + fallbacks), `DetectEnv` injectable for tests,
   `detect_steam`, manual folder validation, strong-marker/loose-glob matching.
@@ -78,21 +80,23 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
   URL rules, payload hashes/sizes/files, recipe paths, strategies, compatibility archive files).
 - `backup.rs` — `_ellinify_backup/manifest.json` validation/load/save, backup file write/verify,
   manifest path safety checks.
-- `install.rs` — overlay install/update/repair with write journal + rollback, `check_overlay`
-  (8 contract items), `restore_overlay`, `restore_legacy`, `restore_mod`,
-  `detect_install_state`.
-- `legacy.rs` — legacy `_greek_mod_backup/manifest.json` parsing/validation and overlay restore
-  semantics; archive-mode legacy restore is refused.
+- `install.rs` — overlay install/update/repair/style switch with write journal + rollback,
+  `_with_style` variants, `check_overlay` (9 contract items incl. `style`), `restore_overlay`,
+  `restore_legacy`, `restore_mod`, `detect_install_state` (exposes `installed_style`).
+- `legacy.rs` — legacy `_greek_mod_backup/manifest.json` parsing/validation (v0.1 missing `style`
+  defaults to `full`, v0.2 style parsed) and overlay restore semantics; archive-mode legacy restore
+  is refused.
 - `ltar05.rs` — LTAR v3 (`.arch05`) reader/writer, chunk decode/encode (zlib/raw, 64 KiB chunks),
   table parsing, streaming `patch_archive_file`/`verify_patched_archive`.
 - `archive.rs` — Shadow of Mordor archive-mode compatibility: scan `*.arch05` + loose `game/`
-  files, patch target entries, backup/verify manifest, check, restore, detect state.
+  files, per-style target payload mapping (`full` / `subtitles`), patch target entries,
+  backup/verify manifest, check, restore, detect state.
 - `settings.rs` — `settings.json` load/save with corrupt-file quarantine, catalog cache
   read/write, manual game dirs.
 - `paths.rs` — `AppEnv`/`AppPaths` for config/cache/log dirs (XDG/Linux, APPDATA/LOCALAPPDATA on
   Windows, env overrides), game-dir helper paths.
 - `testkit.rs` — deterministic fake SoM/SoW games, legacy/other-mod fixtures, tiny payload
-  zips/spec builders for tests (no real game or legacy repo needed).
+  zips/spec builders for tests (no real game or mod repo checkout needed).
 
 ### `ellinify-api`
 
@@ -101,15 +105,17 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 - `messages_el.rs` — Greek messages for errors, progress phases, statuses, check labels, restore
   outcomes.
 - `service.rs` — `AppService`: catalog target resolution (explicit local file/URL > settings
-  override > `ELLINIFY_CATALOG_URL` > default), remote fetch/cache-first loading, state assembly
-  (catalog + detection + install state), `set_manual_game_dir`, `install_mod` with progress
-  callback, `restore_mod`, `check_mod`, `open_known_path`.
+  override > `ELLINIFY_CATALOG_URL` > default GitHub Releases catalog URL), remote
+  fetch/cache-first loading, state assembly (catalog + detection + install state incl.
+  `installedStyle` and `styles`), `set_manual_game_dir`, `install_mod` /
+  `install_mod_with_style` with progress callback, `restore_mod`, `check_mod`, `open_known_path`.
 
 ### `ellinify-cli`
 
-Internal clap CLI (`catalog validate`, `detect`, `status`, `install`, `check`, `restore`) with
-`--catalog-file`/`--catalog-url`, config/cache/log dir overrides, `--json` DTO output on stdout
-and progress/errors on stderr. Used by E2E tests and the parity harness; see [`cli.md`](cli.md).
+Internal clap CLI (`catalog validate`, `detect`, `status`, `install --style <id>`, `check`,
+`restore`) with `--catalog-file`/`--catalog-url`, config/cache/log dir overrides, `--json` DTO
+output on stdout and progress/errors on stderr. Used by E2E tests and the parity harness; see
+[`cli.md`](cli.md).
 
 ### `src-tauri` (Tauri shell)
 
@@ -129,12 +135,16 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
   wrapper, Tauri adapter (`invoke`, `listen("install-progress")`, dialog `open`), browser mock
   mode selection via `__TAURI_INTERNALS__` / `?mock=1`; `lib/api.mock.ts` — deterministic stateful
   scenarios; `lib/errors.ts` — error normalization + Greek copy mapping.
-- `state/AppStateProvider.tsx` — loads app state, subscribes to progress events, exposes actions
-  and `useApp`/`useGame` hooks.
-- `App.tsx` + `app/` — shell (header/nav/footer, error boundary, view switching).
-- `features/library` — game cards, detection status, folder picker, catalog banners.
-- `features/game` — game page, safety panel, mod card, install flow dialog, archive-mode section.
-- `features/manage` — installed summary, check report, restore confirm/flow.
+- `state/AppStateProvider.tsx` — loads app state with startup remote catalog refresh
+  (`refreshCatalog: true`), subscribes to progress events, exposes actions (`updateGame`,
+  `updateAll` sequential batch with shared progress/partial-failure capture) and
+  `useApp`/`useGame` hooks.
+- `App.tsx` + `app/` — shell (header/nav/footer, update badge, error boundary, view switching).
+- `features/library` — game cards, detection status, folder picker, catalog banners, update banner
+  («Ενημέρωση όλων»), inline update progress.
+- `features/game` — game page, safety panel, mod card, style chooser (`StyleChooser`), style
+  switch, install flow dialog, archive-mode section, one-click «Ενημέρωση» for updates.
+- `features/manage` — installed summary (incl. installed style), check report, restore confirm/flow.
 - `features/settings`, `features/about` — paths, catalog, app dirs, credits/license/notices.
 - `i18n/el.ts` + per-feature `copy.ts` — all Greek copy; `styles/` — design tokens and CSS;
   `components/ui/` — accessible primitives (Dialog, ProgressBar, Alert, etc.).
@@ -143,11 +153,14 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
 
 Astro static site (`output: "static"`, trailing slashes, directory build) with routes `/`,
 `/games/`, `/safety/`, `/requests/`, `/credits/`, `/404`. `src/config.ts` holds `SITE_URL`
-(`ELLINIFY_SITE_URL`), GitHub/download URLs; `src/content/*` holds Greek content;
+(`ELLINIFY_SITE_URL`; local fallback `https://ellinify.example`, optional custom domain),
+`GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs; game mod credits link
+to the two mod repositories; `src/content/*` holds Greek content (both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +
 `src/scripts/requests.ts` build a prefilled GitHub issue URL (no backend). `scripts/verify_site.ts`
-checks built pages/assets/catalog/payload hashes/links. Build copies generated catalog/payloads
-from the catalog pipeline.
+checks built pages/assets/catalog/payload URLs (external `http(s)` URL ending with `/<archive>`),
+local mirror zip hashes/sizes, and links. Build copies generated catalog and fetched payload mirror
+zips from the catalog pipeline.
 
 ## Data flow: install and restore
 
@@ -157,22 +170,31 @@ from the catalog pipeline.
 2. **Detection** — Steam roots → `libraryfolders.vdf` / `appmanifest_<appid>.acf` → candidate
    dirs, validated against catalog markers; manual override (validated, stored in settings) wins
    over the first valid Steam candidate.
-3. **Install request** — UI invokes `install_mod(gameId, mode?)`; service does a quick preflight,
+3. **Install / update / style request** — UI invokes `install_mod(gameId, mode?, style?)`;
+   service resolves the requested style (explicit/inherited/default), does a quick preflight,
    emits `preparing`/`downloading`/`verifying`/`extracting`/`installing`/`finalizing`/`done`
    progress events, then calls core:
-   - `payload::acquire_payload` (cache or download, zip sha256+size verified);
+   - `payload::acquire_payload` (cache or HTTPS download from catalog payload URL, zip
+     sha256+size verified);
    - `payload::extract_payload` (staging dir, zip safety limits, per-file sha256+size verified);
-   - overlay: `install::install_overlay` (backup manifest + original config → atomic overlay files
-     → canonical `x64/default.archcfg` line → manifest `installed` → check); archive:
-     `archive::install_archive` (LTAR v3 patch + loose files with backup manifest);
+   - overlay: `install::install_overlay_with_style` (backup manifest + original config → atomic
+     selected-style overlay files → stale-style cleanup → canonical `x64/default.archcfg` line →
+     manifest `installed` + `style` → check); archive:
+     `archive::install_archive_with_style` (LTAR v3 patch for selected style + loose files with
+     backup manifest);
    - returns `InstallResultView` with fresh check and updated `AppStateView`.
-4. **Restore** — `restore_mod` dispatches app overlay/archive backup or legacy overlay backup;
-   restore verifies backup first, restores config only when safe, removes only unmodified overlay
-   files, keeps backup on partial restore.
-5. **Catalog build** — `scripts/catalog/validate.ts` validates sources + payload zips;
-   `build.ts` resolves payload URLs (`${site_url}/downloads/<archive>`), emits
-   `dist/catalog/v1/catalog.json`, copies payloads to `dist/downloads/` and website dirs, writes
-   `dist/checksums.sha256` deterministically.
+   The library polls/refreshes catalog and exposes `updateGame`/`updateAll` for games with
+   `update_available`; updates use the installed style and keep the pristine backup.
+4. **Restore** — `restore_mod` dispatches app overlay/archive backup or legacy overlay backup
+   (v0.1/v0.2); restore verifies backup first, restores config only when safe, removes only
+   unmodified overlay files, keeps backup on partial restore.
+5. **Catalog build** — `payloads:fetch` downloads the v0.2.0 zips from the mod repos' GitHub
+   Releases into gitignored `catalog/payloads/` and verifies hashes; `scripts/catalog/validate.ts`
+   validates sources + payload zips; `build.ts` resolves payload URLs (source `payload.url` when
+   present, else `${site_url}/downloads/<archive>`), emits `dist/catalog/v1/catalog.json`, copies
+   payloads to `dist/downloads/` and website mirror dirs, writes `dist/checksums.sha256`
+   deterministically. The operator publishes the built catalog as the `catalog` release asset at
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
 
 Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 [`contracts.md`](contracts.md). Catalog pipeline: [`catalog-authoring.md`](catalog-authoring.md).
@@ -182,13 +204,15 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 - **App UI:** Vite builds `src/` → `dist/`; Tauri `frontendDist` points at `../dist`.
 - **Desktop bundles:** `src-tauri` links core/api, exposes the 9 IPC commands and Tauri plugins
   dialog/opener/log, and is compiled only in CI (`tauri` job runs `cargo check` on Linux + Windows
-  after `bun run build:web`).
-  The tag-triggered release workflow runs `bun run tauri build` on Ubuntu 22.04 (deb/rpm/AppImage)
-  and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a **draft** GitHub Release. Bundles
-  are unsigned.
-- **Website:** `site:build` runs `catalog:build` then `astro build` → `website/dist/` (static HTML,
-  hashed `_astro/` assets/fonts, `catalog/v1/catalog.json`, `downloads/*.zip`, `brand/`). Hosting
-  is static (Caddy/nginx/Cloudflare Pages/GitHub Pages); see [`website-deploy.md`](website-deploy.md).
+  after `bun run build:web`). The tag-triggered release workflow runs `bun run tauri build` on
+  Ubuntu 22.04 (deb/rpm/AppImage) and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a
+  **draft** GitHub Release. Bundles are unsigned. **No local AppImage/desktop bundle has been
+  produced in this container yet** (pending coordinator/CI build).
+- **Website:** `site:build` runs `payloads:fetch` + `catalog:build` then `astro build` →
+  `website/dist/` (static HTML, hashed `_astro/` assets/fonts, `catalog/v1/catalog.json`, local
+  `downloads/*.zip` mirror, `brand/`). The app default catalog is the GitHub Release asset; the
+  website is an optional mirror/landing site (custom domain via `ELLINIFY_SITE_URL`). Hosting is
+  static (Caddy/nginx/Cloudflare Pages/GitHub Pages); see [`website-deploy.md`](website-deploy.md).
 - **CI:** jobs `web`, `catalog`, `rust` (Linux/Windows), `tauri` (Linux/Windows), `site`; details
   in [`ci.md`](ci.md) and [`release.md`](release.md).
 

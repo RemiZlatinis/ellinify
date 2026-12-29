@@ -69,7 +69,7 @@ as `{ code, message, detail, retryable }` from `ellinify-api`.
 | `refresh_detection` | `{}` | `AppStateView` | Rebuilds state, re-running Steam/manual detection. |
 | `set_manual_game_dir` | `{ gameId, path }` | `AppStateView` | `AppService` validates the folder and persists `settings.json`. |
 | `clear_manual_game_dir` | `{ gameId }` | `AppStateView` | Drops manual override from settings. |
-| `install_mod` | `{ gameId, mode?: "overlay" \| "archive" }` | `InstallResultView` | Emits `install-progress`; guarded by the install lock. |
+| `install_mod` | `{ gameId, mode?: "overlay" \| "archive", style?: string }` | `InstallResultView` | Emits `install-progress`; guarded by the install lock; `style` omitted preserves installed/default style. |
 | `restore_mod` | `{ gameId }` | `RestoreResultView` | Delegates to overlay/archive/legacy restore in `ellinify-api`. |
 | `check_mod` | `{ gameId }` | `AppStateView` | Re-runs integrity checks and returns fresh state. |
 | `open_known_path` | `{ kind: "gameDir" \| "backupDir" \| "configDir" \| "logsDir" \| "cacheDir", gameId?: string }` | `()` | Resolves the path in `AppService` and opens it with `OpenerExt::opener().open_path`. Never accepts a frontend-supplied path. |
@@ -91,8 +91,8 @@ payload or file contents); paths are logged as allowed by the plan.
 
 ## Event
 
-`install-progress` is emitted per `AppService::install_mod` progress callback via
-`AppHandle::emit`. Payload is `InstallProgressEvent`:
+`install-progress` is emitted per `AppService::install_mod`/`install_mod_with_style` progress
+callback via `AppHandle::emit`. Payload is `InstallProgressEvent`:
 
 ```json
 {
@@ -154,8 +154,10 @@ loads settings and is shared as `Arc<AppService>`; `Arc<InstallLock>` is managed
 - Icons: `32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`, `icon.png`
   (from A03).
 - Metadata: publisher `Ellinify`, category `Utility`, license `MIT`, Greek short/long description,
-  homepage `https://ellinify.example` (placeholder; see `docs/release.md`).
-- `createUpdaterArtifacts: false` (no app auto-updater in v1).
+  homepage `https://github.com/RemiZlatinis/ellinify`.
+- `createUpdaterArtifacts: false` (no binary auto-updater in v1; catalog/translation updates are
+  in-app via the remote catalog + GitHub Releases payloads, the app binary updates via release
+  downloads).
 - NSIS installer UI strings remain English because Tauri's bundled NSIS language set has no
   Greek translation; the app UI itself is Greek.
 

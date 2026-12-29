@@ -8,6 +8,8 @@ import {
   compareSnapshots,
   compareTreesAcrossInstallers,
   snapshotTree,
+  SOM_MOD_ROOT,
+  SOW_MOD_ROOT,
 } from "./lib.ts";
 
 function withTempDir<T>(fn: (dir: string) => T): T {
@@ -31,8 +33,9 @@ function manifest(overrides: Record<string, unknown> = {}): Record<string, unkno
     app_version: "0.1.0",
     game_id: "shadow-of-mordor-goty",
     mod_id: "greek-el",
-    mod_version: "0.1.0",
+    mod_version: "0.2.0",
     recipe_kind: "overlay",
+    style: "full",
     status: "installed",
     created_at: "2026-12-29T00:00:01Z",
     updated_at: "2026-12-29T00:00:02Z",
@@ -75,17 +78,35 @@ describe("parity helpers", () => {
       const catalog = buildParityCatalog(dir);
       expect(catalog.validationErrors).toEqual([]);
       const raw = JSON.parse(readFileSync(catalog.catalogFile, "utf8")) as {
-        games: Array<{ id: string; mods: Array<{ payload: { url: string } }> }>;
+        games: Array<{
+          id: string;
+          mods: Array<{
+            version: string;
+            payload: { url: string };
+            recipe: { styles: Array<{ id: string; files: unknown[] }> };
+          }>;
+        }>;
       };
       expect(raw.games.map((game) => game.id)).toEqual([
         "shadow-of-mordor-goty",
         "shadow-of-war",
       ]);
       for (const game of raw.games) {
-        expect(game.mods[0]!.payload.url.startsWith("file://")).toBe(true);
-        expect(game.mods[0]!.payload.url).toContain("catalog/payloads/shadow-of-");
+        const mod = game.mods[0]!;
+        expect(mod.version).toBe("0.2.0");
+        expect(mod.payload.url.startsWith("file://")).toBe(true);
+        expect(mod.payload.url).toContain("catalog/payloads/shadow-of-");
+        expect(mod.recipe.styles.map((style) => style.id)).toEqual(["full", "subtitles"]);
+        for (const style of mod.recipe.styles) {
+          expect(style.files.length).toBeGreaterThan(0);
+        }
       }
     });
+  });
+
+  test("legacy reference roots point at the independent v0.2.0 mod repositories", () => {
+    expect(SOM_MOD_ROOT.endsWith("shadow-of-mordor-greek-language-pack")).toBe(true);
+    expect(SOW_MOD_ROOT.endsWith("shadow-of-war-greek-language-pack")).toBe(true);
   });
 
   test("snapshot comparison detects identical trees and byte changes", () => {
@@ -111,9 +132,14 @@ describe("parity helpers", () => {
     const legacy: Record<string, unknown> = {
       ...manifest(),
       tool: "shadow-of-mordor-greek",
-      package_version: "0.1.0",
+      package_version: "0.2.0",
       mode: "overlay",
+      style: "subtitles",
       game_dir: "/tmp/legacy",
+      font_overlay_rels: ["el_overlay/interface/bundles/gfx/font_latin.embb"],
+      overlay_files: {
+        "el_overlay/globalbundles/globalresources_en.embb": "globalresources_en.subtitles.embb",
+      },
       archcfg: {
         path: "x64/default.archcfg",
         line: "..\\el_overlay",
@@ -129,12 +155,13 @@ describe("parity helpers", () => {
     delete legacy.game_id;
     delete legacy.mod_id;
     delete legacy.mod_version;
-    const newer = manifest();
+    const newer = manifest({ style: "subtitles" });
     const equal = compareManifestSemantics(legacy, newer);
     expect(equal.diffs).toEqual([]);
     expect(equal.notes.length).toBeGreaterThan(0);
 
     const changed = manifest({
+      style: "subtitles",
       archcfg: {
         path: "x64/default.archcfg",
         line: "..\\el_overlay",
@@ -147,6 +174,27 @@ describe("parity helpers", () => {
     });
     const diff = compareManifestSemantics(legacy, changed);
     expect(diff.diffs.some((item) => item.startsWith("manifest.archcfg differs"))).toBe(true);
+
+    const wrongStyle = manifest({ style: "full" });
+    const styleDiff = compareManifestSemantics(legacy, wrongStyle);
+    expect(styleDiff.diffs.some((item) => item.startsWith("manifest.style differs"))).toBe(true);
+  });
+
+  test("legacy v0.1 manifests without style compare as full", () => {
+    const legacyV1: Record<string, unknown> = { ...manifest(), mode: "overlay" };
+    delete legacyV1.recipe_kind;
+    delete legacyV1.style;
+    delete legacyV1.app_version;
+    delete legacyV1.game_id;
+    delete legacyV1.mod_id;
+    delete legacyV1.mod_version;
+    legacyV1.tool = "shadow-of-mordor-greek";
+    const newer = manifest({ style: "full" });
+    const equal = compareManifestSemantics(legacyV1, newer);
+    expect(equal.diffs).toEqual([]);
+    const fullLegacy = { ...legacyV1, style: "full" };
+    const mismatch = manifest({ style: "subtitles" });
+    expect(compareManifestSemantics(fullLegacy, mismatch).diffs).toHaveLength(1);
   });
 
   test("cross-installer tree comparison normalizes backup dir name and manifest semantics", () => {

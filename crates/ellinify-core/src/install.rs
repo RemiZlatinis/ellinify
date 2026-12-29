@@ -7,6 +7,7 @@ use walkdir::WalkDir;
 
 use crate::archcfg::{archcfg_install_bytes, archcfg_state, strip_marker_lines};
 use crate::backup;
+use crate::catalog::resolve_recipe_style;
 use crate::config::{APP_VERSION, ARCHCFG_REL, BACKUP_DIR, OVERLAY_DIR};
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
@@ -16,8 +17,8 @@ use crate::fsutil::{
 use crate::legacy::{self, LegacyConfigAction};
 use crate::types::{
     is_safe_file_name, is_safe_posix_rel_path, is_sha256_hex, ArchCfgBackup, ArchCfgStrategy,
-    BackupManifest, BuiltGame, BuiltMod, CheckItem, CheckItemStatus, CheckReport, CreatedFile,
-    InstallMode, InstallStatus, ManifestStatus, PayloadHash, RecipeKind, RestoreKind,
+    BackupManifest, BuiltGame, BuiltMod, CheckItem, CheckItemStatus, CheckReport, ConfigLine,
+    CreatedFile, InstallMode, InstallStatus, ManifestStatus, PayloadHash, RecipeKind, RestoreKind,
     RestoreOutcome,
 };
 
@@ -30,6 +31,7 @@ const LABEL_ARCHCFG_LINE: &str = "Γραμμή ..\\el_overlay";
 const LABEL_ARCHCFG_CRLF: &str = "Αλλαγές γραμμής (CRLF)";
 const LABEL_ARCHCFG_ORIGINAL: &str = "Αρχικό αρχείο ρυθμίσεων";
 const LABEL_CONFIG_MATCHES: &str = "Τρέχον αρχείο ρυθμίσεων";
+const LABEL_STYLE: &str = "Στυλ μετάφρασης";
 
 const DETAIL_MANIFEST_OK: &str = "Το αρχείο καταγραφής είναι έγκυρο.";
 const DETAIL_MANIFEST_FAIL: &str = "Το αρχείο καταγραφής λείπει ή δεν είναι έγκυρο.";
@@ -50,6 +52,8 @@ const DETAIL_ARCHCFG_ORIGINAL_FAIL: &str =
     "Το αρχικό default.archcfg δεν ταιριάζει με το αντίγραφο.";
 const DETAIL_CONFIG_MATCHES_OK: &str = "Το default.archcfg ταιριάζει με την εγκατάσταση.";
 const DETAIL_CONFIG_MATCHES_FAIL: &str = "Το default.archcfg άλλαξε μετά την εγκατάσταση.";
+const DETAIL_STYLE_OK: &str = "Το στυλ μετάφρασης είναι το σωστό.";
+const DETAIL_STYLE_FAIL: &str = "Το εγκατεστημένο στυλ μετάφρασης δεν είναι το ζητούμενο.";
 
 const MSG_NOT_INSTALLED: &str = "Δεν έχει εγκατασταθεί μετάφραση.";
 const MSG_INSTALLED: &str = "Η μετάφραση είναι εγκατεστημένη.";
@@ -75,6 +79,7 @@ pub fn check_item_label_el(id: &str) -> &'static str {
         "archcfg_crlf" => LABEL_ARCHCFG_CRLF,
         "archcfg_original_match" => LABEL_ARCHCFG_ORIGINAL,
         "config_matches_manifest" => LABEL_CONFIG_MATCHES,
+        "style" => LABEL_STYLE,
         _ => "",
     }
 }
@@ -148,6 +153,7 @@ pub struct InstallState {
     pub installed_version: Option<String>,
     pub installed_at: Option<String>,
     pub mode: Option<InstallMode>,
+    pub installed_style: Option<String>,
     pub check: Option<CheckReport>,
     pub message_el: Option<String>,
 }
@@ -201,10 +207,10 @@ struct PlannedOverlayFile {
 }
 
 struct RecipePlan {
+    style_id: String,
     config_rel: String,
     config_line: String,
     config_strategy: ArchCfgStrategy,
-    require_crlf: bool,
     files: Vec<PlannedOverlayFile>,
 }
 
@@ -458,6 +464,7 @@ fn build_recipe_plan(
     game: &BuiltGame,
     game_mod: &BuiltMod,
     spec_map: &BTreeMap<String, crate::types::PayloadFile>,
+    style_id: Option<&str>,
 ) -> CoreResult<RecipePlan> {
     if game_mod.game_id != game.id {
         return Err(CoreError::install_failed(format!(
@@ -471,6 +478,7 @@ fn build_recipe_plan(
             game_mod.id, game_mod.recipe.kind
         )));
     }
+    let style = resolve_recipe_style(&game_mod.recipe, style_id)?;
     let config_line = &game_mod.recipe.config_line;
     if !is_safe_posix_rel_path(&config_line.path) {
         return Err(CoreError::payload_unsafe_path(format!(
@@ -486,14 +494,14 @@ fn build_recipe_plan(
             "recipe config line must be a single non-empty line",
         ));
     }
-    if game_mod.recipe.files.is_empty() {
+    if style.files.is_empty() {
         return Err(CoreError::install_failed(
             "recipe overlay file list is empty",
         ));
     }
     let mut dests = BTreeSet::new();
     let mut files = Vec::new();
-    for file in &game_mod.recipe.files {
+    for file in &style.files {
         if !is_safe_posix_rel_path(&file.dest) || !file.dest.starts_with(&format!("{OVERLAY_DIR}/"))
         {
             return Err(CoreError::payload_unsafe_path(format!(
@@ -527,12 +535,62 @@ fn build_recipe_plan(
         });
     }
     Ok(RecipePlan {
+        style_id: style.id.clone(),
         config_rel: config_line.path.clone(),
         config_line: config_line.line.clone(),
         config_strategy: config_line.strategy,
-        require_crlf: config_line.require_crlf,
         files,
     })
+}
+
+fn validate_overlay_recipe_basics<'a>(
+    game: &BuiltGame,
+    game_mod: &'a BuiltMod,
+) -> CoreResult<&'a ConfigLine> {
+    if game_mod.game_id != game.id {
+        return Err(CoreError::install_failed(format!(
+            "mod {} belongs to game {}, not {}",
+            game_mod.id, game_mod.game_id, game.id
+        )));
+    }
+    if game_mod.recipe.kind != RecipeKind::Overlay {
+        return Err(CoreError::install_failed(format!(
+            "mod {} recipe is {:?}, not overlay",
+            game_mod.id, game_mod.recipe.kind
+        )));
+    }
+    let config_line = &game_mod.recipe.config_line;
+    if !is_safe_posix_rel_path(&config_line.path) {
+        return Err(CoreError::payload_unsafe_path(format!(
+            "recipe config path is unsafe: {:?}",
+            config_line.path
+        )));
+    }
+    if config_line.line.is_empty()
+        || config_line.line.contains('\r')
+        || config_line.line.contains('\n')
+    {
+        return Err(CoreError::install_failed(
+            "recipe config line must be a single non-empty line",
+        ));
+    }
+    Ok(config_line)
+}
+
+fn default_style_id(game_mod: &BuiltMod) -> String {
+    game_mod
+        .recipe
+        .styles
+        .first()
+        .map(|style| style.id.clone())
+        .unwrap_or_else(|| "full".to_string())
+}
+
+fn manifest_style_id(game_mod: &BuiltMod, manifest: &BackupManifest) -> String {
+    manifest
+        .style
+        .clone()
+        .unwrap_or_else(|| default_style_id(game_mod))
 }
 
 struct ExistingBackup {
@@ -744,12 +802,40 @@ pub fn install_overlay(
     )
 }
 
+pub fn install_overlay_with_style(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    payload_dir: &Path,
+    style: Option<&str>,
+) -> CoreResult<InstallReport> {
+    install_overlay_impl(
+        game_dir,
+        game,
+        game_mod,
+        payload_dir,
+        &InstallOptions::default(),
+        style,
+    )
+}
+
 pub fn install_overlay_with_options(
     game_dir: &Path,
     game: &BuiltGame,
     game_mod: &BuiltMod,
     payload_dir: &Path,
     options: &InstallOptions,
+) -> CoreResult<InstallReport> {
+    install_overlay_impl(game_dir, game, game_mod, payload_dir, options, None)
+}
+
+fn install_overlay_impl(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    payload_dir: &Path,
+    options: &InstallOptions,
+    style: Option<&str>,
 ) -> CoreResult<InstallReport> {
     // ---- preflight (must not modify the game tree) ----
     let metadata = fs::symlink_metadata(game_dir)
@@ -761,17 +847,17 @@ pub fn install_overlay_with_options(
         )));
     }
 
+    let config_line = validate_overlay_recipe_basics(game, game_mod)?;
     let spec_map = validate_payload_spec_structure(&game_mod.payload)?;
-    let plan = build_recipe_plan(game, game_mod, &spec_map)?;
     validate_payload_dir(payload_dir, &spec_map)?;
 
-    let archcfg_path = safe_game_file_path(game_dir, &plan.config_rel)?;
+    let archcfg_path = safe_game_file_path(game_dir, &config_line.path)?;
     let config_meta = match fs::symlink_metadata(&archcfg_path) {
         Ok(meta) => meta,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Err(CoreError::config_archcfg_missing(format!(
                 "{} is missing",
-                plan.config_rel
+                config_line.path
             )));
         }
         Err(error) => {
@@ -781,20 +867,29 @@ pub fn install_overlay_with_options(
     if !config_meta.file_type().is_file() {
         return Err(CoreError::config_archcfg_missing(format!(
             "{} is not a regular file",
-            plan.config_rel
+            config_line.path
         )));
     }
     let current_config =
         fs::read(&archcfg_path).map_err(|error| CoreError::io(archcfg_path.display(), error))?;
-    let current_state = archcfg_state(&current_config, plan.config_strategy);
-    if plan.require_crlf && !current_state.crlf_ok {
+    let current_state = archcfg_state(&current_config, config_line.strategy);
+    if config_line.require_crlf && !current_state.crlf_ok {
         return Err(CoreError::config_invalid_crlf(format!(
             "{} contains {} LF-only line(s)",
-            plan.config_rel, current_state.lf_only_lines
+            config_line.path, current_state.lf_only_lines
         )));
     }
 
-    let existing = load_existing_backup(game_dir, game, game_mod, &plan.config_rel)?;
+    let existing = load_existing_backup(game_dir, game, game_mod, &config_line.path)?;
+    let explicit_style = style.map(str::to_string);
+    let preserved_style = existing.as_ref().and_then(|info| {
+        info.manifest
+            .style
+            .clone()
+            .filter(|id| game_mod.recipe.styles.iter().any(|style| &style.id == id))
+    });
+    let target_style = explicit_style.or(preserved_style);
+    let plan = build_recipe_plan(game, game_mod, &spec_map, target_style.as_deref())?;
     if existing.is_none() && legacy::legacy_backup_present(game_dir) {
         return Err(CoreError::legacy_install_present(format!(
             "found legacy backup directory {}",
@@ -1003,6 +1098,7 @@ pub fn install_overlay_with_options(
                     && archcfg.strategy == plan.config_strategy
             });
             let up_to_date = m.status == ManifestStatus::Installed
+                && m.style.as_deref() == Some(plan.style_id.as_str())
                 && m.mod_version == version_str
                 && m.payloads == expected_payloads
                 && m.created == expected_created
@@ -1012,7 +1108,12 @@ pub fn install_overlay_with_options(
                 && !config_changed_needed
                 && files_kept.is_empty();
             if up_to_date {
-                let check = check_overlay(game_dir, game, &game_mod.id);
+                let check = check_overlay_with_style(
+                    game_dir,
+                    game,
+                    &game_mod.id,
+                    Some(plan.style_id.as_str()),
+                );
                 return Ok(InstallReport {
                     game_id: game.id.clone(),
                     mod_id: game_mod.id.clone(),
@@ -1031,9 +1132,14 @@ pub fn install_overlay_with_options(
         }
     }
 
+    let style_changed = existing
+        .as_ref()
+        .is_some_and(|info| info.manifest.style.as_deref() != Some(plan.style_id.as_str()));
     let outcome = match &existing {
         None => InstallOutcome::Installed,
-        Some(info) if info.manifest.mod_version != version_str => InstallOutcome::Updated,
+        Some(info) if info.manifest.mod_version != version_str || style_changed => {
+            InstallOutcome::Updated
+        }
         Some(_) => InstallOutcome::Repaired,
     };
 
@@ -1047,6 +1153,7 @@ pub fn install_overlay_with_options(
         mod_id: game_mod.id.clone(),
         mod_version: version_str.clone(),
         recipe_kind: RecipeKind::Overlay,
+        style: Some(plan.style_id.clone()),
         status: ManifestStatus::Installing,
         created_at: if fresh_backup {
             now
@@ -1314,7 +1421,8 @@ pub fn install_overlay_with_options(
         }
         maybe_trigger(options, InstallStage::AfterFinalize)?;
 
-        let check = check_overlay(game_dir, game, &game_mod.id);
+        let check =
+            check_overlay_with_style(game_dir, game, &game_mod.id, Some(plan.style_id.as_str()));
         if !check.ok {
             let only_kept_foreign = !journal.files_kept.is_empty()
                 && check.items.iter().all(|item| {
@@ -1407,8 +1515,17 @@ fn overlay_is_clean(game_dir: &Path, allowed: &BTreeSet<String>) -> bool {
     true
 }
 
-/// Verify an installed overlay and return the 8 contract check items.
+/// Verify an installed overlay and return the contract check items.
 pub fn check_overlay(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> CheckReport {
+    check_overlay_with_style(game_dir, game, mod_id, None)
+}
+
+pub fn check_overlay_with_style(
+    game_dir: &Path,
+    game: &BuiltGame,
+    mod_id: &str,
+    requested_style: Option<&str>,
+) -> CheckReport {
     let game_mod = game.mods.iter().find(|item| item.id == mod_id);
     let backup_dir = backup::backup_dir(game_dir);
     let loaded = backup::try_load_manifest(&backup_dir);
@@ -1451,11 +1568,39 @@ pub fn check_overlay(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> CheckRe
         })
         .unwrap_or_default();
     if let Some(game_mod) = game_mod {
-        for file in &game_mod.recipe.files {
-            allowed.insert(file.dest.clone());
+        for style in &game_mod.recipe.styles {
+            for file in &style.files {
+                allowed.insert(file.dest.clone());
+            }
         }
     }
     let overlay_foreign_ok = overlay_is_clean(game_dir, &allowed);
+
+    let expected_style = match requested_style {
+        Some(style) => Some(style.to_string()),
+        None => manifest
+            .as_ref()
+            .map(|manifest| {
+                manifest.style.clone().unwrap_or_else(|| {
+                    game_mod
+                        .map(default_style_id)
+                        .unwrap_or_else(|| "full".to_string())
+                })
+            })
+            .or_else(|| game_mod.map(default_style_id)),
+    };
+    let installed_style = manifest.as_ref().map(|manifest| {
+        manifest.style.clone().unwrap_or_else(|| {
+            game_mod
+                .map(default_style_id)
+                .unwrap_or_else(|| "full".to_string())
+        })
+    });
+    let style_ok = manifest_valid
+        && matches!(
+            (&installed_style, &expected_style),
+            (Some(installed), Some(expected)) if installed == expected
+        );
 
     let config_rel = manifest
         .as_ref()
@@ -1579,6 +1724,17 @@ pub fn check_overlay(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> CheckRe
                 "config_matches_manifest",
                 Some(DETAIL_CONFIG_MATCHES_FAIL.to_string()),
             )
+        },
+        if style_ok {
+            CheckItem::ok("style", Some(DETAIL_STYLE_OK.to_string()))
+        } else {
+            let detail = match (&installed_style, &expected_style) {
+                (Some(installed), Some(expected)) if installed != expected => format!(
+                    "{DETAIL_STYLE_FAIL} (εγκατεστημένο: {installed}, ζητούμενο: {expected})"
+                ),
+                _ => DETAIL_STYLE_FAIL.to_string(),
+            };
+            CheckItem::fail("style", Some(detail))
         },
     ];
     CheckReport::from_items(items)
@@ -1849,6 +2005,7 @@ fn make_state(status: InstallStatus, message: &'static str) -> InstallState {
         installed_version: None,
         installed_at: None,
         mode: None,
+        installed_style: None,
         check: None,
         message_el: Some(message.to_string()),
     }
@@ -1886,6 +2043,7 @@ pub fn detect_install_state(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> 
             installed_version: Some(manifest.mod_version.clone()),
             installed_at: Some(manifest.created_at.to_rfc3339()),
             mode,
+            installed_style: Some(manifest_style_id(game_mod, &manifest)),
             check: Some(check.clone()),
             message_el: Some(MSG_UNSUPPORTED.to_string()),
         };
@@ -1950,6 +2108,7 @@ pub fn detect_install_state(game_dir: &Path, game: &BuiltGame, mod_id: &str) -> 
                 installed_version: manifest.package_version.clone(),
                 installed_at: manifest.created_at.clone(),
                 mode: manifest.mode().ok().map(|mode| mode.install_mode()),
+                installed_style: Some(manifest.style.clone().unwrap_or_else(|| "full".to_string())),
                 check: None,
                 message_el: Some(MSG_LEGACY.to_string()),
             },

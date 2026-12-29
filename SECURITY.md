@@ -6,9 +6,9 @@ reports are taken seriously.
 ## Reporting a vulnerability
 
 Please report vulnerabilities **privately** through GitHub's private vulnerability reporting:
-<https://github.com/ellinify/ellinify/security/advisories/new> (placeholder repository URL until the
-real project location is set). If private reporting is unavailable, contact the maintainer listed
-on the repository profile rather than opening a public issue with exploit details.
+<https://github.com/RemiZlatinis/ellinify/security/advisories/new>. If private reporting is
+unavailable, contact the maintainer listed on the repository profile rather than opening a public
+issue with exploit details.
 
 Include:
 
@@ -41,8 +41,9 @@ disclosure before publishing details. There is no bug bounty.
 
 ## Supported versions
 
-Pre-1.0: only the latest release (currently `0.1.x`) and `main` receive security fixes. Older
-builds, unsigned third-party rebuilds, and modified catalogs are unsupported.
+Pre-1.0: only the latest app release (currently `0.1.x`; catalog mods v0.2.0) and `main` receive
+security fixes. Older builds, unsigned third-party rebuilds, and modified catalogs are
+unsupported.
 
 ## Design security model (summary)
 
@@ -55,12 +56,16 @@ Full threat model and protections: [`docs/security.md`](docs/security.md).
   backup files, and config original/installed bytes are checked with SHA-256 and size.
 - **Path safety.** All relative paths are validated; zip extraction rejects absolute paths, `..`,
   backslashes/drive prefixes, symlinks/special files, duplicate names, >256 entries, and >200 MiB
-  uncompressed; writes must stay inside the game directory via `safe_join`/`path_is_within`.
-  Overlay destinations are restricted to `el_overlay/`.
-- **Catalog and URL rules.** Built catalogs are schema-validated in Rust and TypeScript. Remote
-  catalogs require `https://` (plain `http://` only for loopback dev hosts) and may only reference
-  `http(s)` payload URLs; `file://` payloads are allowed only for local catalog files/CLI/tests.
-  Catalog fetches are size-, timeout-, and redirect-limited.
+  uncompressed; writes must stay inside the game directory via `safe_join`/`path_is_within` and
+  `safe_game_file_path` (symlinked parents rejected). Overlay destinations are restricted to
+  `el_overlay/`.
+- **Catalog and URL rules.** Built catalogs are schema-validated in Rust and TypeScript
+  (including unique styles and per-style recipe files). The default catalog is the GitHub Releases
+  asset `RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; remote catalogs require
+  `https://` (plain `http://` only for loopback dev hosts) and may only reference `http(s)` payload
+  URLs (current mods point at pinned GitHub Releases assets in their independent mod repos);
+  `file://` payloads are allowed only for local catalog files/CLI/tests. Catalog fetches are
+  size-, timeout-, and redirect-limited; payload hashes/sizes are verified before install.
 - **Refuse, don't destroy.** Damaged backups, foreign overlay files, LF-only configs, missing
   `x64/default.archcfg`, legacy installs, and interrupted installs are refused with clear error
   codes. Restore removes only files whose hash still matches; other edits are preserved and the

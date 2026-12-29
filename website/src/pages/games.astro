@@ -67,6 +67,18 @@ const pageDescription =
                   </ul>
                 </section>
 
+                <section class="game-block" aria-labelledby={`${game.id}-styles`}>
+                  <h3 id={`${game.id}-styles`}>{copy.labels.styles}</h3>
+                  <ul class="style-list">
+                    {game.styles.map((style) => (
+                      <li class="style-item">
+                        <p class="style-name">{style.nameEl}</p>
+                        <p>{style.descriptionEl}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
                 <section class="game-block" aria-labelledby={`${game.id}-changes`}>
                   <h3 id={`${game.id}-changes`}>{copy.labels.whatChanges}</h3>
                   <ul class="plain-list">
@@ -345,6 +357,33 @@ const pageDescription =
     border-radius: 999px;
     background: #e3f1e8;
     color: var(--color-success);
+  }
+
+  .style-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .style-item {
+    padding: 0.9rem 1rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .style-item p {
+    margin: 0;
+    color: var(--color-muted);
+    line-height: 1.55;
+  }
+
+  .style-item .style-name {
+    margin-bottom: 0.25rem;
+    color: var(--color-text);
+    font-weight: 650;
   }
 
   .plain-list {

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Οδηγίες αιτημάτων στη σελίδα
-    url: https://ellinify.example/requests/
-    about: Διάβασε τι χρειάζεται ένα παιχνίδι και δες τη λίστα ελέγχου πριν ανοίξεις αίτημα.
+  - name: Αίτημα παιχνιδιού στο GitHub
+    url: https://github.com/RemiZlatinis/ellinify/issues/new?template=game-request.yml
+    about: Άνοιξε έτοιμη φόρμα αιτήματος με τη λίστα ελέγχου πριν υποβάλεις παιχνίδι.

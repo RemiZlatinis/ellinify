@@ -30,6 +30,7 @@ pub const ERROR_CODES: &[&str] = &[
     "NOT_INSTALLED",
     "UNSUPPORTED_PLATFORM",
     "ARCHIVE_MODE_UNAVAILABLE",
+    "MOD_STYLE_UNKNOWN",
     "OPEN_PATH_FAILED",
     "IO_ERROR",
     "INTERNAL_ERROR",
@@ -80,6 +81,7 @@ pub fn error_message(code: &str) -> &'static str {
         "ARCHIVE_MODE_UNAVAILABLE" => {
             "Αυτό το παιχνίδι δεν υποστηρίζει τη λειτουργία αρχείου ή λείπει το απαραίτητο αρχείο μετάφρασης."
         }
+        "MOD_STYLE_UNKNOWN" => "Το στυλ μετάφρασης που ζητήθηκε δεν υπάρχει στον κατάλογο.",
         "OPEN_PATH_FAILED" => "Δεν μπορέσαμε να ανοίξουμε τον φάκελο στον διαχειριστή αρχείων.",
         "IO_ERROR" => "Παρουσιάστηκε σφάλμα κατά την ανάγνωση ή την εγγραφή αρχείου.",
         "INTERNAL_ERROR" => "Κάτι δεν πήγε όπως έπρεπε μέσα στην εφαρμογή.",

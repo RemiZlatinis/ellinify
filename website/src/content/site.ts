@@ -35,8 +35,8 @@ export const EXTERNAL_LINKS = {
   license: LICENSE_URL,
   thirdPartyNotices: `${GITHUB_URL}/blob/main/THIRD_PARTY_NOTICES.md`,
   issues: `${GITHUB_URL}/issues`,
-  somCredits: `${GITHUB_URL}/blob/main/catalog/credits/shadow-of-mordor-goty.md`,
-  sowCredits: `${GITHUB_URL}/blob/main/catalog/credits/shadow-of-war.md`,
+  somCredits: "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack",
+  sowCredits: "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack",
 } as const;
 
 export const DOWNLOAD_CTA = {

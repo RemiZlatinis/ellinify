@@ -21,3 +21,9 @@ __pycache__/
 
 # Temp payload files
 catalog/payloads/**/*.tmp
+
+# Payload zips are downloaded via bun run payloads:fetch
+catalog/payloads/*.zip
+
+# Tauri generated schemas
+src-tauri/gen/

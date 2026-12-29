@@ -153,7 +153,7 @@ fn catalog_rejects_unsafe_recipe_paths_and_bad_config_line() {
         "",
     ] {
         let mut value = catalog_value("https://example.com/payload.zip");
-        value["games"][0]["mods"][0]["recipe"]["files"][0]["dest"] = json!(bad_dest);
+        value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["dest"] = json!(bad_dest);
         expect_invalid(
             &value,
             origin,
@@ -181,7 +181,8 @@ fn catalog_rejects_unsafe_recipe_paths_and_bad_config_line() {
 
     // Recipe payload_file must exist in payload.files.
     let mut value = catalog_value("https://example.com/payload.zip");
-    value["games"][0]["mods"][0]["recipe"]["files"][0]["payload_file"] = json!("missing.bin");
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["payload_file"] =
+        json!("missing.bin");
     expect_invalid(&value, origin, "CATALOG_INVALID", "missing recipe payload");
 }
 
@@ -264,7 +265,7 @@ fn catalog_rejects_malformed_json_unknown_fields_and_bad_root_values() {
         payload_file: "globalresources_en.embb".to_string(),
         dest: "el_overlay/globalbundles/globalresources_en.embb".to_string(),
     };
-    value["games"][0]["mods"][0]["recipe"]["files"]
+    value["games"][0]["mods"][0]["recipe"]["styles"][0]["files"]
         .as_array_mut()
         .unwrap()
         .push(serde_json::to_value(duplicate_recipe).unwrap());

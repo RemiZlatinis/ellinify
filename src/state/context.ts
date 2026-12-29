@@ -15,6 +15,16 @@ export type ChooseFolderResult =
   | { ok: true; cancelled: false; state: AppStateView }
   | { ok: false; cancelled: false; error: ApiError };
 
+export interface UpdateAllFailure {
+  gameId: string;
+  error: ApiError;
+}
+
+export interface UpdateAllResult {
+  updatedGameIds: string[];
+  failed: UpdateAllFailure[];
+}
+
 export interface AppActions {
   load(opts?: GetAppStateArgs): Promise<AppStateView>;
   refreshCatalog(): Promise<AppStateView>;
@@ -22,7 +32,9 @@ export interface AppActions {
   setManualGameDir(gameId: string, path: string): Promise<AppStateView>;
   clearManualGameDir(gameId: string): Promise<AppStateView>;
   chooseManualFolder(gameId: string): Promise<ChooseFolderResult>;
-  install(gameId: string, mode?: InstallMode): Promise<InstallResultView>;
+  install(gameId: string, mode?: InstallMode, style?: string): Promise<InstallResultView>;
+  updateGame(gameId: string): Promise<InstallResultView>;
+  updateAll(): Promise<UpdateAllResult>;
   restore(gameId: string): Promise<RestoreResultView>;
   checkMod(gameId: string): Promise<AppStateView>;
   openKnownPath(kind: KnownPathKind, gameId?: string): Promise<void>;
@@ -47,6 +59,7 @@ export interface AppStateContextValue extends AppActions {
   pickingFolderGameId: string | null;
   refreshingCatalog: boolean;
   refreshingDetection: boolean;
+  updatingAll: boolean;
   busy: boolean;
   actions: AppActions;
 }

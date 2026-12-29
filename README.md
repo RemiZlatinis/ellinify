@@ -10,7 +10,19 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Παιχνίδια (v1):** Middle-earth: Shadow of Mordor — Game of the Year Edition (Steam 241930) και
   Middle-earth: Shadow of War (Steam 356190). Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το
   κείμενο.
-- **Κατάλογος:** επιμελημένος από τον δημιουργό του έργου. Μία μετάφραση ανά παιχνίδι (`greek-el`).
+- **Δύο στυλ μετάφρασης (mods v0.2.0):** «Πλήρη ελληνικά» (`full`) ή «Μόνο υπότιτλοι & διάλογοι»
+  (`subtitles`, μενού/HUD μένουν αγγλικά). Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.
+- **Ανεξάρτητα mod repos:** οι μεταφράσεις και οι οδηγίες εγκατάστασης ζουν στα
+  [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack)
+  και [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack).
+  Το Ellinify κατεβάζει τα zip τους από τα GitHub Releases των mod repos (`catalog/payloads/*.zip`
+  δεν είναι committed στο repo της εφαρμογής).
+- **Κατάλογος v0.2.0:** επιμελημένος από τον δημιουργό του έργου, με δύο στυλ ανά παιχνίδι. Το app
+  ενημερώνει τον κατάλογο στην εκκίνηση, δείχνει «Ενημέρωση διαθέσιμη» ανά παιχνίδι, «Ενημέρωση
+  όλων» για όλα μαζί, και αλλάζει στυλ με ένα κλικ. Το app δεν έχει δικό του auto-updater· οι
+  ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από το planned
+  GitHub Release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
 - **Ασφάλεια:** αντίγραφο ασφαλείας + αρχείο καταγραφής πριν από κάθε αλλαγή, ατομικές εγγραφές,
   επαναφορά byte-προς-byte όταν το αρχείο ρυθμίσεων δεν έχει αλλαχθεί, μερική επαναφορά που
   κρατάει αλλαγές άλλων και αρνείται κατεστραμμένα αντίγραφα.
@@ -21,7 +33,7 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Το Ellinify δεν έχει σχέση με τη Monolith
   Productions, τη Warner Bros., τη Middle-earth Enterprises ή τη Valve.
 
-> **Κατάσταση:** η εφαρμογή, ο κατάλογος και ο ιστότοπος έχουν υλοποιηθεί και ελεγχθεί με
+> **Κατάσταση:** η εφαρμογή, ο κατάλογος v0.2.0 και ο ιστότοπος έχουν υλοποιηθεί και ελεγχθεί με
 > αυτόματα τεστ και με πραγματικά αρχεία μετάφρασης πάνω σε **προσομοιωμένους φακέλους παιχνιδιού**
 > (fixtures). Δεν έχει επιβεβαιωθεί ακόμη μέσα στα πραγματικά παιχνίδια. Δες
 > [Project status](#project-status) παρακάτω.
@@ -39,16 +51,19 @@ code and docs are English.
 ```
 crates/
   ellinify-core/     Pure Rust engine: detection, catalog, safe fs/payload, archcfg, backup,
-                     overlay install/restore/check, legacy restore, LTAR v3 archive mode,
-                     settings/paths, fixtures (testkit)
+                     overlay install/restore/check (styles), style switching, legacy restore,
+                     LTAR v3 archive mode, settings/paths, fixtures (testkit)
   ellinify-api/      App-facing sync service, DTOs (camelCase), Greek messages, ApiError
-  ellinify-cli/      Internal dev/test CLI (not shipped)
+  ellinify-cli/      Internal dev/test CLI (not shipped; install --style <id>)
 src/                 React UI (Vite): features/{library,game,manage,settings,about}, state, lib,
                      components, i18n, styles, tests
 src-tauri/           Thin Tauri v2 shell (own Cargo workspace; excluded from root workspace)
 website/             Astro static website (Greek): pages, components, content, tests, verify_site
-catalog/             Source games/mods, JSON schemas, credits, payload zips + index
-scripts/             payloads import/verify, catalog validate/build, fixtures, parity, CI tests
+catalog/             Source games/mods, JSON schemas, credits, payload index
+                     (payload zips are fetched from GitHub Releases into catalog/payloads/ and
+                     gitignored)
+scripts/             payloads fetch/verify, catalog validate/build, fixtures, parity harness,
+                     release verifier, CI tests
 assets/brand/        Logo, mark, icon, OG sources
 docs/                Contracts, UX copy, architecture, install engine, security, testing,
                      catalog authoring, CI/release/deploy docs, ADRs
@@ -65,7 +80,8 @@ PLAN.md, AGENTS.md   Implementation plan and contributor/agent rules
 - **Tauri native build dependencies** only needed to compile the desktop shell:
   - Linux (Debian/Ubuntu): `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf libayatana-appindicator3-dev libxdo-dev build-essential curl wget file` (same list as CI/release).
   - Windows: WebView2 runtime, MSVC build tools, and NSIS (Tauri v2 prerequisites).
-- No real game installation is needed or touched by tests.
+- No real game installation is needed or touched by tests. Network access is needed once to fetch
+  the payload zips from the GitHub Releases of the two mod repositories.
 
 ### Setup and core scripts
 
@@ -75,7 +91,7 @@ bun run dev              # Vite dev server (browser mock mode by default)
 bun run build:web        # Vite production build -> dist/
 bun run typecheck        # tsc --noEmit
 bun run test:ui          # Vitest (components, state, mock API, integration)
-bun run test:scripts     # bun test scripts (payloads, catalog, fixtures, CI, parity helpers)
+bun run test:scripts     # bun test scripts (payloads, catalog, fixtures, CI, parity, release)
 bun run test             # test:ui + test:scripts
 bun run fixtures:make -- --out /tmp/ellinify-fixtures   # fake games + local catalog
 ```
@@ -83,10 +99,10 @@ bun run fixtures:make -- --out /tmp/ellinify-fixtures   # fake games + local cat
 Catalog and payloads:
 
 ```bash
-bun run payloads:verify                     # verify committed payload zips offline
-bun run payloads:build                      # rebuild zips from legacy dir (needs ELLINIFY_LEGACY_DIR)
+bun run payloads:fetch                      # download v0.2.0 zips from GitHub Releases -> catalog/payloads/ (gitignored)
+bun run payloads:verify                     # verify payload index against the downloaded zips
 bun run catalog:validate
-bun run catalog:build --site-url https://ellinify.example
+bun run catalog:build --site-url http://127.0.0.1:8787   # local build/test URL
 bun run catalog:build --check               # verify generated outputs are current
 ```
 
@@ -94,7 +110,7 @@ Website:
 
 ```bash
 bun run site:typecheck
-bun run site:build                          # catalog:build + Astro build -> website/dist
+bun run site:build                          # payloads:fetch + catalog:build + Astro build -> website/dist
 bun run site:test                           # build + website tests + verify_site.ts
 bun run site:dev
 ```
@@ -105,28 +121,32 @@ Rust (workspace excludes `src-tauri`):
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
-bun run check               # aggregate local gate (Rust + JS + site; builds catalog before site checks)
+bun run check               # aggregate local gate (payloads fetch + Rust + JS + catalog + site)
 ```
 
 Useful environment variables: `ELLINIFY_CATALOG_URL` (runtime catalog override),
-`ELLINIFY_SITE_URL` (site/catalog build URL), `ELLINIFY_LEGACY_DIR` (legacy payload import),
-`ELLINIFY_CONFIG_DIR` / `ELLINIFY_CACHE_DIR` / `ELLINIFY_LOG_DIR` (CLI/tests),
-`SOURCE_DATE_EPOCH` or `--generated-at` (deterministic catalog/site builds).
+`ELLINIFY_SITE_URL` (site/catalog build URL), `ELLINIFY_PAYLOAD_CACHE` (optional payload zip
+cache dir for `payloads:fetch`), `ELLINIFY_CONFIG_DIR` / `ELLINIFY_CACHE_DIR` / `ELLINIFY_LOG_DIR`
+(CLI/tests), `SOURCE_DATE_EPOCH` or `--generated-at` (deterministic catalog/site builds),
+`ELLINIFY_SOM_MOD_DIR` / `ELLINIFY_SOW_MOD_DIR` (parity harness overrides for the independent mod
+repo checkouts).
 
 See [`docs/cli.md`](docs/cli.md) for the internal CLI and fixture options,
-[`docs/testing.md`](docs/testing.md) for test layers, and [`docs/architecture.md`](docs/architecture.md)
-for how the pieces fit together.
+[`docs/testing.md`](docs/testing.md) for test layers, [`docs/catalog-authoring.md`](docs/catalog-authoring.md)
+for adding/updating games and mods, and [`docs/architecture.md`](docs/architecture.md) for how the
+pieces fit together.
 
 ### Environment limitation (this container)
 
 - There are no Tauri system libraries (`pkg-config`, webkit2gtk/gtk3 dev headers) and no sudo, so
   **`src-tauri` cannot be compiled or bundled locally**. It is excluded from the root Cargo
   workspace and checked in CI (`tauri` job: `cargo check --manifest-path src-tauri/Cargo.toml`);
-  release bundles are built only by the tag-triggered release workflow.
+  release bundles are built only by the tag-triggered release workflow. No AppImage exists in
+  this workspace; the operator builds it separately.
 - Windows-only code (registry lookup, Windows paths) is isolated and tested with injected
   environments on Linux; it is not executed on a real Windows machine here.
 - No real Steam/game installation is used. All engine tests use temporary fake game trees and the
-  committed real payloads.
+  real payload files extracted from the downloaded v0.2.0 zips.
 - GitHub Actions and actual Tauri bundling/signing are not executed locally.
 
 ### Project status
@@ -135,36 +155,50 @@ for how the pieces fit together.
 
 - Pure Rust engine in `ellinify-core`: Steam/manual detection, catalog loading/validation,
   payload download/cache/extraction safety, overlay install/check/restore with backup and rollback,
-  legacy `_greek_mod_backup` overlay detection/restore, Shadow of Mordor archive mode (LTAR v3),
-  settings/paths.
-- `ellinify-api` service + DTOs + Greek error messages, internal `ellinify-cli`, and fixture
-  generator; CLI E2E tests run both games with the real payload zips on fake game trees.
-- React UI flows in browser mock mode and Tauri adapter behavior with injected fakes; Vitest suite.
-- Catalog sources for both games, JSON schemas, committed payload zips (~22 MB), deterministic
-  catalog build, URL/hash validation.
+  two recipe styles (`full`, `subtitles`) with style switching, legacy `_greek_mod_backup` v0.1/v0.2
+  overlay detection/restore, Shadow of Mordor archive mode (LTAR v3, both styles), settings/paths.
+- `ellinify-api` service + DTOs + Greek error messages, internal `ellinify-cli` (`--style`), and
+  fixture generator; CLI E2E tests run both games with the real payload zips on fake game trees.
+- React UI flows in browser mock mode and Tauri adapter behavior with injected fakes: style
+  chooser/style switching, startup catalog refresh, one-click per-game update, «Ενημέρωση όλων»
+  batch update, update badge (Vitest suite).
+- Catalog v0.2.0 sources for both games (`recipe.styles` full/subtitles), JSON schemas, GitHub
+  Releases payload URLs, deterministic catalog build, URL/hash validation.
+- Payload pipeline: `scripts/payloads/fetch.ts` downloads the two v0.2.0 zips from the mod
+  repositories' GitHub Releases and verifies sha256/size/files; zips are gitignored and verified
+  against `catalog/payloads/index.json`.
 - Static Greek website (home, games, safety, requests, credits, 404) with built-site verifier,
-  prefilled GitHub game-request flow, deploy docs.
+  prefilled GitHub game-request flow, catalog + local payload download mirrors, deploy docs.
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, site) and draft release workflow.
+- Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
+  (14 scenarios, 186 checks, 0 diffs; `docs/parity-report.md`).
 
 **Not verified locally / known limitations:**
 
 - Tauri shell not compiled or run locally; Windows runtime not executed; no installers were built
-  or signed here.
+  or signed here. **AppImage / desktop bundles are pending** (operator builds them separately; the
+  repo has no built AppImage artifact). Release workflow and CI have not run on GitHub here.
 - Both localizations are **not yet confirmed in-game**; verified only against simulated game
   folders.
+- **Hosted catalog asset pending:** the app's default catalog URL is
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; the `catalog`
+  release asset must be published by the operator after building the catalog.
 - **Archive mode** exists only for Shadow of Mordor GOTY (compatibility fallback). Legacy
   `_greek_mod_backup` restore supports **overlay** installs only; legacy archive-mode backups are
-  refused with `RESTORE_REFUSED` (restore them with the original legacy tool).
+  refused with `RESTORE_REFUSED` (restore them with the original legacy installer).
 - Windows folders under `Program Files` may need the app run as administrator; there is no
   auto-elevation (the app returns `GAME_DIR_NOT_WRITABLE` with a Greek hint).
 - Binaries are unsigned (SmartScreen warning expected); code signing is deferred.
+- The website's `DEFAULT_SITE_URL` (`website/src/config.ts`) still falls back to
+  `https://ellinify.example` for local/static builds; a custom public domain is optional for the
+  website and can be set with `ELLINIFY_SITE_URL` at build time.
 
-**Operator TODOs before public release:** replace the placeholder site/domain
-`https://ellinify.example` and GitHub URL `https://github.com/ellinify/ellinify` (website config,
-catalog build, `DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`, issue-template contact
-link), set real Windows/Linux download URLs, add code signing, and confirm both localizations
-in-game. See [`docs/release.md`](docs/release.md) and
-[`docs/website-deploy.md`](docs/website-deploy.md).
+**Remaining operator steps:** publish the built catalog JSON as the `catalog` GitHub Release asset
+(`releases/download/catalog/catalog.json`), build/publish the desktop bundles (AppImage etc.) and
+set website download URLs if desired, add code signing, confirm both localizations in-game, and
+optionally point the website at a custom domain with `ELLINIFY_SITE_URL`. See
+[`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
+[`STATUS.md`](STATUS.md).
 
 ### Documentation
 
@@ -174,6 +208,6 @@ in-game. See [`docs/release.md`](docs/release.md) and
 - [Contracts](docs/contracts.md) · [Greek UX copy](docs/ux-copy.md) · [Brand](docs/brand.md)
 - [CI](docs/ci.md) · [Release](docs/release.md) · [Website deploy](docs/website-deploy.md)
 - [Tauri shell & IPC](docs/tauri.md) · [Legacy parity report](docs/parity-report.md) · [UI audit](docs/ux-audit.md) · [QA audit](docs/qa-report.md) · [QA resolution log](docs/resolution-log.md)
-- [CLI & fixtures](docs/cli.md)
+- [CLI & fixtures](docs/cli.md) · [Verification](VERIFICATION.md) · [Status](STATUS.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [PLAN.md](PLAN.md) (binding implementation plan) · [AGENTS.md](AGENTS.md) (repository rules)

@@ -27,6 +27,7 @@ pub const ERROR_CODES: &[&str] = &[
     "NOT_INSTALLED",
     "UNSUPPORTED_PLATFORM",
     "ARCHIVE_MODE_UNAVAILABLE",
+    "MOD_STYLE_UNKNOWN",
     "OPEN_PATH_FAILED",
     "IO_ERROR",
     "INTERNAL_ERROR",
@@ -82,6 +83,8 @@ pub enum CoreError {
     UnsupportedPlatform { detail: String },
     #[error("archive mode is unavailable: {detail}")]
     ArchiveModeUnavailable { detail: String },
+    #[error("unknown mod style: {detail}")]
+    ModStyleUnknown { detail: String },
     #[error("could not open path: {detail}")]
     OpenPathFailed { detail: String },
     #[error("I/O error: {detail}")]
@@ -117,6 +120,7 @@ impl CoreError {
             Self::NotInstalled { .. } => "NOT_INSTALLED",
             Self::UnsupportedPlatform { .. } => "UNSUPPORTED_PLATFORM",
             Self::ArchiveModeUnavailable { .. } => "ARCHIVE_MODE_UNAVAILABLE",
+            Self::ModStyleUnknown { .. } => "MOD_STYLE_UNKNOWN",
             Self::OpenPathFailed { .. } => "OPEN_PATH_FAILED",
             Self::Io { .. } => "IO_ERROR",
             Self::Internal { .. } => "INTERNAL_ERROR",
@@ -149,6 +153,7 @@ impl CoreError {
             | Self::NotInstalled { detail }
             | Self::UnsupportedPlatform { detail }
             | Self::ArchiveModeUnavailable { detail }
+            | Self::ModStyleUnknown { detail }
             | Self::OpenPathFailed { detail }
             | Self::Io { detail }
             | Self::Internal { detail } => detail,
@@ -299,6 +304,12 @@ impl CoreError {
         }
     }
 
+    pub fn mod_style_unknown(detail: impl Into<String>) -> Self {
+        Self::ModStyleUnknown {
+            detail: detail.into(),
+        }
+    }
+
     pub fn open_path_failed(detail: impl Into<String>) -> Self {
         Self::OpenPathFailed {
             detail: detail.into(),
@@ -365,6 +376,7 @@ mod tests {
             CoreError::not_installed("x"),
             CoreError::unsupported_platform("x"),
             CoreError::archive_mode_unavailable("x"),
+            CoreError::mod_style_unknown("x"),
             CoreError::open_path_failed("x"),
             CoreError::io_msg("x"),
             CoreError::internal("x"),

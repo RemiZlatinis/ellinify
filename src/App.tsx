@@ -103,8 +103,29 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
       break;
   }
 
-  const navItems: { section: NavSection; label: string; icon: ReactNode; onClick: () => void }[] = [
-    { section: "games", label: el.nav.games, icon: <Gamepad2 size={18} aria-hidden="true" />, onClick: goLibrary },
+  const stateCtx = useContext(AppStateContext);
+  const updateCount =
+    stateCtx?.state?.games.reduce(
+      (count, game) =>
+        count +
+        (game.mods.some((mod) => mod.installState.status === "update_available") ? 1 : 0),
+      0,
+    ) ?? 0;
+
+  const navItems: {
+    section: NavSection;
+    label: string;
+    icon: ReactNode;
+    badge?: number;
+    onClick: () => void;
+  }[] = [
+    {
+      section: "games",
+      label: el.nav.games,
+      icon: <Gamepad2 size={18} aria-hidden="true" />,
+      badge: updateCount,
+      onClick: goLibrary,
+    },
     { section: "settings", label: el.nav.settings, icon: <Settings size={18} aria-hidden="true" />, onClick: goSettings },
     { section: "about", label: el.nav.about, icon: <Info size={18} aria-hidden="true" />, onClick: goAbout },
   ];
@@ -136,6 +157,14 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
               >
                 {item.icon}
                 <span>{item.label}</span>
+                {item.badge && item.badge > 0 ? (
+                  <span
+                    className="app-nav__badge"
+                    aria-label={el.a11y.updatesAvailable(item.badge)}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
               </button>
             ))}
           </nav>

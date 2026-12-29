@@ -25,14 +25,17 @@ export interface CatalogConfigLine {
   readonly require_crlf: boolean;
 }
 
+export interface CatalogRecipeStyle {
+  readonly id: string;
+  readonly name_el: string;
+  readonly description_el: string;
+  readonly files: readonly CatalogRecipeFile[];
+}
+
 export interface CatalogRecipe {
   readonly kind: string;
-  readonly files: readonly CatalogRecipeFile[];
+  readonly styles: readonly CatalogRecipeStyle[];
   readonly config_line: CatalogConfigLine;
-  readonly compat_archive_mode?: {
-    readonly kind: string;
-    readonly required_payload_files: readonly string[];
-  };
 }
 
 export interface CatalogBackup {
@@ -90,6 +93,13 @@ export interface Catalog {
 
 export const CATALOG = rawCatalog as unknown as Catalog;
 
+export interface GameStyleView {
+  readonly id: string;
+  readonly nameEl: string;
+  readonly descriptionEl: string;
+  readonly overlayFiles: readonly string[];
+}
+
 export interface GameEditorial {
   readonly highlights: readonly string[];
   readonly limitations: readonly string[];
@@ -100,18 +110,19 @@ export const GAME_EDITORIAL: Readonly<Record<string, GameEditorial>> = {
   "shadow-of-mordor-goty": {
     highlights: [
       "27.863 φράσεις κειμένου μεταφρασμένες στα ελληνικά (32.354 μη κενές καταχωρίσεις).",
-      "Καλύπτει μενού, HUD, οδηγίες, αντικείμενα, ικανότητες και υπότιτλους.",
+      "Δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου μενού, HUD, αντικείμενα και οδηγίες μένουν αγγλικά.",
       "Γραμματοσειρά με 69 ελληνικά γράμματα σε 3 γραμματοσειρές (Ubuntu Mono, FrizQuadrataTT, MS PGothic), μαζί με 3 εβραϊκά γράμματα από μία αρχική φράση.",
     ],
     limitations: [
       "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
       "Στο Steam: Ιδιότητες → Γλώσσα → English.",
       "Κείμενα από DLC ή νεότερες εκδόσεις έξω από τις 27.863 φράσεις μπορεί να μείνουν αγγλικά. Κενές πηγές μένουν κενές.",
+      "Στο στυλ «Μόνο υπότιτλοι & διάλογοι» 24.102 καταχωρίσεις κλειδιών έχουν ελληνικά και 8.252 μη κενές μένουν αγγλικά· η επιλογή διαλόγων και υποτίτλων είναι αναθεωρημένη λίστα, όχι επίσημη κατηγορία του παιχνιδιού.",
       "Η προεπιλογή χρησιμοποιεί τα πρόσθετα αρχεία (el_overlay). Αν το παιχνίδι δεν τα φορτώσει, υπάρχει προαιρετική λειτουργία αρχείου για προχωρημένους.",
       "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί με αυτόματα τεστ σε προσομοιωμένα αρχεία παιχνιδιού.",
     ],
     whatChanges: [
-      "Προσθέτει 2 αρχεία της μετάφρασης στον φάκελο el_overlay μέσα στο παιχνίδι.",
+      "Προσθέτει 2 αρχεία της μετάφρασης στον φάκελο el_overlay μέσα στο παιχνίδι, ανάλογα με το στυλ.",
       "Προσθέτει μία γραμμή ..\\el_overlay στο τέλος του x64/default.archcfg.",
       "Δημιουργεί φάκελο _ellinify_backup με αντίγραφο ασφαλείας του x64/default.archcfg.",
     ],
@@ -119,18 +130,19 @@ export const GAME_EDITORIAL: Readonly<Record<string, GameEditorial>> = {
   "shadow-of-war": {
     highlights: [
       "68.547 κλειδιά κειμένου μεταφρασμένα στα ελληνικά (59.968 μοναδικά μη κενά κείμενα).",
-      "Καλύπτει μενού, HUD, οδηγίες, αντικείμενα, ικανότητες, κείμενα Nemesis και υπότιτλους.",
+      "Δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου μενού, HUD, αντικείμενα και οδηγίες μένουν αγγλικά.",
       "Ελληνικά και στις 5 γραμματοσειρές της διεπαφής, με 69 ελληνικά γράμματα.",
     ],
     limitations: [
       "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
       "Στο Steam: Text Language → English και μέσα στο παιχνίδι Options → Sound → Text Language → English.",
       "Κείμενα από DLC, Ozz υπότιτλους ή περιεχόμενο χρηστών μπορεί να μείνουν αγγλικά.",
+      "Στο στυλ «Μόνο υπότιτλοι & διάλογοι» 53.080 από τις 68.142 μη κενές καταχωρίσεις έχουν ελληνικά και οι υπόλοιπες μένουν αγγλικά· η επιλογή διαλόγων και υποτίτλων είναι αναθεωρημένη λίστα, όχι επίσημη κατηγορία του παιχνιδιού.",
       "12 χαρακτήρες CJK υπάρχουν μόνο σε 4 ετικέτες ονόματος γλώσσας και μπορεί να φαίνονται ως κενά τετράγωνα αν δεν φορτώνει η Arial Unicode MS.",
       "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί με αυτόματα τεστ σε προσομοιωμένα αρχεία παιχνιδιού.",
     ],
     whatChanges: [
-      "Προσθέτει 4 αρχεία της μετάφρασης στον φάκελο el_overlay μέσα στο παιχνίδι.",
+      "Προσθέτει 4 αρχεία της μετάφρασης στον φάκελο el_overlay μέσα στο παιχνίδι, ανάλογα με το στυλ.",
       "Προσθέτει μία γραμμή ..\\el_overlay στο x64/default.archcfg, αμέσως μετά το ..\\HotChunk.Arch06.",
       "Δημιουργεί φάκελο _ellinify_backup με αντίγραφο ασφαλείας του x64/default.archcfg.",
     ],
@@ -169,6 +181,7 @@ export interface GameView {
   readonly modSummary: string;
   readonly notes: readonly string[];
   readonly changelog: readonly CatalogChangelog[];
+  readonly styles: readonly GameStyleView[];
   readonly overlayFiles: readonly string[];
   readonly configPath: string;
   readonly configLine: string;
@@ -204,6 +217,12 @@ export function toGameView(game: CatalogGame): GameView {
   const editorial = GAME_EDITORIAL[game.id];
   if (!editorial) throw new Error(`Missing editorial facts for game ${game.id}`);
   const store = game.stores[0];
+  const styles = mod.recipe.styles.map<GameStyleView>((style) => ({
+    id: style.id,
+    nameEl: style.name_el,
+    descriptionEl: style.description_el,
+    overlayFiles: style.files.map((file) => file.dest),
+  }));
   return {
     id: game.id,
     title: game.title,
@@ -221,7 +240,8 @@ export function toGameView(game: CatalogGame): GameView {
     modSummary: mod.summary_el,
     notes: mod.notes_el,
     changelog: mod.changelog_el,
-    overlayFiles: mod.recipe.files.map((file) => file.dest),
+    styles,
+    overlayFiles: styles[0]?.overlayFiles ?? [],
     configPath: mod.recipe.config_line.path,
     configLine: mod.recipe.config_line.line,
     configStrategyLabel:
@@ -253,6 +273,7 @@ export const GAMES_PAGE_COPY = {
     releaseDate: "Ημερομηνία κυκλοφορίας",
     size: "Μέγεθος μετάφρασης",
     includes: "Τι περιλαμβάνει",
+    styles: "Στυλ μετάφρασης",
     whatChanges: "Τι θα αλλάξει",
     filesAdded: "Αρχεία που προστίθενται",
     configLine: "Γραμμή ρυθμίσεων",

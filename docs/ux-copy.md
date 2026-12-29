@@ -53,7 +53,8 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 | check | **έλεγχος** | Button «Έλεγχος»; also «Έλεγχος ξανά» for detection refresh. |
 | download | **λήψη** | Verb «κατέβασμα» only in running text if needed; prefer «λήψη». |
 | catalog | **κατάλογος** | «Αποθηκευμένος κατάλογος» = cached catalog. |
-| update | **ενημέρωση** | Status «Διαθέσιμη ενημέρωση». |
+| update | **ενημέρωση** | Status «Ενημέρωση διαθέσιμη». |
+| style | **στυλ μετάφρασης** | «Πλήρη ελληνικά» / «Μόνο υπότιτλοι & διάλογοι». |
 | overlay | **πρόσθετα αρχεία / φάκελος `el_overlay`** | Never «overlay» in visible copy. |
 | payload | **αρχείο της μετάφρασης** | Never «payload». |
 | archive mode | **λειτουργία αρχείου** | Advanced fallback; explain in one sentence. |
@@ -84,7 +85,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   `el.status.catalogSource`, `el.status.mode`, `el.status.catalogStale`, `el.status.catalogOffline`.
 - `el.phases` — install phase labels (keys match `InstallProgressEvent.phase` exactly).
 - `el.a11y` — aria-labels, dialog/section labels, screen-reader status words, website menu labels.
-- `el.errors` — `Record<ErrorCode, { title, message, hint }>` for all 27 error codes; also exported
+- `el.errors` — `Record<ErrorCode, { title, message, hint }>` for all 28 error codes; also exported
   as `errorCopy`, with `errorCodes` and `ErrorCode`.
 - Types: `SharedCopy = typeof el`, `ErrorCode`, `ErrorCopy`.
 
@@ -128,6 +129,16 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   `Δείχνουμε τον αποθηκευμένο κατάλογο από {{date}}.`, button `Δοκιμή ξανά`.
 - Region aria-label: `el.a11y.catalogBanner` → `Ειδοποίηση καταλόγου`
 
+**Updates banner (when any game has `update_available`)**
+- Region aria-label: `Ενημερώσεις μεταφράσεων`
+- Title: `Διαθέσιμες ενημερώσεις: {{count}}`
+- Body: `Υπάρχουν νεότερες εκδόσεις μεταφράσεων για τα παιχνίδια σου. Η ενημέρωση κρατά τα αρχικά αντίγραφα ασφαλείας.`
+- Button: `Ενημέρωση όλων` (busy: `Ενημέρωση…`; disabled while busy)
+- During batch update: `Ενημέρωση: {{game title}}`, phase + `{{percent}}%`, progress bar aria-label `Πρόοδος ενημέρωσης`.
+- All updated: `Ενημερώθηκαν όλα τα παιχνίδια.`
+- Partial failure: heading `Οι ενημερώσεις δεν ολοκληρώθηκαν`, list `{{game title}}: {{Greek error message}}`, retry button `Δοκιμή ξανά`.
+- Nav badge on «Παιχνίδια» shows the count of games with updates (aria-label `Διαθέσιμες ενημερώσεις: {{count}}`).
+
 **Catalog error state (no usable catalog)**
 - Heading: `Δεν φορτώθηκε ο κατάλογος`
 - Body: `Δεν μπορέσαμε να κατεβάσουμε τον κατάλογο παιχνιδιών. Έλεγξε τη σύνδεσή σου στο διαδίκτυο και δοκίμασε ξανά.`
@@ -146,7 +157,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   |---|---|
   | `not_installed` | `Δεν έχει εγκατασταθεί` |
   | `installed` | `Εγκατεστημένη` |
-  | `update_available` | `Διαθέσιμη ενημέρωση` |
+  | `update_available` | `Ενημέρωση διαθέσιμη` |
   | `needs_repair` | `Χρειάζεται επιδιόρθωση` |
   | `legacy_installed` | `Παλαιότερη εγκατάσταση` |
   | `backup_damaged` | `Κατεστραμμένο αντίγραφο ασφαλείας` |
@@ -173,7 +184,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 | `not_found` / `invalid` folder | `Επιλογή φακέλου` | `Έλεγχος ξανά` |
 | `not_installed` | `Εγκατάσταση` | `Έλεγχος ξανά` |
 | `installed` | `Διαχείριση` | `Έλεγχος ξανά` |
-| `update_available` | `Ενημέρωση` | `Έλεγχος ξανά` |
+| `update_available` | `Ενημέρωση` (one-click direct update with installed style) + `Διαχείριση` | `Έλεγχος ξανά` |
 | `needs_repair` | `Επιδιόρθωση` | `Έλεγχος ξανά` |
 | `legacy_installed` | `Διαχείριση` | `Έλεγχος ξανά` |
 | `backup_damaged` / `interrupted` / `foreign_overlay` | `Διαχείριση` | `Έλεγχος ξανά` |
@@ -234,7 +245,16 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Installed info (when installed):
   - `Εγκατεστημένη έκδοση` → `{{version}}`
   - `Λειτουργία` → `Κανονική εγκατάσταση` / `Λειτουργία αρχείου`
+  - `Στυλ` → installed style name from catalog (e.g. `Πλήρη ελληνικά`)
   - `Εγκαταστάθηκε` → local date/time
+
+**Style chooser** (`mod.styles`, region aria-label `Στυλ μετάφρασης`)
+- Fieldset legend: `Στυλ μετάφρασης`
+- Intro: `Διάλεξε ποια κείμενα θα είναι στα ελληνικά. Μπορείς να αλλάξεις στυλ όποτε θέλεις χωρίς επαναφορά.`
+- Each style shows `nameEl` + `descriptionEl` from catalog; installed style is preselected and marked `Εγκατεστημένο`.
+- Selected line: `Επιλεγμένο στυλ: {{name}}`
+- Switch button (installed): `Αλλαγή στυλ` / busy `Αλλαγή στυλ…`; disabled when selection equals installed style.
+- Hint: `Το επιλεγμένο στυλ θα εφαρμοστεί με την αλλαγή.` or `Το επιλεγμένο στυλ εφαρμόζεται με την επόμενη ενέργεια.`
 
 **Safety panel «Τι θα αλλάξει»**
 - Heading: `Τι θα αλλάξει`
@@ -336,6 +356,10 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 | `done` | `Ολοκλήρωση` |
 | `failed` | `Αποτυχία` |
 
+**Selected style**
+- Progress view line: `Επιλεγμένο στυλ: {{name}}`
+- Success view line: `Εγκατεστημένο στυλ: {{name}}`
+
 **Progress messages per phase** (fallback text if `messageEl` is empty)
 | Phase | Message |
 |---|---|
@@ -384,6 +408,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   - `Έκδοση` → `{{version}}`
   - `Εγκαταστάθηκε` → `{{datetime}}`
   - `Λειτουργία` → `Κανονική εγκατάσταση` / `Λειτουργία αρχείου`
+  - `Στυλ` → installed style name from catalog (fallback `—`)
 - Buttons: `Έλεγχος`, `Επαναφορά`
 - Busy: `Έλεγχος…`, `Επαναφορά…`
 
@@ -407,6 +432,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 | `archcfg_crlf` | `Αλλαγές γραμμής (CRLF)` | `Το default.archcfg διατηρεί CRLF.` | `Το default.archcfg έχει γραμμές με LF.` |
 | `archcfg_original_match` | `Αρχικό αρχείο ρυθμίσεων` | `Το αρχικό default.archcfg ταιριάζει με το αντίγραφο.` | `Το αρχικό default.archcfg δεν ταιριάζει με το αντίγραφο.` |
 | `config_matches_manifest` | `Τρέχον αρχείο ρυθμίσεων` | `Το default.archcfg ταιριάζει με την εγκατάσταση.` | `Το default.archcfg άλλαξε μετά την εγκατάσταση.` |
+| `style` | `Στυλ μετάφρασης` | `Το στυλ μετάφρασης είναι το σωστό.` | `Το εγκατεστημένο στυλ μετάφρασης δεν είναι το ζητούμενο.` |
 
 - Item row shows `labelEl || label`, status icon, and `detailEl` under the label.
 
@@ -677,7 +703,7 @@ subheadline.
   - `Δεν περιλαμβάνονται αρχεία του παιχνιδιού.`
 - Per-game facts (for content owners, from legacy):
   - Shadow of Mordor GOTY: `27.863 φράσεις κειμένου μεταφρασμένες στα ελληνικά.`
-  - Shadow of War: `68.547 καταχωρίσεις κειμένου (68.142 μη κενές) μεταφρασμένες στα ελληνικά.`
+  - Shadow of War: `68.547 κλειδιά κειμένου (59.968 μοναδικά μη κενά κείμενα, 68.142 μη κενές καταχωρίσεις) μεταφρασμένα στα ελληνικά.`
 - Honest status note: `Η εγκατάσταση έχει ελεγχθεί με αυτόματα τεστ, αλλά η μετάφραση δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι.`
 - CTA per game: `Οδηγίες εγκατάστασης` → link to `/safety` or `Δες την ασφάλεια`
 - Bottom: `Δεν βρίσκεις το παιχνίδι σου;` + link `Ζήτα ένα παιχνίδι`

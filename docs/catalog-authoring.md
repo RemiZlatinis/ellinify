@@ -1,9 +1,10 @@
 # Catalog authoring
 
-The Ellinify catalog is **author-curated**: source files live in the repository, payload archives
-are verified and committed, and a deterministic build step produces the catalog consumed by the
-app and website. Adding a game/mod should normally be data-only; new install layouts require Rust
-engine work (see the end of this guide).
+The Ellinify catalog is **author-curated**: source files live in the repository, payload zips are
+hosted as release assets in the independent mod repositories (not committed here), and a
+deterministic build step produces the catalog consumed by the app and website. Adding a game/mod
+should normally be data-only; new install layouts require Rust engine work (see the end of this
+guide).
 
 Sources of truth: [`../PLAN.md`](../PLAN.md) §4.4, [`contracts.md`](contracts.md), and the JSON
 Schemas in `catalog/schema/` (`source.schema.json`, `catalog.schema.json`,
@@ -16,9 +17,10 @@ Schemas in `catalog/schema/` (`source.schema.json`, `catalog.schema.json`,
 | `catalog/games/<game-id>.json` | source game entry (filename must equal `<id>.json`) |
 | `catalog/mods/<game-id>/<mod-id>.json` | source mod entry (path must exactly match ids) |
 | `catalog/credits/<game-id>.md` | human-readable credits/provenance; `credits_ref` must point to an existing non-empty file |
-| `catalog/payloads/<archive>.zip` | payload archive (flat files at zip root) |
-| `catalog/payloads/index.json` | payload index: sha256/size for each archive and file |
-| `scripts/payloads/import_legacy.ts` | deterministic builder for the two current legacy payloads |
+| `catalog/payloads/index.json` | committed payload index: sha256/size for each archive and file |
+| `catalog/payloads/<archive>.zip` | **gitignored** download cache; fetched by `bun run payloads:fetch` from the mod repos' GitHub Releases |
+| `scripts/payloads/fetch.ts` | `PAYLOAD_SOURCES` (id/archive/url/sha256/size/files) + `bun run payloads:fetch` |
+| `scripts/payloads/verify.ts` | `bun run payloads:verify` (validates index + downloaded zips against source metadata) |
 | `scripts/catalog/validate.ts` | `bun run catalog:validate` |
 | `scripts/catalog/build.ts` | `bun run catalog:build` (outputs to `dist/` and `website/`) |
 
@@ -26,6 +28,26 @@ Generated outputs (gitignored; never edit by hand):
 `dist/catalog/v1/catalog.json`, `dist/downloads/*.zip`, `dist/checksums.sha256`,
 `website/public/catalog/v1/catalog.json`, `website/public/downloads/*.zip`,
 `website/src/generated/catalog.json`.
+
+## Current v0.2.0 mods
+
+The two translations are maintained in independent repositories:
+
+| Game | Mod repo | Release payload |
+|---|---|---|
+| Shadow of Mordor GOTY (`shadow-of-mordor-goty`) | [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip` |
+| Shadow of War (`shadow-of-war`) | [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip` |
+
+Both mods are version `0.2.0` and expose two styles in `recipe.styles`:
+
+- `full` (default, first style): all game text in Greek.
+- `subtitles`: dialogue/subtitles in Greek, UI/menus/HUD stay English.
+
+`catalog/mods/*/greek-el.json` sets `payload.url` to the GitHub Releases asset URL. The build
+preserves that URL in the built catalog; the static website still copies the fetched zips into
+`dist/downloads/` and `website/public/downloads/` as a local mirror. `scripts/payloads/fetch.ts`
+pins the archive sha256/size and per-file sha256/size in `PAYLOAD_SOURCES`, and
+`bun run payloads:verify` checks `catalog/payloads/index.json` and the downloaded zips against it.
 
 ## Adding a game and mod
 
@@ -37,13 +59,24 @@ entries, at most 200 MiB uncompressed total, exact size and SHA-256 per file. Ev
 match `^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$`; the archive name must match
 `^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$`.
 
-For the two existing games, `bun run payloads:build` rebuilds deterministic zips (sorted entries,
-fixed timestamp, level 9) from the read-only legacy repo (`ELLINIFY_LEGACY_DIR` or the default
-path) and writes `catalog/payloads/index.json`. New payloads can be zipped with any deterministic
-tool and added to `index.json` (or `import_legacy.ts` can be extended); use a new versioned archive
-name instead of replacing bytes in place.
+For the two existing games, publish the zip as a GitHub Release asset in the corresponding mod repo
+(tag `vX.Y.Z`, asset `<mod-id>-greek-X.Y.Z.zip` or the documented archive name) and add its
+metadata to `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts`:
 
-Add an entry to `catalog/payloads/index.json`:
+```ts
+{
+  id: "example-game-greek",
+  archive: "example-game-greek-0.2.0.zip",
+  url: "https://github.com/RemiZlatinis/example-game-greek-language-pack/releases/download/v0.2.0/example-game-greek-0.2.0.zip",
+  sha256: "<zip sha256>",
+  size: 12345,
+  files: [
+    { name: "example_resources.embb", sha256: "<file sha256>", size: 12000 },
+  ],
+}
+```
+
+Mirror the same entry in `catalog/payloads/index.json`:
 
 ```json
 {
@@ -51,7 +84,7 @@ Add an entry to `catalog/payloads/index.json`:
   "payloads": [
     {
       "id": "example-game-greek",
-      "archive": "example-game-greek-0.1.0.zip",
+      "archive": "example-game-greek-0.2.0.zip",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "size": 12345,
       "files": [
@@ -67,8 +100,10 @@ Add an entry to `catalog/payloads/index.json`:
 ```
 
 Replace the placeholder hashes/sizes with real values (`sha256sum` the zip and each extracted
-file). The validator recomputes the zip size/hash and unzips it to check that entries exactly
-match `files[]` and their hashes/sizes match.
+file). `bun run payloads:fetch` downloads the zip into `catalog/payloads/` (or copies it from
+`ELLINIFY_PAYLOAD_CACHE`) and verifies the zip and every file; `bun run payloads:verify`
+re-validates `index.json` and the zips on disk. `catalog:validate` unzips the cached archives to
+check entries exactly match `files[]` and their hashes/sizes.
 
 ### 2. Source game JSON
 
@@ -116,7 +151,7 @@ or font data.
 
 ### 4. Source mod JSON
 
-`catalog/mods/example-game/greek-el.json`:
+`catalog/mods/example-game/greek-el.json` with styles (v0.2.0 shape):
 
 ```json
 {
@@ -124,27 +159,46 @@ or font data.
   "game_id": "example-game",
   "id": "greek-el",
   "name_el": "Ελληνικά (Κείμενο)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "released_at": "2026-12-29",
   "summary_el": "Πλήρης ελληνική μετάφραση κειμένων για το Example Game. Η αγγλική φωνή παραμένει.",
   "payload": {
     "id": "example-game-greek",
-    "archive": "example-game-greek-0.1.0.zip"
+    "archive": "example-game-greek-0.2.0.zip",
+    "url": "https://github.com/RemiZlatinis/example-game-greek-language-pack/releases/download/v0.2.0/example-game-greek-0.2.0.zip"
   },
   "recipe": {
     "kind": "overlay",
-    "files": [
-      {
-        "payload_file": "example_resources.embb",
-        "dest": "el_overlay/globalbundles/example_resources.embb"
-      }
-    ],
     "config_line": {
       "path": "x64/default.archcfg",
       "line": "..\\el_overlay",
       "strategy": "append_end",
       "require_crlf": true
-    }
+    },
+    "styles": [
+      {
+        "id": "full",
+        "name_el": "Πλήρη ελληνικά",
+        "description_el": "Όλα τα κείμενα στα ελληνικά.",
+        "files": [
+          {
+            "payload_file": "example_resources.embb",
+            "dest": "el_overlay/globalbundles/example_resources.embb"
+          }
+        ]
+      },
+      {
+        "id": "subtitles",
+        "name_el": "Μόνο υπότιτλοι & διάλογοι",
+        "description_el": "Διάλογοι και υπότιτλοι στα ελληνικά· μενού και HUD μένουν αγγλικά.",
+        "files": [
+          {
+            "payload_file": "example_resources.subtitles.embb",
+            "dest": "el_overlay/globalbundles/example_resources.embb"
+          }
+        ]
+      }
+    ]
   },
   "backup": {
     "dir": "_ellinify_backup",
@@ -156,7 +210,7 @@ or font data.
   ],
   "changelog_el": [
     {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "date": "2026-12-29",
       "items_el": ["Αρχική κυκλοφορία"]
     }
@@ -166,11 +220,31 @@ or font data.
 }
 ```
 
-### 5. Validate, build, test
+`schema_version` on the source mod is `1`; `version` is the mod SemVer. Each style has a unique
+`safe id` (e.g. `full`, `subtitles`), Greek display name/description, and `files[]` mapping
+`payload_file` to a destination under `el_overlay/`. Styles may share destinations (switching
+overwrites the same file atomically and removes stale prior files if destinations differ). The
+first style is the default when no style is requested/installed; existing v0.1 backups without
+`style` default to `full`. Optional `compat_archive_mode` is per style (Shadow of Mordor only):
+
+```json
+"compat_archive_mode": {
+  "kind": "som-archive",
+  "required_payload_files": ["example_resources.embb", "example_resources.bndlxml05", "font_latin.embb", "font_latin.bndlxml05"]
+}
+```
+
+When `payload.url` is omitted, `catalog:build` falls back to
+`${site_url}/downloads/<archive>`; when present, that exact `http(s)` URL is used in the built
+catalog (the build still copies the zip to the local downloads mirror).
+
+### 5. Validate, fetch, build, test
 
 ```bash
+bun run payloads:fetch
+bun run payloads:verify
 bun run catalog:validate
-bun run catalog:build --site-url https://ellinify.example
+bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
 bun run catalog:build --check
 bun run site:test
 ```
@@ -178,43 +252,66 @@ bun run site:test
 `catalog:validate` checks JSON Schema (Ajv 2020-12), unique game/mod ids, filename/path/id match,
 mod↔game refs, dates, `payload` id/archive match against the index, zip existence and exact
 content/hash/size, safe recipe paths, duplicate destinations, recipe payload files and
-`compat_archive_mode.required_payload_files` present in the payload, config line rules, backup dir
-names, and `credits_ref` existence. `catalog:build` resolves payload URLs to
-`${site_url}/downloads/<archive>`, validates the built catalog against `catalog.schema.json`,
-writes all copies/outputs, and produces `dist/checksums.sha256`. Use `--generated-at <RFC3339>` or
-`SOURCE_DATE_EPOCH` for deterministic timestamps.
+`compat_archive_mode.required_payload_files` present in the payload, unique style ids/names,
+config line rules, backup dir names, and `credits_ref` existence. `catalog:build` resolves payload
+URLs (source `payload.url`, else `${site_url}/downloads/<archive>`), validates the built catalog
+against `catalog.schema.json`, writes all copies/outputs, and produces `dist/checksums.sha256`. Use
+`--generated-at <RFC3339>` or `SOURCE_DATE_EPOCH` for deterministic timestamps.
 
-Source URL precedence for `catalog:build`: `--site-url` > `ELLINIFY_SITE_URL` >
+Source URL precedence for `catalog:build`: `--site-url` > `ELLINIFY_SITE_URL` > default
 `https://ellinify.example`. (`--check` reuses existing metadata when no flag/env is given.)
 `catalog:build --check` verifies generated files are up to date and lists stale files.
 
-### 6. Hosting and app catalog URL
+### 6. Hosting, publishing, and the update system
 
-Current approach: payload zips are committed (~22 MB total) for reproducible/offline builds. The
-catalog build copies them to `dist/downloads/` and `website/public/downloads/`, and the static site
-in `website/dist/` hosts `/catalog/v1/catalog.json` and `/downloads/<archive>.zip`.
+The app's default catalog URL is:
 
-- Set `ELLINIFY_SITE_URL` (or `--site-url`) to the real `https://` site origin; it controls
-  Astro's `site`, catalog `site_url`, and every payload URL. No trailing slash.
-- The app default catalog URL is `DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`
-  (currently placeholder `https://ellinify.example/catalog/v1/catalog.json`). Runtime override:
-  `ELLINIFY_CATALOG_URL` env or settings `catalog_url_override`; CLI also supports
-  `--catalog-url`/`--catalog-file`.
+```
+https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json
+```
+
+(`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`; runtime override
+`ELLINIFY_CATALOG_URL`, settings `catalog_url_override`, or CLI `--catalog-url`/`--catalog-file`).
+Publishing a new catalog means:
+
+1. Update the catalog sources (and `PAYLOAD_SOURCES`/`index.json` for new payloads), then
+   `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`.
+2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url <site-or-repo-url>`
+   (`--check` should pass).
+3. Upload `dist/catalog/v1/catalog.json` as the `catalog.json` asset on the `catalog` release tag
+   of `RemiZlatinis/ellinify` (the URL path above; the coordinator/operator publishes it).
+
+The app checks the remote catalog on startup (`AppStateProvider` load requests a fresh catalog).
+Each game compares the installed manifest `mod_version` with the catalog mod version:
+`update_available` shows a per-game «Ενημέρωση» button (one-click update using the installed style,
+or the first style) and a library banner with «Ενημέρωση όλων» (sequential batch, shared progress,
+partial-failure summary/retry). Choosing a different style on the game page and pressing «Αλλαγή
+στυλ» switches styles on top of the same pristine backup. The app itself has no binary
+auto-updater; only catalog/mod updates and style switches are handled in-app.
+
+The static website (`website/dist/`) still hosts `/catalog/v1/catalog.json` and local mirror zips
+`/downloads/<archive>.zip` as fallback/for direct downloads. `verify_site.ts` accepts external
+`http(s)` payload URLs ending with `/<archive>` and verifies that the matching local mirror zip
+exists with the catalog sha256/size. Optional custom domain: set `ELLINIFY_SITE_URL` and rebuild
+site/catalog; the website source fallback remains `https://ellinify.example` for local builds.
+
 - Remote catalogs must be `https://` (plain `http://127.0.0.1|localhost|::1` allowed for
   development) and may reference only `http(s)` payload URLs. `file://` payload URLs are allowed
   only for local catalog files (`catalog:build` never emits them) and CLI/tests.
-- Alternative hosting (not implemented): serve payload zips from GitHub Releases or another
-  host and adjust the build to emit those URLs. Payload archives are immutable per version
-  (website deploy docs recommend long cache lifetimes), so never replace bytes under an existing
-  archive file name; bump the version/archive name and rebuild.
+- Payload archives are immutable per version. Never replace bytes under an existing archive file
+  name; publish a new version tag/asset and bump the archive name and mod version.
 - Deploy details: [`website-deploy.md`](website-deploy.md).
 
 ### 7. Versioning
 
-- Mods use SemVer (`version`, e.g. `0.1.0`); bump `version`, `released_at`, and append a
+- Mods use SemVer (`version`, current `0.2.0`); bump `version`, `released_at`, and append a
   `changelog_el` entry when the payload or metadata changes. Keep old changelog entries.
+- Publish a new mod release in the independent mod repo (new tag + payload zip asset), update
+  `PAYLOAD_SOURCES`/`index.json`/source mod JSON (`version`, `payload.archive`, `payload.url`,
+  hashes/sizes), run `bun run payloads:fetch`, and republish the catalog asset.
 - Add a new payload archive name when payload bytes change (for example
-  `example-game-greek-0.1.1.zip`), update `index.json` and the mod's `payload.archive`.
+  `example-game-greek-0.2.1.zip`). Remove old cached archives from `catalog/payloads/` when the
+  index no longer lists them.
 - `app_min_version` in the built catalog is currently fixed to `0.1.0` in
   `scripts/catalog/lib.ts`; bump it only together with the app version/engine requirements.
   Catalog `schema_version` is `1`; bumping it requires Rust/TS/schema updates.
@@ -224,19 +321,22 @@ in `website/dist/` hosts `/catalog/v1/catalog.json` and `/downloads/<archive>.zi
 The engine supports **one mod per game** in v1 (`ellinify-api` picks `greek-el` if present,
 otherwise the first mod; the UI uses the first mod) and two recipe shapes:
 
-- **Overlay (both games):** copies payload files to destinations that **must start with
-  `el_overlay/`** (`install::build_recipe_plan` enforces this) and writes one `..\el_overlay` line
-  into **`x64/default.archcfg`** (both TS and Rust validators require that path and line,
-  `require_crlf: true`).
+- **Overlay (both games):** copies the selected style's payload files to destinations that **must
+  start with `el_overlay/`** (`install::build_recipe_plan` enforces this) and writes one
+  `..\el_overlay` line into **`x64/default.archcfg`** (both TS and Rust validators require that
+  path and line, `require_crlf: true`).
   - `strategy: "append_end"` — appends the marker as the last line (used by Shadow of Mordor GOTY;
     enforced for that game id by the validator).
   - `strategy: "insert_after_hotchunk"` — inserts the marker after the last
     `..\hotchunk.arch06` line (used by Shadow of War; enforced for that game id).
-- **Archive compatibility:** only Shadow of Mordor GOTY with
-  `compat_archive_mode: { kind: "som-archive", required_payload_files: [...] }`. It patches the
-  four fixed target names (`globalresources_en.embb`, `globalresources_en.bndlxml05`,
-  `font_latin.embb`, `font_latin.bndlxml05`) inside `*.arch05` LTAR v3 archives and fixed
-  `game/...` loose files. Details: [`install-engine.md`](install-engine.md).
+- **Archive compatibility:** only Shadow of Mordor GOTY with per-style
+  `compat_archive_mode: { kind: "som-archive", required_payload_files: [...] }`. For `full` the
+  required files are `globalresources_en.embb`, `globalresources_en.bndlxml05`, `font_latin.embb`,
+  `font_latin.bndlxml05`; for `subtitles` they are
+  `globalresources_en.subtitles.embb`, `globalresources_en.subtitles.bndlxml05`,
+  `font_latin.embb`, `font_latin.bndlxml05`. It patches the four fixed target names inside
+  `*.arch05` LTAR v3 archives and fixed `game/...` loose files. Details:
+  [`install-engine.md`](install-engine.md).
 
 To support a new layout you must change Rust code and usually contracts, not just JSON:
 
@@ -258,14 +358,18 @@ source JSON is strict (`additionalProperties: false`).
 - [ ] Credits file and `THIRD_PARTY_NOTICES.md` list provenance and licenses (fonts, fan-patch
       bases, research references, disclaimers).
 - [ ] Payload zip is flat, ≤256 entries, ≤200 MiB uncompressed, every file has size >0, hashes in
-      `index.json` match the committed zip and extracted files.
+      `PAYLOAD_SOURCES` / `index.json` match the published release zip and extracted files; zip
+      bytes are fetched via `payloads:fetch` (not committed).
 - [ ] Recipe destinations stay under `el_overlay/`, config line is `..\el_overlay` in
-      `x64/default.archcfg`, `require_crlf: true`, strategy matches the game.
+      `x64/default.archcfg`, `require_crlf: true`, strategy matches the game; styles have unique
+      ids and valid payload files.
+- [ ] `payload.url` points to the immutable GitHub Release asset URL (`https://.../releases/download/vX.Y.Z/<archive>`).
 - [ ] `backup.dir` stays `_ellinify_backup` and `legacy_dirs` includes `_greek_mod_backup` (engine
       constants use these names).
 - [ ] Notes are honest: English voice stays, Steam language English, in-game confirmation pending,
       known limitations (DLC/CJK caveats) stated; Greek copy follows `docs/ux-copy.md`.
-- [ ] `bun run catalog:validate`, `catalog:build`, `payloads:verify`, `cargo test --workspace`
-      (catalog repo tests read the real source files), and `bun run site:test` pass.
+- [ ] `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`,
+      `bun run catalog:build`, `cargo test --workspace` (catalog repo tests read the real source
+      files), and `bun run site:test` pass.
 - [ ] New game payloads needing engine tests also add fixtures in `testkit.rs` / core tests and
       (if relevant) update `scripts/fixtures/make_fixtures.ts` and parity coverage.

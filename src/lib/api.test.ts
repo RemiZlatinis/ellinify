@@ -127,6 +127,7 @@ describe("createTauriAdapter", () => {
     await adapter.clearManualGameDir("shadow-of-war");
     await adapter.installMod("shadow-of-mordor-goty");
     await adapter.installMod("shadow-of-mordor-goty", "archive");
+    await adapter.installMod("shadow-of-mordor-goty", "overlay", "subtitles");
     await adapter.restoreMod("shadow-of-mordor-goty");
     await adapter.checkMod("shadow-of-mordor-goty");
     await adapter.openKnownPath("gameDir", "shadow-of-mordor-goty");
@@ -142,6 +143,10 @@ describe("createTauriAdapter", () => {
       { cmd: "clear_manual_game_dir", args: { gameId: "shadow-of-war" } },
       { cmd: "install_mod", args: { gameId: "shadow-of-mordor-goty" } },
       { cmd: "install_mod", args: { gameId: "shadow-of-mordor-goty", mode: "archive" } },
+      {
+        cmd: "install_mod",
+        args: { gameId: "shadow-of-mordor-goty", mode: "overlay", style: "subtitles" },
+      },
       { cmd: "restore_mod", args: { gameId: "shadow-of-mordor-goty" } },
       { cmd: "check_mod", args: { gameId: "shadow-of-mordor-goty" } },
       { cmd: "open_known_path", args: { kind: "gameDir", gameId: "shadow-of-mordor-goty" } },
@@ -303,8 +308,8 @@ describe("api adapter indirection", () => {
     await expect(api.refreshDetection()).resolves.toBe(state);
     await expect(api.setManualGameDir("shadow-of-war", "/games/ShadowOfWar")).resolves.toBe(state);
     await expect(api.clearManualGameDir("shadow-of-war")).resolves.toBe(state);
-    await expect(api.installMod("shadow-of-war", "archive")).resolves.toBe(installResult);
-    expect(adapter.installMod).toHaveBeenCalledWith("shadow-of-war", "archive");
+    await expect(api.installMod("shadow-of-war", "archive", "subtitles")).resolves.toBe(installResult);
+    expect(adapter.installMod).toHaveBeenCalledWith("shadow-of-war", "archive", "subtitles");
     await expect(api.restoreMod("shadow-of-war")).resolves.toBe(restoreResult);
     await expect(api.checkMod("shadow-of-war")).resolves.toBe(state);
     await expect(api.openKnownPath("gameDir", "shadow-of-war")).resolves.toBeUndefined();

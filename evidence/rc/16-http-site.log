@@ -1,0 +1,76 @@
+=== 16-http-site: Serve website/dist on 127.0.0.1:8787 + HTTP catalog/mirror/pages checks ===
+started_at: 2026-12-29T20:08:14.678Z
+finished_at: 2026-12-29T20:08:15.529Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 851
+
+serving website/dist at http://127.0.0.1:8787
+server: {"hostname":"127.0.0.1","port":8787}
+GET http://127.0.0.1:8787/catalog/v1/catalog.json -> status=200 bytes=16428
+  [ok] GET /catalog/v1/catalog.json -> 200
+  [ok] catalog content-type is application/json
+  [ok] HTTP catalog site_url is local URL
+  [ok] HTTP catalog bytes match built dist catalog hash
+  [ok] HTTP catalog generated_at deterministic
+HTTP catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f
+  [ok] shadow-of-mordor-goty catalog payload URL is GitHub Releases mod asset
+  [ok] shadow-of-mordor-goty catalog payload URL is not the local mirror
+GET /downloads/shadow-of-mordor-greek-0.2.0.zip (mirror) -> status=200 content-type=application/zip size=4190229 sha256=a1ea3beffc3794fc9c8f9f4658f2ab995693d1c3200992f0df8b7ca838648a1f
+  [ok] GET /downloads/shadow-of-mordor-greek-0.2.0.zip -> 200
+  [ok] /downloads/shadow-of-mordor-greek-0.2.0.zip content-type is application/zip
+  [ok] /downloads/shadow-of-mordor-greek-0.2.0.zip mirror size matches catalog (4190229)
+  [ok] /downloads/shadow-of-mordor-greek-0.2.0.zip mirror sha256 matches catalog
+HEAD https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip -> status=200 content-length=4190229
+  [ok] HEAD GitHub payload asset shadow-of-mordor-greek-0.2.0.zip -> 200
+  [ok] GitHub payload asset shadow-of-mordor-greek-0.2.0.zip content-length matches catalog (4190229)
+  [ok] shadow-of-war catalog payload URL is GitHub Releases mod asset
+  [ok] shadow-of-war catalog payload URL is not the local mirror
+GET /downloads/shadow-of-war-greek-0.2.0.zip (mirror) -> status=200 content-type=application/zip size=19930416 sha256=e24ddd12e1c0196a12a329ae692c4d1909605273a74d1fce80f32dca0e449ef5
+  [ok] GET /downloads/shadow-of-war-greek-0.2.0.zip -> 200
+  [ok] /downloads/shadow-of-war-greek-0.2.0.zip content-type is application/zip
+  [ok] /downloads/shadow-of-war-greek-0.2.0.zip mirror size matches catalog (19930416)
+  [ok] /downloads/shadow-of-war-greek-0.2.0.zip mirror sha256 matches catalog
+HEAD https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip -> status=200 content-length=19930416
+  [ok] HEAD GitHub payload asset shadow-of-war-greek-0.2.0.zip -> 200
+  [ok] GitHub payload asset shadow-of-war-greek-0.2.0.zip content-length matches catalog (19930416)
+  [ok] verified both payload mirrors and GitHub release asset URLs
+GET / -> status=200 content-type=text/html; charset=utf-8 bytes=39781
+  [ok] GET / -> 200
+  [ok] GET / content-type is text/html
+  [ok] GET / has lang="el"
+  [ok] GET / contains Greek text
+  [ok] GET / contains Greek marker "Ελληνικά στα παιχνίδια σου."
+  [ok] GET / contains Greek marker "Ellinify"
+GET /games/ -> status=200 content-type=text/html; charset=utf-8 bytes=42828
+  [ok] GET /games/ -> 200
+  [ok] GET /games/ content-type is text/html
+  [ok] GET /games/ has lang="el"
+  [ok] GET /games/ contains Greek text
+  [ok] GET /games/ contains Greek marker "Παιχνίδια"
+  [ok] GET /games/ contains Greek marker "Shadow of Mordor"
+  [ok] GET /games/ contains Greek marker "Shadow of War"
+GET /safety/ -> status=200 content-type=text/html; charset=utf-8 bytes=45087
+  [ok] GET /safety/ -> 200
+  [ok] GET /safety/ content-type is text/html
+  [ok] GET /safety/ has lang="el"
+  [ok] GET /safety/ contains Greek text
+  [ok] GET /safety/ contains Greek marker "Ασφάλεια"
+GET /requests/ -> status=200 content-type=text/html; charset=utf-8 bytes=22857
+  [ok] GET /requests/ -> 200
+  [ok] GET /requests/ content-type is text/html
+  [ok] GET /requests/ has lang="el"
+  [ok] GET /requests/ contains Greek text
+  [ok] GET /requests/ contains Greek marker "Ζήτα ένα παιχνίδι"
+GET /credits/ -> status=200 content-type=text/html; charset=utf-8 bytes=28948
+  [ok] GET /credits/ -> 200
+  [ok] GET /credits/ content-type is text/html
+  [ok] GET /credits/ has lang="el"
+  [ok] GET /credits/ contains Greek text
+  [ok] GET /credits/ contains Greek marker "Ευχαριστίες"
+  [ok] GET /robots.txt -> 200
+GET /robots.txt -> status=200 bytes=23
+  [ok] robots.txt has User-agent
+
+=== status: PASS ===

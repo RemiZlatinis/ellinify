@@ -30,29 +30,38 @@ Game: `schema_version` (1), `id`, `title`, `title_el`, `summary_el`, `stores[]` 
 `mods[]` (source mod ids).
 
 Source mod: `schema_version` (1), `game_id`, `id`, `name_el`, `version`, `released_at`,
-`summary_el`, `payload{id, archive}`, `recipe`, `backup{dir, legacy_dirs[]}`, `notes_el[]`,
+`summary_el`, `payload{id, archive, url?}`, `recipe`, `backup{dir, legacy_dirs[]}`, `notes_el[]`,
 `changelog_el[]` (`version`, `date`, `items_el[]`), `credits_ref`, `license`.
-Recipe: `kind`, `files[{payload_file, dest}]`, `config_line{path, line, strategy, require_crlf}`,
-optional `compat_archive_mode{kind, required_payload_files[]}`.
+Recipe: `kind`, `config_line{path, line, strategy, require_crlf}`, `styles[]` where each style is
+`{id, name_el, description_el, files[{payload_file, dest}],
+compat_archive_mode?{kind, required_payload_files[]}}`. Styles have unique ids; v0.2.0 mods expose
+`full` (default, first style) and `subtitles`. Generated manifests store the installed style id
+(`full` when an older manifest omitted it).
 
 ### Built catalog
 
 Root: `schema_version` (1), `generated_at`, `app_min_version`, `site_url`, `games[]`.
 Built game mirrors source game except `mods[]` contains built mod objects. Built mod mirrors source
 mod except `payload` is the resolved object `{url, sha256, size, files[{name, sha256, size}]}`;
-source `payload.id`/`payload.archive` are removed. Payload URL must be `http(s)://` for remote
+source `payload.id`/`payload.archive` are removed. `payload.url` uses the source `payload.url` when
+present, otherwise `${site_url}/downloads/${archive}` (the build still copies zips into
+`dist/downloads` and `website/public/downloads`). Payload URL must be `http(s)://` for remote
 catalogs; `file://` is allowed only for local catalog files / CLI dev. Remote catalog URLs must be
 `https://` except loopback dev hosts.
 
 ### Payload index
 
 `{schema_version: 1, payloads: [{id, archive, sha256, size, files[{name, sha256, size}]}]}`.
+Payload zips are downloaded from the mod repositories (`scripts/payloads/fetch.ts`,
+`bun run payloads:fetch`, optional `ELLINIFY_PAYLOAD_CACHE`) and are gitignored; the index remains
+committed and is verified against the downloaded zips by `bun run payloads:verify`.
 
 ### Backup manifest and settings
 
 Manifest (`_ellinify_backup/manifest.json`, schema `#/$defs/backup_manifest`):
 `manifest_version`, `tool` (`"ellinify"`), `app_version`, `game_id`, `mod_id`, `mod_version`,
-`recipe_kind`, `status`, `created_at`, `updated_at`, `game_dir`, optional `archcfg{path, line,
+`recipe_kind`, optional `style` (installed recipe style id; older manifests default to `full`),
+`status`, `created_at`, `updated_at`, `game_dir`, optional `archcfg{path, line,
 original_sha256, original_size, installed_sha256, installed_size, strategy}`, `backed_up[]`,
 `payloads{name: {sha256,size}}`, `created[]`, `archives[]` (with `entries[]`), `loose[]`.
 Archive records: `path`, `backup`, original/installed sha256+size, optional `backend`, `entries[]`;
@@ -69,8 +78,9 @@ configured catalog URL (normalized).
 - `config.rs`: `APP_NAME`, `APP_VERSION`, `SUBTITLE_EL`, `DEFAULT_SITE_URL`,
   `DEFAULT_CATALOG_URL`, `BACKUP_DIR`, `LEGACY_BACKUP_DIR`, `OVERLAY_DIR`, `ARCHCFG_REL`,
   `OVERLAY_LINE`, `LEGACY_DIRS`, manifest/env constants.
-- `types.rs`: strict serde models (`deny_unknown_fields`) for source/built catalog, payload
-  index, backup manifest, settings; enums `Platform`, `StoreKind`, `RecipeKind`,
+- `types.rs`: strict serde models (`deny_unknown_fields`) for source/built catalog (including
+  `RecipeStyle` / `recipe.styles` and optional `SourcePayloadRef.url`), payload index, backup
+  manifest (optional `style`), settings; enums `Platform`, `StoreKind`, `RecipeKind`,
   `ArchCfgStrategy`, `InstallMode`, `InstallStatus`, `ProgressPhase`, `CheckItemStatus`,
   `CatalogSource`, `DetectionSource`, `RestoreKind`, `RestoreOutcome`, `KnownPathKind`,
   `ManifestStatus`; `CheckItem`/`CheckReport`/`ProgressUpdate` helpers; path/id/sha helpers.
@@ -105,10 +115,15 @@ configured catalog URL (normalized).
 | `refresh_detection` | `{}` | `AppStateView` |
 | `set_manual_game_dir` | `{gameId, path}` | `AppStateView` |
 | `clear_manual_game_dir` | `{gameId}` | `AppStateView` |
-| `install_mod` | `{gameId, mode?}` | `InstallResultView` (emits `install-progress`) |
+| `install_mod` | `{gameId, mode?, style?}` | `InstallResultView` (emits `install-progress`) |
 | `restore_mod` | `{gameId}` | `RestoreResultView` |
 | `check_mod` | `{gameId}` | `AppStateView` |
 | `open_known_path` | `{kind, gameId?}` | empty / error |
+
+Requested `style` defaults to the installed style when updating/repairing, otherwise the first
+recipe style (`full`); an unknown style returns `MOD_STYLE_UNKNOWN`. CLI: `install --style <id>`.
+DTO additions: `ModStyleView {id, nameEl, descriptionEl}`, `ModSummaryView.styles` (so
+`ModView.styles`), and `InstallStateView.installedStyle: string | null`.
 
 `install-progress` payload: `InstallProgressEvent` (`phase`: `preparing`, `downloading`,
 `verifying`, `extracting`, `installing`, `finalizing`, `done`, `failed`).
@@ -121,7 +136,7 @@ configured catalog URL (normalized).
 `PAYLOAD_UNSAFE_PATH`, `OVERLAY_FOREIGN_FILES`, `LEGACY_INSTALL_PRESENT`, `BACKUP_EXISTS`,
 `BACKUP_DAMAGED`, `BACKUP_MISSING`, `INSTALL_INTERRUPTED`, `INSTALL_FAILED`, `RESTORE_REFUSED`,
 `RESTORE_FAILED`, `NOT_INSTALLED`, `UNSUPPORTED_PLATFORM`, `ARCHIVE_MODE_UNAVAILABLE`,
-`OPEN_PATH_FAILED`, `IO_ERROR`, `INTERNAL_ERROR`.
+`MOD_STYLE_UNKNOWN`, `OPEN_PATH_FAILED`, `IO_ERROR`, `INTERNAL_ERROR`.
 
 Rust: one `CoreError` variant per code with a detail string. API: `ApiError {code, message, detail,
 retryable}` with Greek `message` from `ellinify-api`.

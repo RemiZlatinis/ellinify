@@ -4,8 +4,12 @@
   "title": "Ellinify source catalog entry (game or mod)",
   "description": "Root schema validates either a source game file (catalog/games/<id>.json) or a source mod file (catalog/mods/<game-id>/<mod-id>.json). Use #/$defs/game or #/$defs/mod to validate a specific kind.",
   "oneOf": [
-    { "$ref": "#/$defs/game" },
-    { "$ref": "#/$defs/mod" }
+    {
+      "$ref": "#/$defs/game"
+    },
+    {
+      "$ref": "#/$defs/mod"
+    }
   ],
   "$defs": {
     "id": {
@@ -48,46 +52,71 @@
     },
     "platform": {
       "type": "string",
-      "enum": ["windows", "linux"]
+      "enum": [
+        "windows",
+        "linux"
+      ]
     },
     "storeKind": {
       "type": "string",
-      "enum": ["steam", "gog"]
+      "enum": [
+        "steam",
+        "gog"
+      ]
     },
     "gameStore": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["store"],
+      "required": [
+        "store"
+      ],
       "properties": {
-        "store": { "$ref": "#/$defs/storeKind" },
+        "store": {
+          "$ref": "#/$defs/storeKind"
+        },
         "app_id": {
           "oneOf": [
-            { "type": "string", "pattern": "^[0-9]+$" },
-            { "type": "null" }
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "steam_dir_hints": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
     "gameValidation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["strong_markers", "loose_globs"],
+      "required": [
+        "strong_markers",
+        "loose_globs"
+      ],
       "properties": {
         "strong_markers": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/safeRelativePath" }
+          "items": {
+            "$ref": "#/$defs/safeRelativePath"
+          }
         },
         "loose_globs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/safeGlob" }
+          "items": {
+            "$ref": "#/$defs/safeGlob"
+          }
         }
       }
     },
@@ -106,121 +135,211 @@
         "mods"
       ],
       "properties": {
-        "schema_version": { "type": "integer", "const": 1 },
-        "id": { "$ref": "#/$defs/id" },
-        "title": { "type": "string", "minLength": 1 },
-        "title_el": { "type": "string", "minLength": 1 },
-        "summary_el": { "type": "string", "minLength": 1 },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary_el": {
+          "type": "string",
+          "minLength": 1
+        },
         "stores": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/gameStore" }
+          "items": {
+            "$ref": "#/$defs/gameStore"
+          }
         },
         "platforms": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/platform" }
+          "items": {
+            "$ref": "#/$defs/platform"
+          }
         },
-        "validation": { "$ref": "#/$defs/gameValidation" },
+        "validation": {
+          "$ref": "#/$defs/gameValidation"
+        },
         "mods": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/id" }
+          "items": {
+            "$ref": "#/$defs/id"
+          }
         }
       }
     },
     "payloadRef": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "archive"],
+      "required": [
+        "id",
+        "archive"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "archive": { "$ref": "#/$defs/archiveName" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "archive": {
+          "$ref": "#/$defs/archiveName"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        }
       }
     },
     "recipeFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["payload_file", "dest"],
+      "required": [
+        "payload_file",
+        "dest"
+      ],
       "properties": {
-        "payload_file": { "$ref": "#/$defs/fileName" },
-        "dest": { "$ref": "#/$defs/safeRelativePath" }
+        "payload_file": {
+          "$ref": "#/$defs/fileName"
+        },
+        "dest": {
+          "$ref": "#/$defs/safeRelativePath"
+        }
       }
     },
     "configLine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "line", "strategy", "require_crlf"],
+      "required": [
+        "path",
+        "line",
+        "strategy",
+        "require_crlf"
+      ],
       "properties": {
-        "path": { "$ref": "#/$defs/safeRelativePath" },
-        "line": { "$ref": "#/$defs/line" },
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        },
         "strategy": {
           "type": "string",
-          "enum": ["append_end", "insert_after_hotchunk"]
+          "enum": [
+            "append_end",
+            "insert_after_hotchunk"
+          ]
         },
-        "require_crlf": { "type": "boolean" }
+        "require_crlf": {
+          "type": "boolean"
+        }
       }
     },
     "compatArchiveMode": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "required_payload_files"],
+      "required": [
+        "kind",
+        "required_payload_files"
+      ],
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["som-archive"]
+          "enum": [
+            "som-archive"
+          ]
         },
         "required_payload_files": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/fileName" }
+          "items": {
+            "$ref": "#/$defs/fileName"
+          }
         }
       }
     },
     "recipe": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "files", "config_line"],
+      "required": [
+        "kind",
+        "config_line",
+        "styles"
+      ],
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["overlay", "archive"]
+          "enum": [
+            "overlay",
+            "archive"
+          ]
         },
-        "files": {
+        "config_line": {
+          "$ref": "#/$defs/configLine"
+        },
+        "styles": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/recipeFile" }
-        },
-        "config_line": { "$ref": "#/$defs/configLine" },
-        "compat_archive_mode": { "$ref": "#/$defs/compatArchiveMode" }
+          "items": {
+            "$ref": "#/$defs/recipeStyle"
+          }
+        }
       }
     },
     "backupConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["dir", "legacy_dirs"],
+      "required": [
+        "dir",
+        "legacy_dirs"
+      ],
       "properties": {
-        "dir": { "$ref": "#/$defs/fileName" },
+        "dir": {
+          "$ref": "#/$defs/fileName"
+        },
         "legacy_dirs": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/fileName" }
+          "items": {
+            "$ref": "#/$defs/fileName"
+          }
         }
       }
     },
     "changelogEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "date", "items_el"],
+      "required": [
+        "version",
+        "date",
+        "items_el"
+      ],
       "properties": {
-        "version": { "$ref": "#/$defs/semver" },
-        "date": { "$ref": "#/$defs/date" },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
         "items_el": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -244,26 +363,92 @@
         "license"
       ],
       "properties": {
-        "schema_version": { "type": "integer", "const": 1 },
-        "game_id": { "$ref": "#/$defs/id" },
-        "id": { "$ref": "#/$defs/id" },
-        "name_el": { "type": "string", "minLength": 1 },
-        "version": { "$ref": "#/$defs/semver" },
-        "released_at": { "$ref": "#/$defs/date" },
-        "summary_el": { "type": "string", "minLength": 1 },
-        "payload": { "$ref": "#/$defs/payloadRef" },
-        "recipe": { "$ref": "#/$defs/recipe" },
-        "backup": { "$ref": "#/$defs/backupConfig" },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "game_id": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "released_at": {
+          "$ref": "#/$defs/date"
+        },
+        "summary_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "$ref": "#/$defs/payloadRef"
+        },
+        "recipe": {
+          "$ref": "#/$defs/recipe"
+        },
+        "backup": {
+          "$ref": "#/$defs/backupConfig"
+        },
         "notes_el": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "changelog_el": {
           "type": "array",
-          "items": { "$ref": "#/$defs/changelogEntry" }
+          "items": {
+            "$ref": "#/$defs/changelogEntry"
+          }
         },
-        "credits_ref": { "$ref": "#/$defs/safeRelativePath" },
-        "license": { "type": "string", "minLength": 1 }
+        "credits_ref": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "recipeStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name_el",
+        "description_el",
+        "files"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description_el": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/recipeFile"
+          }
+        },
+        "compat_archive_mode": {
+          "$ref": "#/$defs/compatArchiveMode"
+        }
       }
     }
   }

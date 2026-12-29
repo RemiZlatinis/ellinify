@@ -161,6 +161,10 @@ export function ManageSection({ gameId }: ManageSectionProps) {
   const check = installState.check;
   const gamePath = installLocation?.active?.path ?? null;
   const isInterrupted = status === "interrupted";
+  const installedStyleName = installState.installedStyle
+    ? (mod.styles.find((style) => style.id === installState.installedStyle)?.nameEl ??
+      installState.installedStyle)
+    : manageCopy.fallbackValue;
 
   const handleCheck = async () => {
     if (busy) return;
@@ -232,6 +236,10 @@ export function ManageSection({ gameId }: ManageSectionProps) {
                 ? el.status.mode[installState.mode]
                 : manageCopy.fallbackValue}
             </dd>
+          </div>
+          <div className="manage__meta-item">
+            <dt>{manageCopy.styleLabel}</dt>
+            <dd>{installedStyleName}</dd>
           </div>
         </dl>
 

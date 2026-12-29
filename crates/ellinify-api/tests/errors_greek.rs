@@ -37,6 +37,7 @@ fn every_core_error_maps_to_greek_api_error() {
         CoreError::not_installed("x"),
         CoreError::unsupported_platform("x"),
         CoreError::archive_mode_unavailable("x"),
+        CoreError::mod_style_unknown("x"),
         CoreError::open_path_failed("x"),
         CoreError::io_msg("x"),
         CoreError::internal("x"),
@@ -101,6 +102,7 @@ fn error_messages_and_retryability_are_sensible() {
         "BACKUP_DAMAGED",
         "RESTORE_REFUSED",
         "ARCHIVE_MODE_UNAVAILABLE",
+        "MOD_STYLE_UNKNOWN",
     ] {
         assert!(
             !messages_el::error_retryable(code),

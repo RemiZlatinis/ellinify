@@ -2,6 +2,10 @@
 
 Date: 2026-12-29 · Agent: A30 (release hardening & final gate)
 
+> Historical v0.1.0 hardening log. Follow-up v0.2.0 release-engineering changes (styles, update
+> system, parity/release verifier updates, API installed-style preservation fix) are recorded in
+> [`../evidence/E3.md`](../evidence/E3.md) and [`../VERIFICATION.md`](../VERIFICATION.md).
+
 Maps each finding from [`qa-report.md`](qa-report.md) (A28) and the A29 verification note to its
 resolution, files, and proving tests. No worker git writes: changes are left uncommitted for the
 coordinator to commit per wave (suggested message: `[A30] harden path containment, cache/legacy

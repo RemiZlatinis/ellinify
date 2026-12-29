@@ -1,8 +1,11 @@
 # Website deploy (static hosting + catalog + payloads)
 
-The Ellinify website is a static Astro build (`website/dist/`) that also hosts the built catalog
-(`/catalog/v1/catalog.json`) and the translation payload downloads (`/downloads/<archive>.zip`).
-There is no server runtime, database, cookie, or secret in the site.
+The Ellinify website is a static Astro build (`website/dist/`) that also mirrors the built catalog
+(`/catalog/v1/catalog.json`) and the translation payload downloads
+(`/downloads/<archive>.zip`). The app's primary catalog URL is the GitHub Release asset
+`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; the static site
+is an optional landing page/mirror and can use a custom domain via `ELLINIFY_SITE_URL`. There is
+no server runtime, database, cookie, or secret in the site.
 
 ## 1. What gets deployed
 
@@ -12,8 +15,8 @@ contains:
 | Path | What it is |
 |---|---|
 | `index.html`, `games/index.html`, `safety/index.html`, `requests/index.html`, `credits/index.html`, `404.html` | Greek static pages (trailing-slash directory routes) |
-| `catalog/v1/catalog.json` | Built catalog, identical to `dist/catalog/v1/catalog.json` |
-| `downloads/shadow-of-mordor-greek-0.1.0.zip`, `downloads/shadow-of-war-greek-0.1.0.zip` | Payload archives (same bytes as `catalog/payloads/`) |
+| `catalog/v1/catalog.json` | Built catalog, identical to `dist/catalog/v1/catalog.json` (mods v0.2.0, styles full/subtitles) |
+| `downloads/shadow-of-mordor-greek-0.2.0.zip`, `downloads/shadow-of-war-greek-0.2.0.zip` | Local mirror of the v0.2.0 payload archives (same bytes as `catalog/payloads/`); catalog `payload.url` points at the GitHub Releases assets of the mod repos |
 | `brand/*` | Logo, favicons, `og-image.png` (local only, no CDN) |
 | `_astro/*` | Hashed CSS/JS and Inter (Greek subset) WOFF2 fonts |
 | `robots.txt` | Crawler policy |
@@ -23,29 +26,29 @@ contains:
 
 ## 2. Before the first deploy (operator TODOs)
 
-1. **Pick the real site URL** (for example `https://ellinify.<your-domain>`), always `https://`,
-   no trailing slash in `ELLINIFY_SITE_URL`.
-2. **Set `ELLINIFY_SITE_URL`** for both the build and app release. This single value controls:
-   - Astro `site` (canonical, OG/Twitter URLs),
-   - built catalog `site_url` and every payload `url` (`${SITE_URL}/downloads/<archive>`),
-   - the expected production catalog URL: `${SITE_URL}/catalog/v1/catalog.json`.
-3. **Update `website/src/config.ts`**:
-   - `GITHUB_URL` if the repository is not `https://github.com/ellinify/ellinify`
-     (also update `.github/ISSUE_TEMPLATE/config.yml` contact link and the site repo link),
-   - `WINDOWS_DOWNLOAD_URL` and `LINUX_DOWNLOAD_URL` from the `releases/latest` placeholder to the
-     real release asset URLs once the first GitHub Release is published (or keep
-     `releases/latest` until assets exist).
-4. **Update app catalog URL**: in `crates/ellinify-core/src/config.rs`, set
-   `DEFAULT_CATALOG_URL` to `${SITE_URL}/catalog/v1/catalog.json` (currently the
-   `https://ellinify.example/...` placeholder). Users can still override at runtime with
+1. **Optional custom domain:** pick a site URL (for example `https://ellinify.<your-domain>`),
+   always `https://`, no trailing slash in `ELLINIFY_SITE_URL`. The website source falls back to
+   `https://ellinify.example` for local builds; the app does not depend on a website domain.
+2. **Set `ELLINIFY_SITE_URL`** for the website build. It controls Astro `site`
+   (canonical/OG/Twitter URLs) and built catalog `site_url`. Current v0.2.0 mod payload URLs are
+   external GitHub Releases URLs from the source `payload.url` (not `${SITE_URL}/downloads/...`);
+   the build still copies fetched zips to the local `downloads/` mirror.
+3. **Publish the app catalog release asset (separate from the website):** upload
+   `dist/catalog/v1/catalog.json` as `catalog.json` on the `catalog` release of
+   `RemiZlatinis/ellinify`:
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. This is the
+   app's `DEFAULT_CATALOG_URL` (`crates/ellinify-core/src/config.rs`). Runtime override:
    `ELLINIFY_CATALOG_URL`. A remote catalog URL must be `https://`.
-5. **Update `.github/ISSUE_TEMPLATE/config.yml`** contact link domain to `${SITE_URL}/requests/`
-   if it differs from the `ellinify.example` placeholder.
+4. **Website config** (`website/src/config.ts`) already uses
+   `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
+   links. Set `WINDOWS_DOWNLOAD_URL` / `LINUX_DOWNLOAD_URL` to the real release asset URLs once
+   the desktop bundles (e.g. AppImage) are published.
+5. **Issue templates** (`.github/ISSUE_TEMPLATE/config.yml`, `game-request.yml`) already point at
+   the real GitHub repository request form; no placeholder domain remains.
 6. **Create the `game-request` label** on GitHub (the issue form applies it) and keep blank issues
    enabled (`blank_issues_enabled: true`) because the prefilled form opens a blank issue with
    `?title=...&body=...`.
-7. **Update `docs/`/README links** that mention `ellinify.example` when the real domain is live.
-8. No secrets are needed: do not add analytics, tokens, or `.env` files to the static site.
+7. **No secrets are needed** for the static site: do not add analytics, tokens, or `.env` files.
 
 ## 3. Build and verify locally
 
@@ -57,11 +60,15 @@ env ELLINIFY_SITE_URL=https://ellinify.example.org bun run site:build
 env ELLINIFY_SITE_URL=https://ellinify.example.org bun run site:test
 ```
 
-`site:test` re-runs the build, runs the website tests, then runs `website/scripts/verify_site.ts`.
-The verifier fails (non-zero exit with a detailed error list) if any page, asset, catalog copy,
-payload hash/size, internal link/fragment, nav route, OG tag, form field, or issue-link fallback is
-missing or inconsistent. It reads the hostname from the built catalog `site_url`; it does not
-hardcode `ellinify.example`.
+`site:build` runs `payloads:fetch` (downloads v0.2.0 zips from the mod repos' GitHub Releases) +
+`catalog:build` + Astro. `site:test` re-runs the build, runs the website tests, then runs
+`website/scripts/verify_site.ts`. The verifier fails (non-zero exit with a detailed error list) if
+any page, asset, catalog copy, payload URL pattern, local mirror zip hash/size, internal
+link/fragment, nav route, OG tag, form field, or issue-link fallback is missing or inconsistent.
+It reads the hostname from the built catalog `site_url`; it does not hardcode `ellinify.example`.
+Payload URLs are validated as external `http(s)` URLs ending with `/<archive>` (current mods:
+GitHub Releases), and the matching local `website/dist/downloads/<archive>` mirror is checked
+against the catalog sha256/size.
 
 Quick manual checks:
 
@@ -242,12 +249,16 @@ MIME types that must be correct: `catalog.json` → `application/json`; `.zip` �
 
 ## 7. Keep app and site in sync
 
-- The app's default catalog URL must be exactly `${SITE_URL}/catalog/v1/catalog.json`
-  (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`), and the runtime env override is
-  `ELLINIFY_CATALOG_URL`.
-- The catalog embeds absolute payload URLs `https://<site>/downloads/<archive>.zip`. If the site
-  URL changes, rebuild the site and catalog with the new `ELLINIFY_SITE_URL` and ship a new app
-  release/default URL; old absolute URLs will not follow the new domain.
+- The app's default catalog URL is the GitHub Release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
+  (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`); runtime env override is
+  `ELLINIFY_CATALOG_URL`. The catalog update workflow is described in
+  [`catalog-authoring.md`](catalog-authoring.md): edit sources, `bun run payloads:fetch`, validate,
+  build, and upload the new `catalog.json` asset.
+- The built catalog embeds each mod's configured `payload.url` (current v0.2.0 mods: GitHub
+  Releases assets of the independent mod repos) or `${site_url}/downloads/<archive>` when a source
+  omits `payload.url`. Changing the website URL changes `site_url`/canonical links; source payload
+  URLs stay pinned to their release assets.
 - Rebuilding the catalog keeps the same payload hashes; the app verifies zip `sha256` and `size`
   from the catalog before installing. After any catalog/content edit run:
   `env ELLINIFY_SITE_URL=... bun run site:test`.
@@ -257,7 +268,8 @@ MIME types that must be correct: `catalog.json` → `application/json`; `.zip` �
 
 ```fish
 curl -fsS https://ellinify.example.org/catalog/v1/catalog.json | head -c 400
-curl -fsSI https://ellinify.example.org/downloads/shadow-of-mordor-greek-0.1.0.zip
+curl -fsSI https://ellinify.example.org/downloads/shadow-of-mordor-greek-0.2.0.zip
+curl -fsSI https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip
 curl -fsS https://ellinify.example.org/requests/ | grep -o 'template=game-request.yml' | head -1
 curl -fsS -o /dev/null -w '%{http_code}\n' https://ellinify.example.org/does-not-exist
 ```
@@ -270,6 +282,7 @@ Check manually:
    GitHub» to a prefilled GitHub issue (not the template URL); «Αντιγραφή κειμένου» copies text;
    with JavaScript disabled the template link still opens the GitHub issue form.
 3. `/does-not-exist` returns the Greek 404 page with status 404.
-4. Catalog `site_url` and payload URLs use the production `https://` domain, and the downloaded
-   zips match the catalog `sha256`/`size`.
+4. Catalog `site_url` uses the production `https://` domain, catalog `payload.url` values point
+   at the pinned GitHub Releases mod assets (or local mirror when configured), and downloaded zips
+   match the catalog `sha256`/`size`.
 5. `robots.txt` resolves at `/robots.txt`.

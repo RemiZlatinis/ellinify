@@ -127,7 +127,7 @@ fn http_catalog_fetch_succeeds_and_writes_cache() {
     assert_eq!(state.catalog.error, None);
     assert!(state.catalog.fetched_at.is_some());
     assert_eq!(state.games.len(), 2);
-    assert_eq!(game(&state, SOM).mods[0].summary.version, "0.1.0");
+    assert_eq!(game(&state, SOM).mods[0].summary.version, "0.2.0");
 
     let (meta, cached_json) = ellinify_core::settings::read_catalog_cache(&paths).unwrap();
     assert_eq!(meta.url, url);

@@ -19,6 +19,26 @@ export const libraryCopy = {
   refreshingDetection: "Έλεγχος φακέλων…",
   refreshFailed: "Δεν ολοκληρώθηκε ο έλεγχος. Δοκίμασε ξανά.",
 
+  updatesRegion: "Ενημερώσεις μεταφράσεων",
+  updatesAvailable: (count: number) => `Διαθέσιμες ενημερώσεις: ${count}`,
+  updatesBody:
+    "Υπάρχουν νεότερες εκδόσεις μεταφράσεων για τα παιχνίδια σου. Η ενημέρωση κρατά τα αρχικά αντίγραφα ασφαλείας.",
+  updateAll: "Ενημέρωση όλων",
+  updatingAll: "Ενημέρωση…",
+  updatingGame: (title: string) => `Ενημέρωση: ${title}`,
+  updateProgressLabel: "Πρόοδος ενημέρωσης",
+  updatePhase: (phase: string, percent: number) => `${phase} · ${percent}%`,
+  updateAllSuccess: "Ενημερώθηκαν όλα τα παιχνίδια.",
+  updateAllPartialTitle: "Οι ενημερώσεις δεν ολοκληρώθηκαν",
+  updateAllPartialBody: (count: number) =>
+    count === 1
+      ? "Ένα παιχνίδι δεν ενημερώθηκε. Δοκίμασε ξανά."
+      : `${count} παιχνίδια δεν ενημερώθηκαν. Δοκίμασε ξανά.`,
+  updateFailedLine: (title: string, message: string) => `${title}: ${message}`,
+  updating: "Ενημέρωση…",
+  updatePhaseLine: (phase: string, percent: number) => `Ενημέρωση… ${phase} · ${percent}%`,
+  updateRetry: "Δοκιμή ξανά",
+
   noFolder: "Δεν βρέθηκε φάκελος παιχνιδιού",
   noFolderHelper: "Διάλεξε τον φάκελο όπου είναι εγκατεστημένο το παιχνίδι.",
   invalidFolder: "Ο φάκελος δεν είναι έγκυρος",
@@ -35,6 +55,7 @@ export const libraryCopy = {
   candidateConfirm: "Χρήση αυτού του φακέλου",
 
   details: "Λεπτομέρειες",
+  manage: "Διαχείριση",
   unsupportedHelper: "Αυτό το παιχνίδι δεν υποστηρίζεται σε αυτή την πλατφόρμα.",
 
   platforms: {

@@ -76,10 +76,14 @@ function assertStateShape(state: AppStateView) {
           "notesEl",
           "changelogEl",
           "supportsArchiveMode",
+          "styles",
           "installState",
         ],
         "ModView",
       );
+      for (const style of mod.styles) {
+        expectKeys(style, ["id", "nameEl", "descriptionEl"], "ModStyleView");
+      }
       expectKeys(
         mod.installState,
         [
@@ -88,6 +92,7 @@ function assertStateShape(state: AppStateView) {
           "installedVersion",
           "installedAt",
           "mode",
+          "installedStyle",
           "check",
           "messageEl",
         ],

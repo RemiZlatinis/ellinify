@@ -6,10 +6,11 @@ React UI, catalog/payload pipeline, Astro website, docs/contracts, CI workflows.
 Method: fresh gate run, independent adversarial tests, source review, static Tauri/Windows audit.
 Evidence logs: [`../evidence/A28.md`](../evidence/A28.md), `evidence/qa/`.
 
-> **A30 resolution note:** all Blocker/High/Medium findings and Low findings L1–L6 in this
-> historical audit report were fixed or resolved after A28; see
-> [`resolution-log.md`](resolution-log.md) for finding → fix → test mapping and final evidence in
-> [`../VERIFICATION.md`](../VERIFICATION.md). Original audit text is preserved below.
+> **Historical audit note:** this A28 report covers the v0.1.0 codebase (old committed payloads,
+> v0.1 legacy scripts, 8-scenario parity). Findings were resolved in A30 (see
+> [`resolution-log.md`](resolution-log.md)); current v0.2.0 mods/styles/update-system test counts,
+> payloads and evidence live in [`../VERIFICATION.md`](../VERIFICATION.md) and
+> [`../STATUS.md`](../STATUS.md). Original audit text is preserved below.
 
 ## Summary
 

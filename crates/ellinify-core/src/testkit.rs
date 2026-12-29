@@ -13,7 +13,7 @@ use crate::types::{
     ArchCfgStrategy, BackupConfig, BuiltCatalog, BuiltGame, BuiltMod, ChangelogEntry,
     CompatArchiveKind, CompatArchiveMode, ConfigLine, GameStore, GameValidation, PayloadFile,
     PayloadIndex, PayloadIndexEntry, PayloadSpec, Platform, Recipe, RecipeFile, RecipeKind,
-    SourceGame, SourceMod, SourcePayloadRef, StoreKind,
+    RecipeStyle, SourceGame, SourceMod, SourcePayloadRef, StoreKind,
 };
 
 pub const SOM_GAME_ID: &str = "shadow-of-mordor-goty";
@@ -34,9 +34,39 @@ pub const SOM_OVERLAY_FILES: &[(&str, &str)] = &[
     ),
 ];
 
+pub const SOM_SUBTITLES_OVERLAY_FILES: &[(&str, &str)] = &[
+    (
+        "globalresources_en.subtitles.embb",
+        "el_overlay/globalbundles/globalresources_en.embb",
+    ),
+    (
+        "font_latin.embb",
+        "el_overlay/interface/bundles/gfx/font_latin.embb",
+    ),
+];
+
 pub const SOW_OVERLAY_FILES: &[(&str, &str)] = &[
     (
         "string.strdb",
+        "el_overlay/database/string/enus/string.strdb",
+    ),
+    (
+        "font_latin.embb",
+        "el_overlay/interface/bundles/gfx/font_latin.embb",
+    ),
+    (
+        "font_latin.bndl",
+        "el_overlay/interface/bundles/gfx/font_latin.bndl",
+    ),
+    (
+        "fonts_latin.gfx",
+        "el_overlay/interface/fonts/fonts_latin.gfx",
+    ),
+];
+
+pub const SOW_SUBTITLES_OVERLAY_FILES: &[(&str, &str)] = &[
+    (
+        "string.subtitles.strdb",
         "el_overlay/database/string/enus/string.strdb",
     ),
     (
@@ -241,6 +271,14 @@ pub fn fixture_payload_files_som() -> Vec<(String, Vec<u8>)> {
             "font_latin.bndlxml05".to_string(),
             b"ELLINIFY-FIXTURE-SOM-font_latin.bndlxml05\n".to_vec(),
         ),
+        (
+            "globalresources_en.subtitles.bndlxml05".to_string(),
+            b"ELLINIFY-FIXTURE-SOM-globalresources_en.subtitles.bndlxml05\n".to_vec(),
+        ),
+        (
+            "globalresources_en.subtitles.embb".to_string(),
+            b"ELLINIFY-FIXTURE-SOM-globalresources_en.subtitles.embb\n".to_vec(),
+        ),
     ]
 }
 
@@ -261,6 +299,10 @@ pub fn fixture_payload_files_sow() -> Vec<(String, Vec<u8>)> {
         (
             "fonts_latin.gfx".to_string(),
             b"ELLINIFY-FIXTURE-SOW-fonts_latin.gfx\n".to_vec(),
+        ),
+        (
+            "string.subtitles.strdb".to_string(),
+            b"ELLINIFY-FIXTURE-SOW-string.subtitles.strdb\n".to_vec(),
         ),
     ]
 }
@@ -354,6 +396,16 @@ pub fn payload_index(entries: Vec<PayloadIndexEntry>) -> PayloadIndex {
     }
 }
 
+fn overlay_files_from(pairs: &[(&str, &str)]) -> Vec<RecipeFile> {
+    pairs
+        .iter()
+        .map(|(payload_file, dest)| RecipeFile {
+            payload_file: (*payload_file).to_string(),
+            dest: (*dest).to_string(),
+        })
+        .collect()
+}
+
 pub fn som_source_game() -> SourceGame {
     SourceGame {
         schema_version: 1,
@@ -417,34 +469,54 @@ pub fn som_source_mod() -> SourceMod {
         payload: SourcePayloadRef {
             id: SOM_PAYLOAD_ID.to_string(),
             archive: "shadow-of-mordor-greek-0.1.0.zip".to_string(),
+            url: None,
         },
         recipe: Recipe {
             kind: RecipeKind::Overlay,
-            files: SOM_OVERLAY_FILES
-                .iter()
-                .map(|(payload_file, dest)| RecipeFile {
-                    payload_file: (*payload_file).to_string(),
-                    dest: (*dest).to_string(),
-                })
-                .collect(),
             config_line: ConfigLine {
                 path: ARCHCFG_REL.to_string(),
                 line: OVERLAY_LINE.to_string(),
                 strategy: ArchCfgStrategy::AppendEnd,
                 require_crlf: true,
             },
-            compat_archive_mode: Some(CompatArchiveMode {
-                kind: CompatArchiveKind::SomArchive,
-                required_payload_files: [
-                    "globalresources_en.embb",
-                    "globalresources_en.bndlxml05",
-                    "font_latin.embb",
-                    "font_latin.bndlxml05",
-                ]
-                .into_iter()
-                .map(str::to_string)
-                .collect(),
-            }),
+            styles: vec![
+                RecipeStyle {
+                    id: "full".to_string(),
+                    name_el: "Πλήρη ελληνικά".to_string(),
+                    description_el: "Όλα τα κείμενα στα ελληνικά.".to_string(),
+                    files: overlay_files_from(SOM_OVERLAY_FILES),
+                    compat_archive_mode: Some(CompatArchiveMode {
+                        kind: CompatArchiveKind::SomArchive,
+                        required_payload_files: [
+                            "globalresources_en.embb",
+                            "globalresources_en.bndlxml05",
+                            "font_latin.embb",
+                            "font_latin.bndlxml05",
+                        ]
+                        .into_iter()
+                        .map(str::to_string)
+                        .collect(),
+                    }),
+                },
+                RecipeStyle {
+                    id: "subtitles".to_string(),
+                    name_el: "Μόνο υπότιτλοι & διάλογοι".to_string(),
+                    description_el: "Μόνο οι διάλογοι στα ελληνικά.".to_string(),
+                    files: overlay_files_from(SOM_SUBTITLES_OVERLAY_FILES),
+                    compat_archive_mode: Some(CompatArchiveMode {
+                        kind: CompatArchiveKind::SomArchive,
+                        required_payload_files: [
+                            "globalresources_en.subtitles.embb",
+                            "globalresources_en.subtitles.bndlxml05",
+                            "font_latin.embb",
+                            "font_latin.bndlxml05",
+                        ]
+                        .into_iter()
+                        .map(str::to_string)
+                        .collect(),
+                    }),
+                },
+            ],
         },
         backup: BackupConfig {
             dir: BACKUP_DIR.to_string(),
@@ -476,23 +548,32 @@ pub fn sow_source_mod() -> SourceMod {
         payload: SourcePayloadRef {
             id: SOW_PAYLOAD_ID.to_string(),
             archive: "shadow-of-war-greek-0.1.0.zip".to_string(),
+            url: None,
         },
         recipe: Recipe {
             kind: RecipeKind::Overlay,
-            files: SOW_OVERLAY_FILES
-                .iter()
-                .map(|(payload_file, dest)| RecipeFile {
-                    payload_file: (*payload_file).to_string(),
-                    dest: (*dest).to_string(),
-                })
-                .collect(),
             config_line: ConfigLine {
                 path: ARCHCFG_REL.to_string(),
                 line: OVERLAY_LINE.to_string(),
                 strategy: ArchCfgStrategy::InsertAfterHotChunk,
                 require_crlf: true,
             },
-            compat_archive_mode: None,
+            styles: vec![
+                RecipeStyle {
+                    id: "full".to_string(),
+                    name_el: "Πλήρη ελληνικά".to_string(),
+                    description_el: "Όλα τα κείμενα στα ελληνικά.".to_string(),
+                    files: overlay_files_from(SOW_OVERLAY_FILES),
+                    compat_archive_mode: None,
+                },
+                RecipeStyle {
+                    id: "subtitles".to_string(),
+                    name_el: "Μόνο υπότιτλοι & διάλογοι".to_string(),
+                    description_el: "Μόνο οι διάλογοι στα ελληνικά.".to_string(),
+                    files: overlay_files_from(SOW_SUBTITLES_OVERLAY_FILES),
+                    compat_archive_mode: None,
+                },
+            ],
         },
         backup: BackupConfig {
             dir: BACKUP_DIR.to_string(),
@@ -650,6 +731,7 @@ fn make_legacy_installed(
         "tool": tool,
         "package_version": "0.1.0",
         "mode": "overlay",
+        "style": "full",
         "status": "installed",
         "created_at": FIXTURE_TIMESTAMP,
         "updated_at": FIXTURE_TIMESTAMP,

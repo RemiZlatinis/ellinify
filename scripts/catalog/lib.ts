@@ -451,30 +451,6 @@ function validateRecipeSemantics(
   payloadFiles: Set<string> | undefined,
 ): void {
   if (!isRecord(recipe)) return;
-  if (Array.isArray(recipe.files)) {
-    const dests = new Set<string>();
-    recipe.files.forEach((fileRaw, index) => {
-      if (!isRecord(fileRaw)) return;
-      const itemFile = `${file}#/recipe/files/${index}`;
-      const payloadFile = typeof fileRaw.payload_file === "string" ? fileRaw.payload_file : undefined;
-      const dest = typeof fileRaw.dest === "string" ? fileRaw.dest : undefined;
-      if (payloadFile !== undefined) {
-        if (!isSafeFileName(payloadFile)) {
-          addIssue(issues, itemFile, `payload_file is not a safe file name: ${JSON.stringify(payloadFile)}`);
-        } else if (payloadFiles && !payloadFiles.has(payloadFile)) {
-          addIssue(issues, itemFile, `payload_file ${JSON.stringify(payloadFile)} is not present in payload.files`);
-        }
-      }
-      if (dest !== undefined) {
-        if (!isSafeRelativePath(dest)) {
-          addIssue(issues, itemFile, `dest is not a safe relative path: ${JSON.stringify(dest)}`);
-        } else if (dests.has(dest)) {
-          addIssue(issues, itemFile, `duplicate recipe destination: ${JSON.stringify(dest)}`);
-        }
-        dests.add(dest);
-      }
-    });
-  }
   if (isRecord(recipe.config_line)) {
     const cl = recipe.config_line;
     const clFile = `${file}#/recipe/config_line`;
@@ -505,29 +481,80 @@ function validateRecipeSemantics(
       }
     }
   }
-  if (isRecord(recipe.compat_archive_mode)) {
-    const compat = recipe.compat_archive_mode;
-    if (Array.isArray(compat.required_payload_files)) {
-      const seen = new Set<string>();
-      compat.required_payload_files.forEach((nameRaw, index) => {
-        if (typeof nameRaw !== "string") return;
-        const itemFile = `${file}#/recipe/compat_archive_mode/required_payload_files/${index}`;
-        if (!isSafeFileName(nameRaw)) {
-          addIssue(issues, itemFile, `unsafe payload file name: ${JSON.stringify(nameRaw)}`);
-          return;
-        }
-        if (seen.has(nameRaw)) addIssue(issues, itemFile, `duplicate payload file: ${JSON.stringify(nameRaw)}`);
-        seen.add(nameRaw);
-        if (payloadFiles && !payloadFiles.has(nameRaw)) {
-          addIssue(
-            issues,
-            itemFile,
-            `required payload file ${JSON.stringify(nameRaw)} is not present in payload.files`,
-          );
-        }
-      });
-    }
+  if (!Array.isArray(recipe.styles)) {
+    addIssue(issues, `${file}#/recipe/styles`, "recipe.styles must be a non-empty array");
+    return;
   }
+  if (recipe.styles.length === 0) {
+    addIssue(issues, `${file}#/recipe/styles`, "recipe.styles must not be empty");
+  }
+  const styleIds = new Set<string>();
+  recipe.styles.forEach((styleRaw, styleIndex) => {
+    if (!isRecord(styleRaw)) return;
+    const styleFile = `${file}#/recipe/styles/${styleIndex}`;
+    const styleId = typeof styleRaw.id === "string" ? styleRaw.id : undefined;
+    if (styleId !== undefined) {
+      if (styleIds.has(styleId)) {
+        addIssue(issues, styleFile, `duplicate recipe style id: ${JSON.stringify(styleId)}`);
+      }
+      styleIds.add(styleId);
+    }
+    if (typeof styleRaw.name_el === "string" && styleRaw.name_el.trim().length === 0) {
+      addIssue(issues, styleFile, "style name_el must not be empty");
+    }
+    if (typeof styleRaw.description_el === "string" && styleRaw.description_el.trim().length === 0) {
+      addIssue(issues, styleFile, "style description_el must not be empty");
+    }
+    const dests = new Set<string>();
+    const filesRaw = Array.isArray(styleRaw.files) ? styleRaw.files : [];
+    if (filesRaw.length === 0) {
+      addIssue(issues, styleFile, "style files must not be empty");
+    }
+    filesRaw.forEach((fileRaw, index) => {
+      if (!isRecord(fileRaw)) return;
+      const itemFile = `${styleFile}/files/${index}`;
+      const payloadFile = typeof fileRaw.payload_file === "string" ? fileRaw.payload_file : undefined;
+      const dest = typeof fileRaw.dest === "string" ? fileRaw.dest : undefined;
+      if (payloadFile !== undefined) {
+        if (!isSafeFileName(payloadFile)) {
+          addIssue(issues, itemFile, `payload_file is not a safe file name: ${JSON.stringify(payloadFile)}`);
+        } else if (payloadFiles && !payloadFiles.has(payloadFile)) {
+          addIssue(issues, itemFile, `payload_file ${JSON.stringify(payloadFile)} is not present in payload.files`);
+        }
+      }
+      if (dest !== undefined) {
+        if (!isSafeRelativePath(dest)) {
+          addIssue(issues, itemFile, `dest is not a safe relative path: ${JSON.stringify(dest)}`);
+        } else if (dests.has(dest)) {
+          addIssue(issues, itemFile, `duplicate recipe destination: ${JSON.stringify(dest)}`);
+        }
+        dests.add(dest);
+      }
+    });
+    if (isRecord(styleRaw.compat_archive_mode)) {
+      const compat = styleRaw.compat_archive_mode;
+      if (Array.isArray(compat.required_payload_files)) {
+        const seen = new Set<string>();
+        compat.required_payload_files.forEach((nameRaw, index) => {
+          if (typeof nameRaw !== "string") return;
+          const itemFile = `${styleFile}/compat_archive_mode/required_payload_files/${index}`;
+          if (!isSafeFileName(nameRaw)) {
+            addIssue(issues, itemFile, `unsafe payload file name: ${JSON.stringify(nameRaw)}`);
+            return;
+          }
+          if (seen.has(nameRaw)) addIssue(issues, itemFile, `duplicate payload file: ${JSON.stringify(nameRaw)}`);
+          seen.add(nameRaw);
+          if (payloadFiles && !payloadFiles.has(nameRaw)) {
+            addIssue(
+              issues,
+              itemFile,
+              `required payload file ${JSON.stringify(nameRaw)} is not present in payload.files`,
+            );
+          }
+        });
+      }
+    }
+  });
   void paths;
 }
 
@@ -615,7 +642,7 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
         }
         const archivePath = join(paths.payloadsDir, archive);
         if (!existsSync(archivePath) || !statSync(archivePath).isFile()) {
-          addIssue(issues, entryFile, `missing payload archive: catalog/payloads/${archive}`);
+          addIssue(issues, entryFile, `missing payload archive: catalog/payloads/${archive} (run \`bun run payloads:fetch\`)`);
           return;
         }
         let zipBytes: Uint8Array;
@@ -1025,7 +1052,10 @@ function buildOutputs(
       const entry = payloadsById.get(`${sourceMod.payload.id}/${sourceMod.payload.archive}`);
       if (!entry) throw new Error(`payload index entry not found for mod ${game.id}/${modId}`);
       const payload: PayloadSpec = {
-        url: joinUrl(siteUrl, "downloads", entry.archive),
+        url:
+          typeof sourceMod.payload.url === "string" && sourceMod.payload.url.length > 0
+            ? sourceMod.payload.url
+            : joinUrl(siteUrl, "downloads", entry.archive),
         sha256: entry.sha256,
         size: entry.size,
         files: entry.files.map((file) => ({

@@ -16,6 +16,7 @@ import { InstallFlowDialog, type InstallFlowPhase } from "./InstallFlowDialog";
 import { InstallLocationCard } from "./InstallLocationCard";
 import { ModCard } from "./ModCard";
 import { SafetyPanel } from "./SafetyPanel";
+import { StyleChooser } from "./StyleChooser";
 import { gameCopy } from "./copy";
 import "./game.css";
 
@@ -105,6 +106,7 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const [restoreFeedback, setRestoreFeedback] = useState<RestoreFeedback | null>(null);
   const [inlineError, setInlineError] = useState<DescribedError | null>(null);
   const [folderNotice, setFolderNotice] = useState<string | null>(null);
+  const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
 
   const mountedRef = useRef(true);
   const flowRef = useRef<InstallFlowPhase>({ kind: "idle" });
@@ -171,6 +173,21 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const status = installState.status;
   const locationOk =
     installLocation.status === "ok" && installLocation.active?.valid === true;
+  const styleIds = mod.styles.map((style) => style.id);
+  const installedStyle =
+    installState.installedStyle !== null && styleIds.includes(installState.installedStyle)
+      ? installState.installedStyle
+      : null;
+  const effectiveStyle =
+    selectedStyle !== null && styleIds.includes(selectedStyle)
+      ? selectedStyle
+      : (installedStyle ?? styleIds[0] ?? "");
+  const showStyleChooser =
+    mod.styles.length > 0 &&
+    (status === "not_installed" ||
+      status === "installed" ||
+      status === "update_available" ||
+      status === "needs_repair");
   const manageSectionMounted = MANAGE_SECTION_STATUSES.has(status);
   // A restore started from ManageSection clears that section when the status flips to
   // not_installed, so GamePage keeps the outcome notice visible in that case.
@@ -226,24 +243,38 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
     }
   };
 
-  const startInstall = (mode: InstallMode = "overlay") => {
+  const startInstall = (mode: InstallMode = "overlay", styleId?: string) => {
     if (flowRef.current.kind === "running") return;
     clearRestoreResult();
     setRestoreFeedback(null);
     setInlineError(null);
     setFolderNotice(null);
-    updateFlow({ kind: "running", mode });
+    const style = styleId ?? effectiveStyle;
+    const styleName = mod.styles.find((entry) => entry.id === style)?.nameEl ?? style;
+    updateFlow({ kind: "running", mode, styleId: style, styleName });
     const arg = mode === "archive" ? "archive" : undefined;
-    actions.install(gameId, arg).then(
+    actions.install(gameId, arg, style).then(
       (result) => {
-        if (mountedRef.current) updateFlow({ kind: "success", mode, result });
+        if (mountedRef.current) updateFlow({ kind: "success", mode, styleId: style, styleName, result });
       },
       (err: unknown) => {
         if (mountedRef.current) {
-          updateFlow({ kind: "error", mode, error: describeError(err) });
+          updateFlow({
+            kind: "error",
+            mode,
+            styleId: style,
+            styleName,
+            error: describeError(err),
+          });
         }
       },
     );
+  };
+
+  const handleSwitchStyle = () => {
+    if (flowRef.current.kind === "running") return;
+    const mode: InstallMode = installState.mode === "archive" ? "archive" : "overlay";
+    startInstall(mode, effectiveStyle);
   };
 
   const closeInstallFlow = () => {
@@ -253,7 +284,9 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   };
 
   const handleRetryInstall = () => {
-    if (flowRef.current.kind === "error") startInstall(flowRef.current.mode);
+    if (flowRef.current.kind === "error") {
+      startInstall(flowRef.current.mode, flowRef.current.styleId);
+    }
   };
 
   const handleChangeFolderFromError = () => {
@@ -320,6 +353,18 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
       <div className="game-layout">
         <div className="game-layout__main">
           <ModCard mod={mod} />
+          {showStyleChooser ? (
+            <StyleChooser
+              gameId={gameId}
+              styles={mod.styles}
+              selected={effectiveStyle}
+              installedStyle={installedStyle}
+              showSwitch={status === "installed"}
+              switching={installFlow.kind === "running"}
+              onSelect={setSelectedStyle}
+              onSwitch={handleSwitchStyle}
+            />
+          ) : null}
           <SafetyPanel />
 
           {showArchive && (
@@ -357,7 +402,7 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
             installState={installState}
             locationStatus={installLocation.status}
             restoring={restoring}
-            onInstall={startInstall}
+            onInstall={(mode) => startInstall(mode, effectiveStyle)}
             onRequestConfirm={setConfirm}
             onChooseFolder={() => void handleChooseFolder()}
             onRefresh={() => void handleRefresh()}
@@ -407,7 +452,7 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
           confirmLabel={el.common.install}
           onConfirm={() => {
             setConfirm(null);
-            startInstall("archive");
+            startInstall("archive", effectiveStyle);
           }}
           onCancel={() => setConfirm(null)}
         />

@@ -6,6 +6,7 @@ export const manageCopy = {
   versionLabel: el.common.version,
   installedAtLabel: "Εγκαταστάθηκε",
   modeLabel: "Λειτουργία",
+  styleLabel: "Στυλ",
   checkHeading: "Έλεγχος εγκατάστασης",
   checkHint: "Κάνε έλεγχο.",
   checkBusy: "Έλεγχος…",
@@ -49,5 +50,6 @@ export const manageCopy = {
     archcfg_crlf: "Αλλαγές γραμμής (CRLF)",
     archcfg_original_match: "Αρχικό αρχείο ρυθμίσεων",
     config_matches_manifest: "Τρέχον αρχείο ρυθμίσεων",
+    style: "Στυλ μετάφρασης",
   } as Readonly<Record<string, string>>,
 } as const;

@@ -61,6 +61,7 @@ function setNotInstalled(state: AppStateView): AppStateView {
     installedVersion: null,
     installedAt: null,
     mode: null,
+    installedStyle: null,
     check: null,
     messageEl: null,
   };
@@ -92,8 +93,10 @@ describe("ManageSection installed state and check report", () => {
       await screen.findByRole("heading", { level: 2, name: manageCopy.heading }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(el.status.install.installed)).not.toHaveLength(0);
-    expect(screen.getByText("0.1.0")).toBeInTheDocument();
+    expect(screen.getByText("0.2.0")).toBeInTheDocument();
     expect(screen.getByText(el.status.mode.overlay)).toBeInTheDocument();
+    expect(screen.getByText(manageCopy.styleLabel)).toBeInTheDocument();
+    expect(screen.getAllByText("Πλήρη ελληνικά").length).toBeGreaterThan(0);
     expect(screen.getByText(manageCopy.installedAtLabel)).toBeInTheDocument();
     expect(screen.getByText(formatDateTime("2026-12-29T12:10:00Z"))).toBeInTheDocument();
 
@@ -102,11 +105,23 @@ describe("ManageSection installed state and check report", () => {
       within(region).getByRole("heading", { level: 3, name: manageCopy.checkHeading }),
     ).toBeInTheDocument();
     expect(within(region).getByText(manageCopy.checkAllOk)).toBeInTheDocument();
-    expect(within(region).getAllByRole("img", { name: el.a11y.statusOk })).toHaveLength(8);
+    expect(within(region).getAllByRole("img", { name: el.a11y.statusOk })).toHaveLength(9);
     expect(within(region).getByText("Αρχείο καταγραφής")).toBeInTheDocument();
     expect(within(region).getByText("Το αρχείο καταγραφής είναι έγκυρο.")).toBeInTheDocument();
     expect(within(region).getByText("Γραμμή ..\\el_overlay")).toBeInTheDocument();
+    expect(within(region).getByText("Στυλ μετάφρασης")).toBeInTheDocument();
     expect(within(region).queryByRole("img", { name: el.a11y.statusFail })).toBeNull();
+  });
+
+  it("shows the installed subtitles style name", async () => {
+    resetMock("installed-subtitles");
+    const subtitles = await mockGetAppState();
+    setApiAdapter(createStubAdapter({ getAppState: async () => clone(subtitles) }));
+    renderManage();
+
+    expect(await screen.findByRole("heading", { level: 2, name: manageCopy.heading })).toBeInTheDocument();
+    expect(screen.getByText(manageCopy.styleLabel)).toBeInTheDocument();
+    expect(screen.getAllByText("Μόνο υπότιτλοι & διάλογοι").length).toBeGreaterThan(0);
   });
 
   it("shows the check hint when there is no check data", async () => {

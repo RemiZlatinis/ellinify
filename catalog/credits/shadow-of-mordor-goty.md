@@ -1,41 +1,45 @@
-# Credits, provenance and licenses — Shadow of Mordor (GOTY)
+# Credits, provenance and licenses
 
-This is a fan-made Greek (`el-GR`) **text** localization for *Middle-earth: Shadow of Mordor —
-Game of the Year Edition* (Steam app 241930), distributed by Ellinify. It is not affiliated with,
-sponsored by or endorsed by Monolith Productions, Warner Bros. Interactive Entertainment,
-Middle-earth Enterprises or Valve. The game and all of its assets remain the property of their
-respective owners.
+This is a fan-made localization for *Middle-earth: Shadow of Mordor — Game of the Year Edition*
+(Steam app 241930). It is not affiliated with, sponsored by or endorsed by Monolith Productions,
+Warner Bros. Interactive Entertainment, Middle-earth Enterprises or Valve. The game and all of its
+assets remain the property of their respective owners.
 
-## What Ellinify distributes (and what it does not)
+## What this package contains (and what it does not)
 
-Included: Ellinify's installer/checker/restore engine (MIT), the Greek translation data rebuilt as
-a string bundle, and a rebuilt Greek-capable font bundle. **No game files are included**: no
-`*.arch05` archives, no stock bundle dumps, no executables, no FFDec binaries, no Korean patch
-installer, no English source strings and no translation shards.
+Included: our installer/checker/uninstaller scripts, our Greek translation data (as a rebuilt
+string bundle), and a rebuilt font bundle. **No game files are included**: no `*.arch05` archives,
+no stock bundle dumps, no executables, no FFDec binaries, no Korean patch installer, no English
+source strings and no translation shards.
 
 ## Translation
 
 - Greek (`el-GR`) translation of the 27,863-string table of Shadow of Mordor (GOTY era), produced
-  for this project as a fan localization (2026-12-29). All 27,863 unique strings are translated
-  (32,354 entries are non-empty). English voice audio is untouched; subtitles and text are Greek.
+  for this project as a fan localization. English voice audio is untouched.
 - String table source keys/ids and English reference text come from the public Korean fan patch
   `string.xlsx` data set (Team Waldo / MordorPacker), used locally only to align key hashes with
   text ids; no Korean text is shipped.
-- Bundle format (BNDL v4, SKDB v9, `.bndlxml05`) documented in public format research (anduril
-  formats) and re-implemented for this project.
-- Translators: Greek localization produced by the Ellinify project (2026-12-29). The legacy
-  install/check/restore logic and package tooling were created by the original Shadow of Mordor
-  Greek fan-localization project and adapted for Ellinify under the MIT license.
+- Bundle format (BNDL v4, SKDB v9, `.bndlxml05`) documented in `gamefiles/ref/` (anduril formats
+  research) and re-implemented in `tools/build_embb.py` / `tools/parse_embb.py`.
+- **Subtitles & dialogue style (`payload/globalresources_en.subtitles.embb`):** a second mixed
+  bundle keeps the Greek translation only for text classified as spoken dialogue, cutscene
+  subtitles, ambient orc chatter, sound captions or spoken Elvish/Black Speech; all other entries
+  stay English. Classification was done by per-string review (LLM-assisted, DeepSeek sub-agents)
+  followed by deterministic consistency rules and a reviewed override list
+  (`tools/refine_subtitles_labels.py`): 20,744 dialogue/subtitle text ids vs 7,119 UI/system ids.
+  This is a reviewed content selection, not an official engine category; 24,102 key entries contain
+  Greek and 8,252 non-empty key entries stay English in the mixed bundle. Report misclassified
+  strings with a screenshot.
 
 ## Font provenance and donor license
 
-- `font_latin.embb` wraps a modified Scaleform GFX font (`interface\fonts\fonts_latin.gfx`).
+- `payload/font_latin.embb` wraps a modified Scaleform GFX font (`interface\fonts\fonts_latin.gfx`).
   The base GFX is the public Korean fan patch font `font_latin.ko.embb` (Team Waldo's Korean
   localization patch, itself derived from the game's font). It contains three fonts:
   `Ubuntu Mono`, `FrizQuadrataTT`, `MS PGothic`.
 - All 69 Greek letters (24 uppercase, 25 lowercase including final sigma `ς`, 11 accented/dialytika
-  lowercase, 9 accented/dialytika uppercase) were added to all three fonts using glyph outlines
-  from the **DejaVu fonts**:
+  lowercase, 9 accented/dialytika uppercase) were added to all three fonts by our build
+  (`tools/font_build.java` + `tools/font_build.sh`) using glyph outlines from the **DejaVu fonts**:
   - `DejaVuSerif.ttf` (for `FrizQuadrataTT`) — DejaVu Serif Book
   - `DejaVuSansMono.ttf` (for `Ubuntu Mono`) — DejaVu Sans Mono Book
   - `DejaVuSans.ttf` (for `MS PGothic`, and for the 3 Hebrew letters below) — DejaVu Sans Book
@@ -52,8 +56,8 @@ installer, no English source strings and no translation shards.
   Greek and Hebrew glyphs. The 48 basic Greek glyphs that FrizQuadrataTT already had were replaced
   with DejaVuSerif shapes for a consistent Greek style; no Latin glyph was changed. Internal font
   names are unchanged.
-- Verification (glyph coverage, outlines, advances, wrappers) was done with JPEXS Free Flash
-  Decompiler (FFDec) and fontTools; neither tool is shipped.
+- Verification (glyph coverage, outlines, advances, wrappers) is done locally with JPEXS Free Flash
+  Decompiler (FFDec) and fontTools; neither tool is included in this package.
 
 ### Bitstream Vera Fonts license (DejaVu fonts)
 
@@ -112,18 +116,12 @@ org.
   public Thai fan-patch notes. Only the method was used; none of their files are included.
 - LTAR v3 (`.arch05`) parser/writer: implemented from the public MordorFormats C# reference
   (WarpZephyr/MordorFormats, MIT) and QuickBMS scripts; verified on synthetic fixtures and
-  round-trip tests.
-- BNDL v4 / SKDB v9 / GFX layout: public format documentation and local inspection of the
-  reference Korean patch bundles.
-- The optional archive mode patches only the four payload entries
-  (`globalresources_en.embb`, `globalresources_en.bndlxml05`, `font_latin.embb`,
-  `font_latin.bndlxml05`) inside `*.arch05` archives and loose `Game/` files, with a full backup
-  and byte-level restore.
+  round-trip tests (`research/ltar05.md`).
+- BNDL v4 / SKDB v9 / GFX layout: public format documentation and local inspection of the reference
+  Korean patch bundles (`gamefiles/ref/`, `research/embb-strdb.md`, `research/font.md`).
 
-## Tools and licenses
+## Tools
 
-- Ellinify and its legacy-derived installer/restore logic, LTAR and bundle helpers: MIT License
-  (see the repository `LICENSE`). Python-free at runtime: the app is Rust + TypeScript; no network
-  access beyond catalog/payload downloads, no telemetry, no root required.
-- Third-party format references: WarpZephyr/MordorFormats (MIT) and public QuickBMS scripts; only
-  documented formats were re-implemented, no third-party binaries or game files are shipped.
+- `tools/install.sh`, `tools/install.py`, `tools/package.py`, `tools/verify_release.py`,
+  `tools/make_testgame.py`, `tools/ltar05.py`, `tools/parse_embb.py` — MIT License (see `LICENSE`).
+- Python 3 standard library only at install time. No network access, no telemetry, no root.

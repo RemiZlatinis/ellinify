@@ -236,6 +236,8 @@ pub struct BuiltGame {
 pub struct SourcePayloadRef {
     pub id: String,
     pub archive: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -263,12 +265,21 @@ pub struct CompatArchiveMode {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Recipe {
-    pub kind: RecipeKind,
+pub struct RecipeStyle {
+    pub id: String,
+    pub name_el: String,
+    pub description_el: String,
     pub files: Vec<RecipeFile>,
-    pub config_line: ConfigLine,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compat_archive_mode: Option<CompatArchiveMode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recipe {
+    pub kind: RecipeKind,
+    pub config_line: ConfigLine,
+    pub styles: Vec<RecipeStyle>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -452,6 +463,8 @@ pub struct BackupManifest {
     pub mod_id: String,
     pub mod_version: String,
     pub recipe_kind: RecipeKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
     pub status: ManifestStatus,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

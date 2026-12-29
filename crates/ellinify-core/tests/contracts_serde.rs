@@ -83,20 +83,27 @@ fn som_source_mod_example() -> Value {
   "payload": { "id": "shadow-of-mordor-greek", "archive": "shadow-of-mordor-greek-0.1.0.zip" },
   "recipe": {
     "kind": "overlay",
-    "files": [
-      { "payload_file": "globalresources_en.embb", "dest": "el_overlay/globalbundles/globalresources_en.embb" },
-      { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" }
-    ],
     "config_line": {
       "path": "x64/default.archcfg",
       "line": "..\\el_overlay",
       "strategy": "append_end",
       "require_crlf": true
     },
-    "compat_archive_mode": {
-      "kind": "som-archive",
-      "required_payload_files": ["globalresources_en.embb","globalresources_en.bndlxml05","font_latin.embb","font_latin.bndlxml05"]
-    }
+    "styles": [
+      {
+        "id": "full",
+        "name_el": "Πλήρη ελληνικά",
+        "description_el": "Όλα τα κείμενα στα ελληνικά.",
+        "files": [
+          { "payload_file": "globalresources_en.embb", "dest": "el_overlay/globalbundles/globalresources_en.embb" },
+          { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" }
+        ],
+        "compat_archive_mode": {
+          "kind": "som-archive",
+          "required_payload_files": ["globalresources_en.embb","globalresources_en.bndlxml05","font_latin.embb","font_latin.bndlxml05"]
+        }
+      }
+    ]
   },
   "backup": { "dir": "_ellinify_backup", "legacy_dirs": ["_greek_mod_backup"] },
   "notes_el": ["Στο Steam: Ιδιότητες → Γλώσσα → English.", "Τα αγγλικά voice μένουν αγγλικά."],
@@ -121,18 +128,25 @@ fn sow_source_mod_example() -> Value {
   "payload": { "id": "shadow-of-war-greek", "archive": "shadow-of-war-greek-0.1.0.zip" },
   "recipe": {
     "kind": "overlay",
-    "files": [
-      { "payload_file": "string.strdb", "dest": "el_overlay/database/string/enus/string.strdb" },
-      { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" },
-      { "payload_file": "font_latin.bndl", "dest": "el_overlay/interface/bundles/gfx/font_latin.bndl" },
-      { "payload_file": "fonts_latin.gfx", "dest": "el_overlay/interface/fonts/fonts_latin.gfx" }
-    ],
     "config_line": {
       "path": "x64/default.archcfg",
       "line": "..\\el_overlay",
       "strategy": "insert_after_hotchunk",
       "require_crlf": true
-    }
+    },
+    "styles": [
+      {
+        "id": "full",
+        "name_el": "Πλήρη ελληνικά",
+        "description_el": "Όλα τα κείμενα στα ελληνικά.",
+        "files": [
+          { "payload_file": "string.strdb", "dest": "el_overlay/database/string/enus/string.strdb" },
+          { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" },
+          { "payload_file": "font_latin.bndl", "dest": "el_overlay/interface/bundles/gfx/font_latin.bndl" },
+          { "payload_file": "fonts_latin.gfx", "dest": "el_overlay/interface/fonts/fonts_latin.gfx" }
+        ]
+      }
+    ]
   },
   "backup": { "dir": "_ellinify_backup", "legacy_dirs": ["_greek_mod_backup"] },
   "notes_el": ["Στο Steam: Ιδιότητες → Γλώσσα → English.", "Τα αγγλικά voice μένουν αγγλικά."],
@@ -181,20 +195,27 @@ fn built_catalog_example() -> Value {
           },
           "recipe": {
             "kind": "overlay",
-            "files": [
-              { "payload_file": "globalresources_en.embb", "dest": "el_overlay/globalbundles/globalresources_en.embb" },
-              { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" }
-            ],
             "config_line": {
               "path": "x64/default.archcfg",
               "line": "..\\el_overlay",
               "strategy": "append_end",
               "require_crlf": true
             },
-            "compat_archive_mode": {
-              "kind": "som-archive",
-              "required_payload_files": ["globalresources_en.embb","globalresources_en.bndlxml05","font_latin.embb","font_latin.bndlxml05"]
-            }
+            "styles": [
+              {
+                "id": "full",
+                "name_el": "Πλήρη ελληνικά",
+                "description_el": "Όλα τα κείμενα στα ελληνικά.",
+                "files": [
+                  { "payload_file": "globalresources_en.embb", "dest": "el_overlay/globalbundles/globalresources_en.embb" },
+                  { "payload_file": "font_latin.embb", "dest": "el_overlay/interface/bundles/gfx/font_latin.embb" }
+                ],
+                "compat_archive_mode": {
+                  "kind": "som-archive",
+                  "required_payload_files": ["globalresources_en.embb","globalresources_en.bndlxml05","font_latin.embb","font_latin.bndlxml05"]
+                }
+              }
+            ]
           },
           "backup": { "dir": "_ellinify_backup", "legacy_dirs": ["_greek_mod_backup"] },
           "notes_el": ["Στο Steam: Ιδιότητες → Γλώσσα → English.", "Τα αγγλικά voice μένουν αγγλικά."],
@@ -239,6 +260,7 @@ fn backup_manifest_example() -> Value {
       "mod_id": "greek-el",
       "mod_version": "0.1.0",
       "recipe_kind": "overlay",
+      "style": "full",
       "status": "installing",
       "created_at": "2026-12-29T00:00:00Z",
       "updated_at": "2026-12-29T00:00:00Z",
@@ -285,6 +307,7 @@ fn archive_manifest_example() -> Value {
       "mod_id": "greek-el",
       "mod_version": "0.1.0",
       "recipe_kind": "archive",
+      "style": "subtitles",
       "status": "installed",
       "created_at": "2026-12-29T00:00:00Z",
       "updated_at": "2026-12-29T00:00:00Z",
@@ -372,20 +395,21 @@ fn source_mod_examples_deserialize_and_roundtrip() {
         ArchCfgStrategy::AppendEnd
     );
     assert_eq!(parsed.recipe.config_line.line, "..\\el_overlay");
-    assert_eq!(parsed.recipe.files.len(), 2);
-    assert!(parsed.recipe.compat_archive_mode.is_some());
+    assert_eq!(parsed.recipe.styles.len(), 1);
+    assert_eq!(parsed.recipe.styles[0].files.len(), 2);
+    assert!(parsed.recipe.styles[0].compat_archive_mode.is_some());
     assert_eq!(parsed.changelog_el[0].items_el, vec!["Αρχική κυκλοφορία"]);
 
     let sow = sow_source_mod_example();
     assert_value_roundtrip::<SourceMod>(sow.clone());
     let parsed: SourceMod = serde_json::from_value(sow).expect("parse sow mod");
     assert_eq!(parsed.game_id, "shadow-of-war");
-    assert_eq!(parsed.recipe.files.len(), 4);
+    assert_eq!(parsed.recipe.styles[0].files.len(), 4);
     assert_eq!(
         parsed.recipe.config_line.strategy,
         ArchCfgStrategy::InsertAfterHotChunk
     );
-    assert!(parsed.recipe.compat_archive_mode.is_none());
+    assert!(parsed.recipe.styles[0].compat_archive_mode.is_none());
 }
 
 #[test]
@@ -436,6 +460,7 @@ fn backup_manifest_examples_deserialize_and_roundtrip() {
         ArchCfgStrategy::AppendEnd
     );
     assert_eq!(manifest.payloads["globalresources_en.embb"].size, 3951288);
+    assert_eq!(manifest.style.as_deref(), Some("full"));
 
     let archive = archive_manifest_example();
     assert_value_roundtrip::<BackupManifest>(archive.clone());
@@ -446,8 +471,10 @@ fn backup_manifest_examples_deserialize_and_roundtrip() {
     assert_eq!(manifest.archives.len(), 1);
     assert_eq!(manifest.archives[0].entries.len(), 1);
     assert_eq!(manifest.loose.len(), 1);
+    assert_eq!(manifest.style.as_deref(), Some("subtitles"));
     let encoded = serde_json::to_value(&manifest).expect("serialize archive manifest");
     assert!(encoded.get("archcfg").is_none());
+    assert_eq!(encoded["style"], "subtitles");
 }
 
 #[test]
@@ -503,6 +530,9 @@ fn strict_models_reject_unknown_fields_and_invalid_values() {
     mod_value["recipe"]["config_line"]["strategy"] = json!("bogus");
     assert!(serde_json::from_value::<SourceMod>(mod_value).is_err());
 
+    let mut built = built_catalog_example();
+    built["games"][0]["mods"][0]["recipe"]["styles"][0]["files"][0]["dest"] = json!("../escape");
+    assert!(serde_json::from_value::<BuiltCatalog>(built).is_ok()); // semantic checks live in catalog.rs
     let mut built = built_catalog_example();
     built["games"][0]["mods"][0]["payload"]["id"] = json!("shadow-of-mordor-greek");
     assert!(serde_json::from_value::<BuiltCatalog>(built).is_err());

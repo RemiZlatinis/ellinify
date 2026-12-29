@@ -36,7 +36,7 @@ export interface ApiAdapter {
   refreshDetection(): Promise<AppStateView>;
   setManualGameDir(gameId: string, path: string): Promise<AppStateView>;
   clearManualGameDir(gameId: string): Promise<AppStateView>;
-  installMod(gameId: string, mode?: InstallMode): Promise<InstallResultView>;
+  installMod(gameId: string, mode?: InstallMode, style?: string): Promise<InstallResultView>;
   restoreMod(gameId: string): Promise<RestoreResultView>;
   checkMod(gameId: string): Promise<AppStateView>;
   openKnownPath(kind: KnownPathKind, gameId?: string): Promise<void>;
@@ -116,9 +116,10 @@ export function createTauriAdapter(overrides: Partial<TauriDeps> = {}): ApiAdapt
     setManualGameDir: (gameId, path) =>
       call<AppStateView>("set_manual_game_dir", { gameId, path }),
     clearManualGameDir: (gameId) => call<AppStateView>("clear_manual_game_dir", { gameId }),
-    installMod: (gameId, mode) => {
+    installMod: (gameId, mode, style) => {
       const args: Record<string, unknown> = { gameId };
       if (mode !== undefined) args.mode = mode;
+      if (style !== undefined) args.style = style;
       return call<InstallResultView>("install_mod", args);
     },
     restoreMod: (gameId) => call<RestoreResultView>("restore_mod", { gameId }),
@@ -211,8 +212,12 @@ export function clearManualGameDir(gameId: string): Promise<AppStateView> {
   return run(() => currentAdapter().clearManualGameDir(gameId));
 }
 
-export function installMod(gameId: string, mode?: InstallMode): Promise<InstallResultView> {
-  return run(() => currentAdapter().installMod(gameId, mode));
+export function installMod(
+  gameId: string,
+  mode?: InstallMode,
+  style?: string,
+): Promise<InstallResultView> {
+  return run(() => currentAdapter().installMod(gameId, mode, style));
 }
 
 export function restoreMod(gameId: string): Promise<RestoreResultView> {

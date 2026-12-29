@@ -3,7 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ellinify_core::archive::{
-    check_archive, detect_archive_state, install_archive, restore_archive, ARCHIVE_LOOSE_FILES,
+    check_archive, check_archive_with_style, detect_archive_state, install_archive,
+    install_archive_with_style, restore_archive, ARCHIVE_LOOSE_FILES,
 };
 use ellinify_core::fsutil::{sha256_bytes, sha256_file, write_probe_writable};
 use ellinify_core::ltar05;
@@ -1001,4 +1002,102 @@ fn write_failure_rolls_back_archives_and_removes_fresh_backup() {
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
     assert!(names.iter().all(|name| !name.ends_with(".tmp")));
+}
+
+#[test]
+fn archive_style_switch_full_subtitles_preserves_backup_and_restores() {
+    let temp = tempfile::tempdir().unwrap();
+    let files = testkit::fixture_payload_files_som();
+    let (game, game_mod, payload_dir) = som_fixture(temp.path(), &files, "0.2.0");
+    let fake = make_fake_game(&temp.path().join("game"), true);
+    let root = &fake.root;
+    let original_hot = fake.archive_bytes["hotchunk_Patch.arch05"].clone();
+    let original_ui = fake.archive_bytes["ui_assets.arch05"].clone();
+
+    let first = install_archive(root, &game, &game_mod, &payload_dir).unwrap();
+    assert!(!first.already_installed);
+    let manifest = manifest_of(root);
+    assert_eq!(manifest.style.as_deref(), Some("full"));
+    assert!(check_archive(root, &game, &game_mod).ok);
+
+    let mismatch = check_archive_with_style(root, &game, &game_mod, Some("subtitles"));
+    assert!(!mismatch.ok);
+    assert!(mismatch
+        .items
+        .iter()
+        .any(|item| item.id == "style" && item.status == CheckItemStatus::Fail));
+    let state = detect_archive_state(root, &game, &game_mod).unwrap();
+    assert_eq!(state.installed_style.as_deref(), Some("full"));
+
+    let switched =
+        install_archive_with_style(root, &game, &game_mod, &payload_dir, Some("subtitles"))
+            .unwrap();
+    assert!(!switched.already_installed);
+    assert_eq!(
+        switched.payload_files,
+        vec![
+            "globalresources_en.subtitles.embb",
+            "globalresources_en.subtitles.bndlxml05",
+            "font_latin.embb",
+            "font_latin.bndlxml05"
+        ]
+    );
+    assert_eq!(switched.patched_archives.len(), 1);
+    assert_eq!(switched.patched_archives[0].path, "hotchunk_Patch.arch05");
+    assert_eq!(switched.replaced_loose.len(), 2);
+    let manifest = manifest_of(root);
+    assert_eq!(manifest.style.as_deref(), Some("subtitles"));
+    assert_eq!(
+        manifest.payloads["globalresources_en.subtitles.embb"].sha256,
+        sha256_bytes(&payload_bytes("globalresources_en.subtitles.embb"))
+    );
+    let patched = fs::read(root.join("hotchunk_Patch.arch05")).unwrap();
+    assert_eq!(
+        original_entry_data(&patched, "globalbundles\\globalresources_en.embb"),
+        payload_bytes("globalresources_en.subtitles.embb")
+    );
+    assert_eq!(
+        original_entry_data(&patched, "globalbundles\\globalresources_en.bndlxml05"),
+        payload_bytes("globalresources_en.subtitles.bndlxml05")
+    );
+    assert_eq!(
+        fs::read(root.join("game/globalbundles/globalresources_en.embb")).unwrap(),
+        payload_bytes("globalresources_en.subtitles.embb")
+    );
+    assert_eq!(
+        fs::read(root.join("_ellinify_backup/files/hotchunk_Patch.arch05")).unwrap(),
+        original_hot
+    );
+    assert!(check_archive(root, &game, &game_mod).ok);
+    let state = detect_archive_state(root, &game, &game_mod).unwrap();
+    assert_eq!(state.status, InstallStatus::Installed);
+    assert_eq!(state.installed_style.as_deref(), Some("subtitles"));
+
+    let switched_back =
+        install_archive_with_style(root, &game, &game_mod, &payload_dir, Some("full")).unwrap();
+    assert_eq!(switched_back.patched_archives.len(), 1);
+    assert_eq!(switched_back.replaced_loose.len(), 2);
+    let manifest = manifest_of(root);
+    assert_eq!(manifest.style.as_deref(), Some("full"));
+    let patched = fs::read(root.join("hotchunk_Patch.arch05")).unwrap();
+    assert_eq!(
+        original_entry_data(&patched, "globalbundles\\globalresources_en.embb"),
+        payload_bytes("globalresources_en.embb")
+    );
+    assert!(check_archive(root, &game, &game_mod).ok);
+
+    let restore = restore_archive(root, &game).unwrap();
+    assert_eq!(restore.outcome, RestoreOutcome::Restored);
+    assert_eq!(
+        fs::read(root.join("hotchunk_Patch.arch05")).unwrap(),
+        original_hot
+    );
+    assert_eq!(
+        fs::read(root.join("ui_assets.arch05")).unwrap(),
+        original_ui
+    );
+    for (rel, original) in &fake.loose_bytes {
+        assert_eq!(&fs::read(root.join(rel)).unwrap(), original);
+    }
+    assert!(!root.join("_ellinify_backup").exists());
 }

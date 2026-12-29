@@ -27,7 +27,7 @@ describe("site config", () => {
   test("core branding constants match the contract", () => {
     expect(APP_NAME).toBe("Ellinify");
     expect(SUBTITLE_EL).toBe("Ελληνικές μεταφράσεις για παιχνίδια PC");
-    expect(GITHUB_URL).toBe("https://github.com/ellinify/ellinify");
+    expect(GITHUB_URL).toBe("https://github.com/RemiZlatinis/ellinify");
     expect(LANGUAGES).toEqual(["el"]);
     expect(DEFAULT_LANGUAGE).toBe("el");
     expect(LOCALE).toBe("el_GR");

@@ -8,11 +8,11 @@ export const LANGUAGES = ["el"] as const;
 export const DEFAULT_LANGUAGE = "el" as const;
 export const LOCALE = "el_GR";
 
-export const GITHUB_URL = "https://github.com/ellinify/ellinify";
+export const GITHUB_URL = "https://github.com/RemiZlatinis/ellinify";
 export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
-// TODO(release): point at the real release asset URLs once the first release is published.
+// TODO(release): point at the real Windows release asset URL once the first release is published.
 export const WINDOWS_DOWNLOAD_URL = RELEASES_URL;
-export const LINUX_DOWNLOAD_URL = RELEASES_URL;
+export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.0_amd64.AppImage`;
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
 export const OG_IMAGE_PATH = "/brand/og-image.png";

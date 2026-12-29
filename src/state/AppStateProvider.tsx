@@ -17,13 +17,23 @@ import type {
   KnownPathKind,
   RestoreResultView,
 } from "@/lib/contracts";
-import { normalizeApiError } from "@/lib/errors";
+import { createApiError, normalizeApiError } from "@/lib/errors";
 import {
   AppStateContext,
   type AppActions,
   type AppStateContextValue,
   type ChooseFolderResult,
+  type UpdateAllResult,
 } from "./context";
+
+function styleForUpdate(mod: {
+  styles: { id: string }[];
+  installState: { installedStyle: string | null };
+}): string | undefined {
+  const installed = mod.installState.installedStyle;
+  if (installed && mod.styles.some((style) => style.id === installed)) return installed;
+  return mod.styles[0]?.id;
+}
 
 export interface AppStateProviderProps {
   children: ReactNode;
@@ -45,10 +55,18 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const [pickingFolderGameId, setPickingFolderGameId] = useState<string | null>(null);
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [refreshingDetection, setRefreshingDetection] = useState(false);
+  const [updatingAll, setUpdatingAll] = useState(false);
 
   const loadSeqRef = useRef(0);
   const unlistenRef = useRef<(() => void) | null>(null);
   const subscriptionReadyRef = useRef<Promise<void> | null>(null);
+  const stateRef = useRef<AppStateView | null>(null);
+  const installLockRef = useRef(false);
+
+  const commitState = useCallback((view: AppStateView | null) => {
+    stateRef.current = view;
+    setState(view);
+  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -96,31 +114,35 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     setError(null);
   }, []);
 
-  const load = useCallback(async (opts?: GetAppStateArgs): Promise<AppStateView> => {
-    const seq = loadSeqRef.current + 1;
-    loadSeqRef.current = seq;
-    setLoading(true);
-    setError(null);
-    try {
-      const view = await api.getAppState(opts);
-      if (loadSeqRef.current === seq) {
-        setState(view);
-        setLoading(false);
+  const load = useCallback(
+    async (opts?: GetAppStateArgs): Promise<AppStateView> => {
+      const seq = loadSeqRef.current + 1;
+      loadSeqRef.current = seq;
+      setLoading(true);
+      setError(null);
+      try {
+        const view = await api.getAppState(opts);
+        if (loadSeqRef.current === seq) {
+          commitState(view);
+          setLoading(false);
+        }
+        return view;
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        if (loadSeqRef.current === seq) {
+          setError(apiError);
+          setLoading(false);
+        }
+        throw apiError;
       }
-      return view;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      if (loadSeqRef.current === seq) {
-        setError(apiError);
-        setLoading(false);
-      }
-      throw apiError;
-    }
-  }, []);
+    },
+    [commitState],
+  );
 
   useEffect(() => {
     if (!autoLoad) return;
-    void load().catch(() => undefined);
+    // Refresh both catalog and game detection on startup so new mod updates show up.
+    void load({ refreshCatalog: true, refreshDetection: true }).catch(() => undefined);
     return () => {
       // Invalidate an in-flight load on unmount / StrictMode remount.
       loadSeqRef.current += 1;
@@ -132,7 +154,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     setError(null);
     try {
       const view = await api.refreshCatalog();
-      setState(view);
+      commitState(view);
       return view;
     } catch (err) {
       const apiError = normalizeApiError(err);
@@ -141,14 +163,14 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     } finally {
       setRefreshingCatalog(false);
     }
-  }, []);
+  }, [commitState]);
 
   const refreshDetection = useCallback(async (): Promise<AppStateView> => {
     setRefreshingDetection(true);
     setError(null);
     try {
       const view = await api.refreshDetection();
-      setState(view);
+      commitState(view);
       return view;
     } catch (err) {
       const apiError = normalizeApiError(err);
@@ -157,7 +179,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     } finally {
       setRefreshingDetection(false);
     }
-  }, []);
+  }, [commitState]);
 
   const setManualGameDir = useCallback(
     async (gameId: string, path: string): Promise<AppStateView> => {
@@ -165,7 +187,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       setError(null);
       try {
         const view = await api.setManualGameDir(gameId, path);
-        setState(view);
+        commitState(view);
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
@@ -175,24 +197,27 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         setUpdatingFolderGameId((current) => (current === gameId ? null : current));
       }
     },
-    [],
+    [commitState],
   );
 
-  const clearManualGameDir = useCallback(async (gameId: string): Promise<AppStateView> => {
-    setUpdatingFolderGameId(gameId);
-    setError(null);
-    try {
-      const view = await api.clearManualGameDir(gameId);
-      setState(view);
-      return view;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      setError(apiError);
-      throw apiError;
-    } finally {
-      setUpdatingFolderGameId((current) => (current === gameId ? null : current));
-    }
-  }, []);
+  const clearManualGameDir = useCallback(
+    async (gameId: string): Promise<AppStateView> => {
+      setUpdatingFolderGameId(gameId);
+      setError(null);
+      try {
+        const view = await api.clearManualGameDir(gameId);
+        commitState(view);
+        return view;
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        setError(apiError);
+        throw apiError;
+      } finally {
+        setUpdatingFolderGameId((current) => (current === gameId ? null : current));
+      }
+    },
+    [commitState],
+  );
 
   const chooseManualFolder = useCallback(
     async (gameId: string): Promise<ChooseFolderResult> => {
@@ -218,7 +243,13 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   );
 
   const install = useCallback(
-    async (gameId: string, mode?: InstallMode): Promise<InstallResultView> => {
+    async (gameId: string, mode?: InstallMode, style?: string): Promise<InstallResultView> => {
+      if (installLockRef.current) {
+        throw createApiError("INSTALL_FAILED", {
+          detail: "Εκτελείται ήδη άλλη εργασία εγκατάστασης.",
+        });
+      }
+      installLockRef.current = true;
       setError(null);
       setProgress(null);
       setInstallResult(null);
@@ -226,8 +257,8 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       try {
         const ready = subscriptionReadyRef.current;
         if (ready) await ready;
-        const result = await api.installMod(gameId, mode);
-        setState(result.state);
+        const result = await api.installMod(gameId, mode, style);
+        commitState(result.state);
         setInstallResult(result);
         return result;
       } catch (err) {
@@ -235,45 +266,105 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         setError(apiError);
         throw apiError;
       } finally {
+        installLockRef.current = false;
         setInstallingGameId((current) => (current === gameId ? null : current));
       }
     },
-    [],
+    [commitState],
   );
 
-  const restore = useCallback(async (gameId: string): Promise<RestoreResultView> => {
-    setRestoringGameId(gameId);
-    setError(null);
-    setRestoreResult(null);
-    try {
-      const result = await api.restoreMod(gameId);
-      setState(result.state);
-      setRestoreResult(result);
-      return result;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      setError(apiError);
-      throw apiError;
-    } finally {
-      setRestoringGameId((current) => (current === gameId ? null : current));
-    }
-  }, []);
+  const updateGame = useCallback(
+    async (gameId: string): Promise<InstallResultView> => {
+      const view = stateRef.current;
+      const game = view?.games.find((item) => item.id === gameId);
+      const mod = game?.mods[0];
+      if (!mod) {
+        const apiError = createApiError("GAME_UNKNOWN", {
+          detail: `Το παιχνίδι «${gameId}» δεν βρέθηκε στον κατάλογο.`,
+        });
+        setError(apiError);
+        throw apiError;
+      }
+      return install(gameId, undefined, styleForUpdate(mod));
+    },
+    [install],
+  );
 
-  const checkMod = useCallback(async (gameId: string): Promise<AppStateView> => {
-    setCheckingGameId(gameId);
-    setError(null);
-    try {
-      const view = await api.checkMod(gameId);
-      setState(view);
-      return view;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      setError(apiError);
-      throw apiError;
-    } finally {
-      setCheckingGameId((current) => (current === gameId ? null : current));
+  const updateAll = useCallback(async (): Promise<UpdateAllResult> => {
+    if (installLockRef.current) {
+      throw createApiError("INSTALL_FAILED", {
+        detail: "Εκτελείται ήδη άλλη εργασία εγκατάστασης.",
+      });
     }
-  }, []);
+    const view = stateRef.current;
+    if (!view) return { updatedGameIds: [], failed: [] };
+    const targets = view.games.flatMap((game) => {
+      const mod = game.mods.find((item) => item.installState.status === "update_available");
+      if (!mod) return [];
+      return [{ gameId: game.id, style: styleForUpdate(mod) }];
+    });
+    if (targets.length === 0) return { updatedGameIds: [], failed: [] };
+
+    setError(null);
+    setInstallResult(null);
+    setRestoreResult(null);
+    setUpdatingAll(true);
+    const updatedGameIds: string[] = [];
+    const failed: UpdateAllResult["failed"] = [];
+    try {
+      for (const target of targets) {
+        try {
+          await install(target.gameId, undefined, target.style);
+          updatedGameIds.push(target.gameId);
+        } catch (err) {
+          failed.push({ gameId: target.gameId, error: normalizeApiError(err) });
+        }
+      }
+    } finally {
+      setUpdatingAll(false);
+    }
+    return { updatedGameIds, failed };
+  }, [install]);
+
+  const restore = useCallback(
+    async (gameId: string): Promise<RestoreResultView> => {
+      setRestoringGameId(gameId);
+      setError(null);
+      setRestoreResult(null);
+      try {
+        const result = await api.restoreMod(gameId);
+        commitState(result.state);
+        setRestoreResult(result);
+        return result;
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        setError(apiError);
+        throw apiError;
+      } finally {
+        setRestoringGameId((current) => (current === gameId ? null : current));
+      }
+    },
+    [commitState],
+  );
+
+  const checkMod = useCallback(
+    async (gameId: string): Promise<AppStateView> => {
+      setCheckingGameId(gameId);
+      setError(null);
+      try {
+        const view = await api.checkMod(gameId);
+        commitState(view);
+        return view;
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        setError(apiError);
+        throw apiError;
+      } finally {
+        setCheckingGameId((current) => (current === gameId ? null : current));
+      }
+    },
+    [commitState],
+  );
 
   const openKnownPath = useCallback(
     async (kind: KnownPathKind, gameId?: string): Promise<void> => {
@@ -298,6 +389,8 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       clearManualGameDir,
       chooseManualFolder,
       install,
+      updateGame,
+      updateAll,
       restore,
       checkMod,
       openKnownPath,
@@ -315,6 +408,8 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       clearManualGameDir,
       chooseManualFolder,
       install,
+      updateGame,
+      updateAll,
       restore,
       checkMod,
       openKnownPath,
@@ -330,6 +425,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     loading ||
     refreshingCatalog ||
     refreshingDetection ||
+    updatingAll ||
     installingGameId !== null ||
     restoringGameId !== null ||
     checkingGameId !== null ||
@@ -353,6 +449,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       pickingFolderGameId,
       refreshingCatalog,
       refreshingDetection,
+      updatingAll,
       busy,
     }),
     [
@@ -370,6 +467,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       pickingFolderGameId,
       refreshingCatalog,
       refreshingDetection,
+      updatingAll,
       busy,
     ],
   );
@@ -378,5 +476,11 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
 }
 
 export { AppStateContext };
-export type { AppActions, AppStateContextValue, ChooseFolderResult };
+export type {
+  AppActions,
+  AppStateContextValue,
+  ChooseFolderResult,
+  UpdateAllFailure,
+  UpdateAllResult,
+} from "./context";
 export { useApp, useGame, type UseGameResult } from "./hooks";

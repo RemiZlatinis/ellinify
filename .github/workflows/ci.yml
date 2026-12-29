@@ -22,6 +22,8 @@ jobs:
           bun-version: "1.4.3"
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
+      - name: Fetch payload zips
+        run: bun run payloads:fetch
       - name: Typecheck app
         run: bun run typecheck
       - name: UI tests
@@ -43,12 +45,14 @@ jobs:
           bun-version: "1.4.3"
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
+      - name: Fetch payload zips
+        run: bun run payloads:fetch
       - name: Verify payloads
         run: bun run payloads:verify
       - name: Validate catalog sources
         run: bun run catalog:validate
       - name: Build catalog
-        run: SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.example
+        run: SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
       - name: Verify catalog build outputs
         shell: bash
         run: |
@@ -73,13 +77,27 @@ jobs:
           done
           bun -e '
           const catalog = await Bun.file("dist/catalog/v1/catalog.json").json();
-          if (catalog.site_url !== "https://ellinify.example") {
+          if (catalog.site_url !== "https://github.com/RemiZlatinis/ellinify") {
             console.error("Unexpected site_url in built catalog:", catalog.site_url);
             process.exit(1);
           }
           if (!Array.isArray(catalog.games) || catalog.games.length === 0) {
             console.error("Built catalog has no games");
             process.exit(1);
+          }
+          for (const game of catalog.games) {
+            for (const mod of game.mods ?? []) {
+              const url = mod.payload?.url ?? "";
+              if (!/^https:\/\/github\.com\/RemiZlatinis\/.+releases\/download\/v0\.2\.0\/.+\.zip$/.test(url)) {
+                console.error("Unexpected payload URL in built catalog:", url);
+                process.exit(1);
+              }
+              const styles = (mod.recipe?.styles ?? []).map((style) => style.id).join(",");
+              if (styles !== "full,subtitles") {
+                console.error("Unexpected styles in built catalog:", styles);
+                process.exit(1);
+              }
+            }
           }
           '
           echo "Catalog build outputs verified."
@@ -163,6 +181,8 @@ jobs:
           bun-version: "1.4.3"
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
+      - name: Fetch payload zips
+        run: bun run payloads:fetch
       - name: Build website
         run: SOURCE_DATE_EPOCH=1798416000 bun run site:build
       - name: Test website

@@ -64,7 +64,8 @@ describe("mock scenarios", () => {
       name: "Ellinify",
       version: "0.1.0",
       subtitleEl: el.app.subtitle,
-      catalogUrl: "https://ellinify.example/catalog/v1/catalog.json",
+      catalogUrl:
+        "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json",
       platform: "linux",
     });
     expect(state.catalog).toMatchObject({ source: "remote", stale: false, error: null });
@@ -84,12 +85,16 @@ describe("mock scenarios", () => {
     expect(som.mods[0]).toMatchObject({
       id: "greek-el",
       nameEl: "Ελληνικά (Κείμενο)",
-      version: "0.1.0",
-      sizeBytes: 2_978_714,
+      version: "0.2.0",
+      sizeBytes: 4_190_229,
       releasedAt: "2026-12-29",
       supportsArchiveMode: true,
     });
+    expect(som.mods[0]?.styles.map((style) => style.id)).toEqual(["full", "subtitles"]);
+    expect(som.mods[0]?.styles[0]?.nameEl).toBe("Πλήρη ελληνικά");
+    expect(som.mods[0]?.styles[1]?.nameEl).toBe("Μόνο υπότιτλοι & διάλογοι");
     expect(som.mods[0]?.installState.status).toBe("not_installed");
+    expect(som.mods[0]?.installState.installedStyle).toBeNull();
 
     const sow = game(state, SOW);
     expect(sow.stores).toEqual([{ store: "steam", appId: "356190" }]);
@@ -101,10 +106,12 @@ describe("mock scenarios", () => {
     });
     expect(sow.mods[0]).toMatchObject({
       id: "greek-el",
-      sizeBytes: 17_241_509,
+      sizeBytes: 19_930_416,
       supportsArchiveMode: false,
     });
+    expect(sow.mods[0]?.styles.map((style) => style.id)).toEqual(["full", "subtitles"]);
     expect(sow.mods[0]?.installState.status).toBe("not_installed");
+    expect(sow.mods[0]?.installState.installedStyle).toBeNull();
   });
 
   it.each<readonly [string, InstallStatus, boolean]>([
@@ -119,8 +126,30 @@ describe("mock scenarios", () => {
     const som = installOf(state, SOM);
     expect(som.status).toBe(status);
     expect(som.check?.ok).toBe(checkOk);
-    expect(som.check?.items.length).toBe(8);
+    expect(som.check?.items.length).toBe(9);
+    expect(som.check?.items.some((item) => item.id === "style")).toBe(true);
+    expect(som.installedStyle).toBe(status === "foreign_overlay" ? null : "full");
     expect(installOf(state, SOW).status).toBe("not_installed");
+  });
+
+  it("supports installed subtitles and update-all scenarios", async () => {
+    resetMock("installed-subtitles");
+    let state = await mockGetAppState();
+    expect(installOf(state, SOM)).toMatchObject({
+      status: "installed",
+      installedStyle: "subtitles",
+    });
+
+    resetMock("update-all");
+    state = await mockGetAppState();
+    for (const gameId of [SOM, SOW]) {
+      expect(installOf(state, gameId)).toMatchObject({
+        status: "update_available",
+        installedVersion: "0.1.0",
+        installedStyle: "full",
+      });
+      expect(game(state, gameId).install.status).toBe("ok");
+    }
   });
 
   it("applies legacy, both-detected, invalid-manual and install-error scenarios", async () => {
@@ -191,8 +220,12 @@ describe("mock scenarios", () => {
       error: null,
     });
 
+    // A failed startup refresh keeps the offline state; explicit retry recovers.
     resetMock("offline");
     state = await mockGetAppState({ refreshCatalog: true });
+    expect(state.catalog.source).toBe("none");
+    expect(state.catalog.error?.code).toBe("CATALOG_FETCH_FAILED");
+    state = await mockRefreshCatalog();
     expect(state.catalog.source).toBe("remote");
     expect(state.games).toHaveLength(2);
   });
@@ -367,34 +400,55 @@ describe("mock install, restore and check flows", () => {
 
     const firstDownload = eventsB.find((event) => event.phase === "downloading");
     expect(firstDownload?.downloadedBytes).not.toBeNull();
-    expect(firstDownload?.totalBytes).toBe(2_978_714);
+    expect(firstDownload?.totalBytes).toBe(4_190_229);
     expect(eventsB[eventsB.length - 1]).toMatchObject({
       phase: "done",
       percent: 100,
-      downloadedBytes: 2_978_714,
-      totalBytes: 2_978_714,
+      downloadedBytes: 4_190_229,
+      totalBytes: 4_190_229,
       messageEl: "Ολοκληρώθηκε.",
     });
 
     expect(result.gameId).toBe(SOM);
     expect(result.modId).toBe("greek-el");
-    expect(result.version).toBe("0.1.0");
+    expect(result.version).toBe("0.2.0");
     expect(result.installedPath).toBe(MOCK_SOM_PATH);
     expect(result.check.ok).toBe(true);
-    expect(result.check.items).toHaveLength(8);
+    expect(result.check.items).toHaveLength(9);
     expect(result.check.items.every((item) => item.status === "ok")).toBe(true);
 
     const installed = installOf(result.state, SOM);
     expect(installed).toMatchObject({
       status: "installed",
       installedModId: "greek-el",
-      installedVersion: "0.1.0",
+      installedVersion: "0.2.0",
       installedAt: "2026-12-29T12:10:00Z",
       mode: "overlay",
+      installedStyle: "full",
       messageEl: null,
     });
     expect(installed.check?.ok).toBe(true);
     expect(installOf(await mockGetAppState(), SOM).status).toBe("installed");
+  });
+
+  it("supports choosing and preserving styles and rejects unknown styles", async () => {
+    const subtitles = await mockInstallMod(SOM, undefined, "subtitles");
+    expect(installOf(subtitles.state, SOM)).toMatchObject({
+      status: "installed",
+      installedStyle: "subtitles",
+    });
+
+    // Omitting the style preserves the installed one (e.g. repair/update).
+    const repaired = await mockInstallMod(SOM);
+    expect(installOf(repaired.state, SOM).installedStyle).toBe("subtitles");
+
+    const switched = await mockInstallMod(SOM, undefined, "full");
+    expect(installOf(switched.state, SOM).installedStyle).toBe("full");
+
+    await expect(mockInstallMod(SOM, undefined, "bogus")).rejects.toMatchObject({
+      code: "MOD_STYLE_UNKNOWN",
+      message: el.errors.MOD_STYLE_UNKNOWN.message,
+    });
   });
 
   it("supports archive mode on Shadow of Mordor only", async () => {
@@ -513,7 +567,7 @@ describe("mock install, restore and check flows", () => {
       status: "installed",
     });
     expect(installOf(checked, SOM).check?.ok).toBe(true);
-    expect(installOf(checked, SOM).check?.items).toHaveLength(8);
+    expect(installOf(checked, SOM).check?.items).toHaveLength(9);
 
     resetMock("needs-repair");
     const repair = await mockCheckMod(SOM);

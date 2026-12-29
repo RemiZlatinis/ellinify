@@ -108,7 +108,7 @@ fn install_flow_progress_contracts_and_restore_via_api() {
     );
     assert_eq!(result.game_id, SOM);
     assert_eq!(result.mod_id, "greek-el");
-    assert_eq!(result.version, "0.1.0");
+    assert_eq!(result.version, "0.2.0");
     assert!(result.check.ok);
     assert_eq!(
         result
@@ -126,6 +126,7 @@ fn install_flow_progress_contracts_and_restore_via_api() {
             "archcfg_crlf",
             "archcfg_original_match",
             "config_matches_manifest",
+            "style",
         ]
     );
     for item in &result.check.items {
@@ -139,6 +140,7 @@ fn install_flow_progress_contracts_and_restore_via_api() {
     let install_state = &game(&result.state, SOM).mods[0].install_state;
     assert_eq!(install_state.status, InstallStatus::Installed);
     assert_eq!(install_state.mode, Some(InstallMode::Overlay));
+    assert_eq!(install_state.installed_style.as_deref(), Some("full"));
 
     // open_known_path backup dir resolves now
     let backup_dir = service

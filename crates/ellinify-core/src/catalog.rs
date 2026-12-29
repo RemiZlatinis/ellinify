@@ -10,8 +10,8 @@ use crate::error::{CoreError, CoreResult};
 use crate::types::{
     is_safe_file_name, is_safe_posix_rel_path, is_sha256_hex, is_valid_id, BackupConfig,
     BuiltCatalog, BuiltGame, BuiltMod, ChangelogEntry, CompatArchiveMode, ConfigLine, GameStore,
-    GameValidation, PayloadFile, PayloadSpec, Platform, Recipe, RecipeFile, SourceGame, SourceMod,
-    SourcePayloadRef,
+    GameValidation, PayloadFile, PayloadSpec, Platform, Recipe, RecipeFile, RecipeStyle,
+    SourceGame, SourceMod, SourcePayloadRef,
 };
 
 pub const CATALOG_SCHEMA_VERSION: u32 = 1;
@@ -230,7 +230,34 @@ fn validate_source_payload_ref(payload: &SourcePayloadRef) -> CoreResult<()> {
             payload.archive
         )));
     }
+    if let Some(url) = &payload.url {
+        let parsed = Url::parse(url)
+            .map_err(|error| invalid(format!("mod.payload.url is not a valid URL: {error}")))?;
+        if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+            return Err(invalid(
+                "mod.payload.url must be an absolute http(s) URL with a host",
+            ));
+        }
+    }
     Ok(())
+}
+
+/// Resolve the requested recipe style, defaulting to the first style when omitted.
+pub fn resolve_recipe_style<'a>(
+    recipe: &'a Recipe,
+    style_id: Option<&str>,
+) -> CoreResult<&'a RecipeStyle> {
+    match style_id {
+        Some(id) => recipe
+            .styles
+            .iter()
+            .find(|style| style.id == id)
+            .ok_or_else(|| CoreError::mod_style_unknown(format!("recipe has no style {id:?}"))),
+        None => recipe
+            .styles
+            .first()
+            .ok_or_else(|| invalid("recipe.styles must not be empty")),
+    }
 }
 
 struct ModCore<'a> {
@@ -412,47 +439,85 @@ fn validate_mod_core(
 }
 
 fn validate_recipe(recipe: &Recipe, payload_files: Option<&BTreeSet<String>>) -> CoreResult<()> {
-    if recipe.files.is_empty() {
-        return Err(invalid("recipe.files must not be empty"));
-    }
-    let mut dests = BTreeSet::new();
-    for (index, file) in recipe.files.iter().enumerate() {
-        validate_recipe_file(file, index, payload_files)?;
-        if !dests.insert(file.dest.as_str()) {
-            return Err(invalid(format!(
-                "recipe.files contains duplicate destination {:?}",
-                file.dest
-            )));
-        }
+    if recipe.styles.is_empty() {
+        return Err(invalid("recipe.styles must not be empty"));
     }
     validate_config_line(&recipe.config_line)?;
-    if let Some(compat) = &recipe.compat_archive_mode {
-        validate_compat_archive_mode(compat, payload_files)?;
+    let mut style_ids = BTreeSet::new();
+    for (style_index, style) in recipe.styles.iter().enumerate() {
+        if !is_valid_id(&style.id) {
+            return Err(invalid(format!(
+                "recipe.styles[{style_index}].id is not a valid id: {:?}",
+                style.id
+            )));
+        }
+        if !style_ids.insert(style.id.as_str()) {
+            return Err(invalid(format!(
+                "recipe.styles contains duplicate style id {:?}",
+                style.id
+            )));
+        }
+        require_text(
+            &style.name_el,
+            &format!("recipe.styles[{style_index}].name_el"),
+        )?;
+        require_text(
+            &style.description_el,
+            &format!("recipe.styles[{style_index}].description_el"),
+        )?;
+        if style.files.is_empty() {
+            return Err(invalid(format!(
+                "recipe.styles[{style_index}].files must not be empty"
+            )));
+        }
+        let mut dests = BTreeSet::new();
+        for (file_index, file) in style.files.iter().enumerate() {
+            validate_recipe_file(
+                file,
+                &format!("recipe.styles[{style_index}].files"),
+                file_index,
+                payload_files,
+            )?;
+            if !dests.insert(file.dest.as_str()) {
+                return Err(invalid(format!(
+                    "recipe.styles[{style_index}].files contains duplicate destination {:?}",
+                    file.dest
+                )));
+            }
+        }
+        if let Some(compat) = &style.compat_archive_mode {
+            validate_compat_archive_mode(
+                compat,
+                &format!("recipe.styles[{style_index}].compat_archive_mode"),
+                payload_files,
+            )?;
+        }
     }
     Ok(())
 }
 
 fn validate_recipe_file(
     file: &RecipeFile,
+    field: &str,
     index: usize,
     payload_files: Option<&BTreeSet<String>>,
 ) -> CoreResult<()> {
     if !is_safe_file_name(&file.payload_file) {
         return Err(invalid(format!(
-            "recipe.files[{index}].payload_file is not a safe file name: {:?}",
+            "{field}[{index}].payload_file is not a safe file name: {:?}",
             file.payload_file
         )));
     }
     if !is_safe_posix_rel_path(&file.dest) {
         return Err(invalid(format!(
-            "recipe.files[{index}].dest is not a safe relative POSIX path: {:?}",
+            "{field}[{index}].dest is not a safe relative POSIX path: {:?}",
             file.dest
         )));
     }
     if let Some(payload_files) = payload_files {
         if !payload_files.contains(&file.payload_file) {
             return Err(invalid(format!(
-                "recipe.files[{index}].payload_file {:?} is not present in payload.files",
+                "{field}[{index}].payload_file {:?} is not present in payload.files",
                 file.payload_file
             )));
         }
@@ -496,21 +561,22 @@ fn validate_config_line(config_line: &ConfigLine) -> CoreResult<()> {
 
 fn validate_compat_archive_mode(
     compat: &CompatArchiveMode,
+    field: &str,
     payload_files: Option<&BTreeSet<String>>,
 ) -> CoreResult<()> {
     if compat.required_payload_files.is_empty() {
-        return Err(invalid(
-            "recipe.compat_archive_mode.required_payload_files must not be empty",
-        ));
+        return Err(invalid(format!(
+            "{field}.required_payload_files must not be empty"
+        )));
     }
     ensure_unique(
         compat.required_payload_files.iter().map(String::as_str),
-        "recipe.compat_archive_mode.required_payload_files",
+        &format!("{field}.required_payload_files"),
     )?;
     for name in &compat.required_payload_files {
         if !is_safe_file_name(name) {
             return Err(invalid(format!(
-                "recipe.compat_archive_mode.required_payload_files contains an unsafe file name: {name:?}"
+                "{field}.required_payload_files contains an unsafe file name: {name:?}"
             )));
         }
         if let Some(payload_files) = payload_files {

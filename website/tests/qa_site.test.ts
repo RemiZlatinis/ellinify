@@ -39,7 +39,7 @@ describe("QA: website request URL encoding and validation", () => {
     });
     const parsed = new URL(url);
     expect(`${parsed.origin}${parsed.pathname}`).toBe(
-      "https://github.com/ellinify/ellinify/issues/new",
+      "https://github.com/RemiZlatinis/ellinify/issues/new",
     );
     expect(parsed.searchParams.get("title")).toBe(buildIssueTitle({ gameTitle: title, steamUrl: "" }));
     expect(parsed.searchParams.get("body")).toBe(
@@ -136,8 +136,13 @@ describe("QA: built site independent checks", () => {
     for (const game of catalog.games) {
       for (const mod of game.mods) {
         const payload = mod.payload;
-        const archive = payload.url.split("/").pop()!;
+        const url = new URL(payload.url);
+        expect(["http:", "https:"]).toContain(url.protocol);
+        const archive = url.pathname.split("/").pop()!;
+        expect(url.pathname.endsWith(`/${archive}`)).toBe(true);
         expect(archive.endsWith(".zip")).toBe(true);
+        expect(payload.url.startsWith("https://github.com/RemiZlatinis/")).toBe(true);
+        expect(payload.url).toContain("/releases/download/v0.2.0/");
         const filePath = join(dist, "downloads", archive);
         expect(existsSync(filePath), archive).toBe(true);
         const bytes = readFileSync(filePath);
@@ -166,7 +171,7 @@ describe("QA: built site independent checks", () => {
     expect(html).toMatch(/<(input|textarea)[^>]*name="(gameTitle|steamUrl|notes)"/);
     expect(html).toContain("<noscript>");
     expect(html).toContain("steampowered.com");
-    expect(html).toContain("github.com/ellinify/ellinify/issues");
+    expect(html).toContain("github.com/RemiZlatinis/ellinify/issues");
     // Client script is inline/local only.
     expect(html).not.toMatch(/<script[^>]*src=["']https?:/i);
   });

@@ -83,7 +83,11 @@ describe("SettingsPage rendering and navigation", () => {
     expect(within(sowArticle).getByText(settingsCopy.noPath)).toBeInTheDocument();
     expect(within(sowArticle).queryByText(/Πηγή:/)).toBeNull();
 
-    expect(screen.getByText("https://ellinify.example/catalog/v1/catalog.json")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(el.status.catalogSource.remote)).toBeInTheDocument();
     expect(screen.getByText(formatDateTime("2026-12-29T12:00:00Z"))).toBeInTheDocument();
     expect(

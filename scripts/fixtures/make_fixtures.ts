@@ -240,7 +240,11 @@ function writeLegacyInstalled(
   const installed = isSom ? somInstalledArchcfg() : sowInstalledArchcfg();
   const files = payloadBytes(repoRoot, entry, zipCache);
   const created: Array<Record<string, unknown>> = [];
-  for (const recipeFile of sourceMod.recipe.files) {
+  const style = sourceMod.recipe.styles[0];
+  if (!style) {
+    throw new Error(`mod ${sourceMod.id} has no recipe styles`);
+  }
+  for (const recipeFile of style.files) {
     const bytes = files[recipeFile.payload_file];
     if (!bytes) {
       throw new Error(
@@ -256,9 +260,7 @@ function writeLegacyInstalled(
     });
   }
 
-  const payloadNames = isSom
-    ? ["globalresources_en.embb", "font_latin.embb"]
-    : ["string.strdb", "font_latin.embb", "font_latin.bndl", "fonts_latin.gfx"];
+  const payloadNames = [...new Set(style.files.map((file) => file.payload_file))];
   const payloads: Record<string, { sha256: string; size: number }> = {};
   for (const name of payloadNames) {
     const fileEntry = entry.files.find((file) => file.name === name);
@@ -283,6 +285,7 @@ function writeLegacyInstalled(
     tool: isSom ? "shadow-of-mordor-greek" : "shadow-of-war-greek",
     package_version: sourceMod.version,
     mode: "overlay",
+    style: style.id,
     status: "installed",
     created_at: FIXTURE_TIMESTAMP,
     updated_at: FIXTURE_TIMESTAMP,
@@ -300,11 +303,11 @@ function writeLegacyInstalled(
     created,
   };
   if (!isSom) {
-    manifest.font_overlay_rels = sourceMod.recipe.files
+    manifest.font_overlay_rels = style.files
       .filter((file) => file.payload_file.startsWith("font"))
       .map((file) => file.dest);
     const overlayFiles: Record<string, string> = {};
-    for (const file of sourceMod.recipe.files) {
+    for (const file of style.files) {
       overlayFiles[file.dest] = file.payload_file;
     }
     manifest.overlay_files = overlayFiles;

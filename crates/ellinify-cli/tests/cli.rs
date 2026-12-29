@@ -414,13 +414,14 @@ fn overlay_cli_flow_both_games() {
         let result = install.json();
         assert_eq!(result["gameId"], game_id);
         assert_eq!(result["modId"], "greek-el");
-        assert_eq!(result["version"], "0.1.0");
+        assert_eq!(result["version"], "0.2.0");
         assert_eq!(result["installedPath"], game_dir_str);
         assert_eq!(result["check"]["ok"], true);
         let mod_state = &game_state(&result["state"], game_id)["mods"][0]["installState"];
         assert_eq!(mod_state["status"], "installed");
         assert_eq!(mod_state["mode"], "overlay");
-        assert_eq!(mod_state["installedVersion"], "0.1.0");
+        assert_eq!(mod_state["installedVersion"], "0.2.0");
+        assert_eq!(mod_state["installedStyle"], "full");
         assert_eq!(mod_state["installedModId"], "greek-el");
         assert!(mod_state["check"]["ok"].as_bool().unwrap());
         assert!(!install.stderr.trim().is_empty());
@@ -798,4 +799,100 @@ fn error_exit_codes_and_stdout_hygiene() {
         &[],
     );
     assert_eq!(conflict.code, Some(2));
+}
+
+#[test]
+fn install_style_flag_selects_style_and_help_lists_it() {
+    let temp = TempDir::new();
+    let catalog = write_catalog(&temp.path().join("catalog"));
+    let base = flags(&catalog, &temp);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som-style"));
+    let game_dir_str = game_dir.to_string_lossy().into_owned();
+
+    let install = run_cli(
+        &command_args(
+            &base,
+            &[
+                "install",
+                "--game-id",
+                SOM,
+                "--game-dir",
+                &game_dir_str,
+                "--style",
+                "subtitles",
+                "--json",
+            ],
+        ),
+        &[],
+        &[],
+    );
+    assert_eq!(install.code, Some(0), "stderr: {}", install.stderr);
+    let result = install.json();
+    assert_eq!(result["version"], "0.2.0");
+    assert_eq!(result["check"]["ok"], true);
+    let mod_state = &game_state(&result["state"], SOM)["mods"][0]["installState"];
+    assert_eq!(mod_state["installedStyle"], "subtitles");
+    assert_eq!(mod_state["status"], "installed");
+    let manifest: Value = serde_json::from_str(
+        &fs::read_to_string(game_dir.join("_ellinify_backup/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["style"], "subtitles");
+
+    // Reinstall/update without --style preserves the installed style and is idempotent.
+    let reinstall = run_cli(
+        &command_args(
+            &base,
+            &[
+                "install",
+                "--game-id",
+                SOM,
+                "--game-dir",
+                &game_dir_str,
+                "--json",
+            ],
+        ),
+        &[],
+        &[],
+    );
+    assert_eq!(reinstall.code, Some(0), "stderr: {}", reinstall.stderr);
+    let reinstall_result = reinstall.json();
+    assert_eq!(reinstall_result["check"]["ok"], true);
+    let reinstall_state = &game_state(&reinstall_result["state"], SOM)["mods"][0]["installState"];
+    assert_eq!(reinstall_state["installedStyle"], "subtitles");
+    assert_eq!(reinstall_state["status"], "installed");
+    let manifest_after: Value = serde_json::from_str(
+        &fs::read_to_string(game_dir.join("_ellinify_backup/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest_after["style"], "subtitles");
+    assert_eq!(manifest_after["created_at"], manifest["created_at"]);
+
+    let bad = run_cli(
+        &command_args(
+            &base,
+            &[
+                "install",
+                "--game-id",
+                SOM,
+                "--game-dir",
+                &game_dir_str,
+                "--style",
+                "nope",
+                "--json",
+            ],
+        ),
+        &[],
+        &[],
+    );
+    assert_eq!(bad.code, Some(3));
+    assert!(
+        bad.stderr.contains("MOD_STYLE_UNKNOWN"),
+        "stderr: {}",
+        bad.stderr
+    );
+
+    let help = run_cli(&["install".to_string(), "--help".to_string()], &[], &[]);
+    assert_eq!(help.code, Some(0));
+    assert!(help.stdout.contains("--style"), "stdout: {}", help.stdout);
 }

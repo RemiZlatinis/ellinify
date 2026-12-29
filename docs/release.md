@@ -14,7 +14,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current version is `0.1.0`.
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.0` (catalog mods are version `0.2.0`,
+  maintained in their independent mod repositories).
 - The git tag is `vX.Y.Z` (for example `v0.1.0`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
   - `package.json`
@@ -22,16 +23,22 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
   - `src-tauri/Cargo.toml`
   - `crates/*/Cargo.toml` (when crate versions change) and committed lockfiles
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
-    change (see `PLAN.md` §4.4), then rebuild catalog/site
+    change (see `PLAN.md` §4.4 and [`catalog-authoring.md`](catalog-authoring.md)), then rebuild
+    catalog/site
+- **Catalog release asset (separate from app binaries):** publish the built
+  `dist/catalog/v1/catalog.json` as the `catalog.json` asset on the `catalog` release tag of
+  `RemiZlatinis/ellinify` so the app default URL resolves:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
+  Current v0.2.0 mod payload zips live in their own repo releases
+  (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`, tag `v0.2.0`).
 - The release title is `Ellinify vX.Y.Z`. The draft body is generated inline in the workflow
   and states that builds are unsigned and that in-game confirmation is pending.
 
 ## Tag flow
 
 1. Make sure `main` is green in CI.
-2. Run the local gate (`bun run check`, plus `cargo fmt --all --check`,
-   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked`,
-   and `bun test scripts/ci`). Note the local environment cannot compile `src-tauri`; CI does.
+2. Run the local gate (`bun run check`, plus `bun run scripts/release/verify_rc.ts` and
+   `bun test scripts/ci`). Note the local environment cannot compile `src-tauri`; CI does.
 3. Bump the version files (see above) and commit.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
@@ -97,8 +104,9 @@ Signing is an operator TODO (not implemented in v1):
 - Windows Authenticode certificate + `signtool`/Tauri Windows signing configuration in CI
   secrets.
 - Linux package signing (for example GPG for RPM/deb/AppImage) if distribution grows.
-- Future app auto-update signing (no auto-updater in v1; updates are website/GitHub Releases
-  only).
+- Future app binary auto-update signing (no binary auto-updater in v1; catalog/translation updates
+  happen in-app via the remote catalog + GitHub Releases payloads, while app binaries update via
+  GitHub Releases downloads).
 
 ## Windows NSIS per-user install note
 
@@ -110,30 +118,36 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 ## Operator TODOs before public release
 
-- **Domain:** replace placeholder `https://ellinify.example` everywhere:
-  - website config `SITE_URL` (`website/src/config.ts`)
-  - catalog build `--site-url` / `ELLINIFY_SITE_URL` and catalog `site_url`
-  - app default catalog URL `DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`
-  - rebuild catalog and site with the real URL (`bun run catalog:build --site-url <real>`,
-    `bun run site:build`)
-- **GitHub repository URL:** replace placeholder `https://github.com/ellinify/ellinify` in
-  `website/src/config.ts` (used by links and the game-request issue flow).
-- **Website download URLs:** set `WINDOWS_DOWNLOAD_URL` and `LINUX_DOWNLOAD_URL` in
-  `website/src/config.ts` to the real release asset URLs after the first published release
-  (currently placeholder latest-release URLs).
-- **App catalog URL default:** point `DEFAULT_CATALOG_URL` at
-  `${real domain}/catalog/v1/catalog.json`; runtime override remains `ELLINIFY_CATALOG_URL`.
-  Host the built catalog/payloads from `website/dist/` (see deploy docs).
+- **Publish the catalog release asset (required for the default app catalog URL):** build the
+  catalog (`SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`)
+  and upload `dist/catalog/v1/catalog.json` as `catalog.json` on the `catalog` release
+  (`gh release upload catalog dist/catalog/v1/catalog.json --clobber`, creating the `catalog`
+  tag/release if needed). The coordinator/operator does this after the final build; the app
+  default `DEFAULT_CATALOG_URL` already points at that URL.
+- **Build/publish desktop bundles (including AppImage):** no AppImage/desktop bundle exists in
+  this workspace yet; the coordinator builds the Linux AppImage (and other bundles) separately
+  via `bun run tauri build` / the release workflow and records the final artifact/status in
+  `VERIFICATION.md`. Website download URLs (`WINDOWS_DOWNLOAD_URL`, `LINUX_DOWNLOAD_URL` in
+  `website/src/config.ts`) currently point at GitHub Releases (`releases/latest` and the
+  `Ellinify_0.1.0_amd64.AppImage` path); update them if the app version or asset names change.
+- **GitHub repository URL:** `website/src/config.ts` and the issue templates already use
+  `https://github.com/RemiZlatinis/ellinify`; update if the repository moves.
+- **Optional website custom domain:** the app catalog no longer depends on a custom website
+  domain (it uses GitHub Releases). The static website falls back to
+  `https://ellinify.example` in `website/src/config.ts` for local builds; set
+  `ELLINIFY_SITE_URL` (and rebuild site/catalog) if you host it on a custom domain.
 - **Workflow token permissions:** confirm repository/org Actions settings allow the workflow's
   `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails.
 - **Code signing:** obtain a Windows code-signing certificate and add CI signing secrets/config;
   plan Linux package signing if needed. Until then, keep the unsigned note in release bodies
   and docs.
-- **In-game confirmation:** confirmation of both Greek localizations inside the real games is
-  still pending; keep release notes, catalog copy, and website copy honest and do not
-  overclaim.
+- **In-game confirmation:** confirmation of both Greek localizations (both styles) inside the
+  real games is still pending; keep release notes, catalog copy, and website copy honest and do
+  not overclaim.
 - **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
   install mode intentionally and document the UAC implications; v1 stays per-user.
+- **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.0` → `0.2.0`),
+  update all version-bearing files together (see Versioning) and rebuild catalog/site.
 
 ## Local validation
 

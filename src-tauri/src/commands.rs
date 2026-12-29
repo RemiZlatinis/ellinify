@@ -157,6 +157,7 @@ pub async fn install_mod(
     lock: State<'_, Arc<InstallLock>>,
     game_id: String,
     mode: Option<InstallMode>,
+    style: Option<String>,
 ) -> Result<InstallResultView, ApiError> {
     let service = Arc::clone(service.inner());
     let lock = Arc::clone(lock.inner());
@@ -167,8 +168,9 @@ pub async fn install_mod(
     };
     debug!(
         target: "ellinify::commands",
-        "install_mod game_id={game_id} mode={}",
-        mode.map(InstallMode::as_str).unwrap_or("overlay")
+        "install_mod game_id={game_id} mode={} style={}",
+        mode.map(InstallMode::as_str).unwrap_or("overlay"),
+        style.as_deref().unwrap_or("default")
     );
     let result = blocking(move || {
         let _guard = guard;
@@ -180,7 +182,8 @@ pub async fn install_mod(
         let mut progress = |event: InstallProgressEvent| {
             events::emit_install_progress(&app, &event);
         };
-        let result = service.install_mod(&game_id, mode, &mut progress);
+        let result =
+            service.install_mod_with_style(&game_id, mode, style.as_deref(), &mut progress);
         match &result {
             Ok(outcome) => info!(
                 target: "ellinify::commands",

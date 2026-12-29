@@ -4,8 +4,9 @@ use ellinify_api::dto::{
     ApiError, AppInfo, AppStateView, CatalogSource, CatalogStatus, ChangelogEntryView,
     CheckItemStatus, CheckItemView, CheckReportView, DetectedCandidate, DetectionSource,
     GameInstallView, GameStore, GameView, InstallLocationStatus, InstallMode, InstallProgressEvent,
-    InstallResultView, InstallStateView, InstallStatus, KnownPathKind, ModSummaryView, ModView,
-    Platform, ProgressPhase, RestoreKind, RestoreOutcome, RestoreResultView, StoreKind,
+    InstallResultView, InstallStateView, InstallStatus, KnownPathKind, ModStyleView,
+    ModSummaryView, ModView, Platform, ProgressPhase, RestoreKind, RestoreOutcome,
+    RestoreResultView, StoreKind,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -46,6 +47,7 @@ fn sample_install_state() -> InstallStateView {
         installed_version: Some("0.1.0".to_string()),
         installed_at: Some("2026-12-29T12:00:00Z".to_string()),
         mode: Some(InstallMode::Overlay),
+        installed_style: Some("full".to_string()),
         check: Some(sample_check_report()),
         message_el: Some("Η μετάφραση είναι εγκατεστημένη.".to_string()),
     }
@@ -66,6 +68,11 @@ fn sample_summary() -> ModSummaryView {
             items_el: vec!["Αρχική κυκλοφορία".to_string()],
         }],
         supports_archive_mode: true,
+        styles: vec![ModStyleView {
+            id: "full".to_string(),
+            name_el: "Πλήρη ελληνικά".to_string(),
+            description_el: "Όλα τα κείμενα στα ελληνικά.".to_string(),
+        }],
     }
 }
 
@@ -178,6 +185,7 @@ fn dto_json_field_names_match_contracts_ts() {
             "notesEl",
             "changelogEl",
             "supportsArchiveMode",
+            "styles",
             "installState"
         ])
     );
@@ -192,6 +200,7 @@ fn dto_json_field_names_match_contracts_ts() {
             "notesEl",
             "changelogEl",
             "supportsArchiveMode",
+            "styles",
         ]);
         set.remove("__never__");
         set
@@ -208,6 +217,7 @@ fn dto_json_field_names_match_contracts_ts() {
             "installedVersion",
             "installedAt",
             "mode",
+            "installedStyle",
             "check",
             "messageEl"
         ])
@@ -243,6 +253,15 @@ fn dto_nested_json_uses_camel_case_and_nullable_fields() {
     assert_eq!(value["games"][0]["install"]["manualPath"], Value::Null);
     assert_eq!(value["games"][0]["mods"][0]["sizeBytes"], 2_978_714u64);
     assert_eq!(value["games"][0]["mods"][0]["supportsArchiveMode"], true);
+    assert_eq!(value["games"][0]["mods"][0]["styles"][0]["id"], "full");
+    assert_eq!(
+        value["games"][0]["mods"][0]["styles"][0]["descriptionEl"],
+        "Όλα τα κείμενα στα ελληνικά."
+    );
+    assert_eq!(
+        value["games"][0]["mods"][0]["installState"]["installedStyle"],
+        "full"
+    );
     assert_eq!(
         value["games"][0]["mods"][0]["changelogEl"][0]["itemsEl"][0],
         "Αρχική κυκλοφορία"

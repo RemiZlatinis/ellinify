@@ -139,7 +139,7 @@ fn legacy_sow_fixture_manifest_and_backup_are_consistent() {
 fn fixture_payload_dir_and_zip_are_deterministic() {
     let temp = tempfile::tempdir().unwrap();
     let files = fixture_payload_files_som();
-    assert_eq!(files.len(), 4);
+    assert_eq!(files.len(), 6);
     let dir = write_fixture_payload_dir(temp.path().join("payload"), &files);
     for (name, bytes) in &files {
         assert_eq!(&fs::read(dir.join(name)).unwrap(), bytes);
@@ -161,7 +161,7 @@ fn fixture_payload_dir_and_zip_are_deterministic() {
     let spec = build_payload_spec("https://example.test/downloads/som.zip", &zip_a, &files);
     assert_eq!(spec.sha256, sha256_hex(&bytes_a));
     assert_eq!(spec.size, bytes_a.len() as u64);
-    assert_eq!(spec.files.len(), 4);
+    assert_eq!(spec.files.len(), 6);
     for file in &spec.files {
         let (_, bytes) = files
             .iter()
@@ -200,8 +200,12 @@ fn metadata_builders_produce_contract_shaped_models() {
         som_mod.recipe.config_line.strategy,
         ArchCfgStrategy::AppendEnd
     );
-    assert_eq!(som_mod.recipe.files.len(), 2);
-    assert!(som_mod.recipe.compat_archive_mode.is_some());
+    assert_eq!(som_mod.recipe.styles.len(), 2);
+    assert_eq!(som_mod.recipe.styles[0].id, "full");
+    assert_eq!(som_mod.recipe.styles[0].files.len(), 2);
+    assert!(som_mod.recipe.styles[0].compat_archive_mode.is_some());
+    assert_eq!(som_mod.recipe.styles[1].id, "subtitles");
+    assert_eq!(som_mod.recipe.styles[1].files.len(), 2);
     serde_json::from_value::<Value>(serde_json::to_value(&som_mod).unwrap())
         .expect("source mod serializes to json");
 
@@ -211,8 +215,12 @@ fn metadata_builders_produce_contract_shaped_models() {
         sow_mod.recipe.config_line.strategy,
         ArchCfgStrategy::InsertAfterHotChunk
     );
-    assert_eq!(sow_mod.recipe.files.len(), 4);
-    assert!(sow_mod.recipe.compat_archive_mode.is_none());
+    assert_eq!(sow_mod.recipe.styles.len(), 2);
+    assert_eq!(sow_mod.recipe.styles[0].id, "full");
+    assert_eq!(sow_mod.recipe.styles[0].files.len(), 4);
+    assert!(sow_mod.recipe.styles[0].compat_archive_mode.is_none());
+    assert_eq!(sow_mod.recipe.styles[1].id, "subtitles");
+    assert_eq!(sow_mod.recipe.styles[1].files.len(), 4);
 
     let temp = tempfile::tempdir().unwrap();
     let som_zip = write_payload_zip(
@@ -227,13 +235,13 @@ fn metadata_builders_produce_contract_shaped_models() {
         "https://ellinify.example/downloads/shadow-of-mordor-greek-0.1.0.zip",
         &som_zip,
     );
-    assert_eq!(som_built.payload.files.len(), 4);
+    assert_eq!(som_built.payload.files.len(), 6);
     assert_eq!(som_built.game_id, SOM_GAME_ID);
     let sow_built = sow_built_mod_with_zip(
         "https://ellinify.example/downloads/shadow-of-war-greek-0.1.0.zip",
         &sow_zip,
     );
-    assert_eq!(sow_built.payload.files.len(), 4);
+    assert_eq!(sow_built.payload.files.len(), 5);
 
     let som_built_game = som_built_game_with_zip(
         "https://ellinify.example/downloads/shadow-of-mordor-greek-0.1.0.zip",
@@ -241,7 +249,7 @@ fn metadata_builders_produce_contract_shaped_models() {
     );
     let catalog = built_catalog("https://ellinify.example", vec![som_built_game]);
     assert_eq!(catalog.schema_version, 1);
-    assert_eq!(catalog.games[0].mods[0].payload.files.len(), 4);
+    assert_eq!(catalog.games[0].mods[0].payload.files.len(), 6);
     let json = serde_json::to_value(&catalog).unwrap();
     assert!(json["games"][0]["mods"][0]["payload"]["url"]
         .as_str()

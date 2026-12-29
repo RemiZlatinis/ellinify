@@ -34,7 +34,7 @@ function mockSpyAdapter(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     refreshDetection: () => mockApi.mockRefreshDetection(),
     setManualGameDir: (gameId, path) => mockApi.mockSetManualGameDir(gameId, path),
     clearManualGameDir: (gameId) => mockApi.mockClearManualGameDir(gameId),
-    installMod: (gameId, mode) => mockApi.mockInstallMod(gameId, mode),
+    installMod: (gameId, mode, style) => mockApi.mockInstallMod(gameId, mode, style),
     restoreMod: (gameId) => mockApi.mockRestoreMod(gameId),
     checkMod: (gameId) => mockApi.mockCheckMod(gameId),
     openKnownPath: (kind, gameId) => mockApi.mockOpenKnownPath(kind, gameId),
@@ -106,6 +106,86 @@ describe("GamePage states and content", () => {
     expect(screen.getByText("Ελληνικά (Κείμενο)")).toBeInTheDocument();
     expect(screen.getByText(el.common.notes)).toBeInTheDocument();
     expect(screen.getByText(el.common.changelog)).toBeInTheDocument();
+
+    const styleRegion = screen.getByRole("region", { name: gameCopy.style.heading });
+    expect(within(styleRegion).getByText("Πλήρη ελληνικά")).toBeInTheDocument();
+    expect(within(styleRegion).getByText("Μόνο υπότιτλοι & διάλογοι")).toBeInTheDocument();
+    const radios = within(styleRegion).getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toBeChecked();
+    expect(screen.getByText(gameCopy.style.selected("Πλήρη ελληνικά"))).toBeInTheDocument();
+  });
+
+  it("preselects the installed style and allows switching styles", async () => {
+    const user = userEvent.setup();
+    resetMock("installed-subtitles");
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
+    );
+    setApiAdapter(mockSpyAdapter({ installMod: installSpy }));
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    const styleRegion = screen.getByRole("region", { name: gameCopy.style.heading });
+    const radios = within(styleRegion).getAllByRole("radio");
+    expect(radios[1]).toBeChecked();
+    const switchButton = within(styleRegion).getByRole("button", {
+      name: gameCopy.style.switchButton,
+    });
+    expect(switchButton).toBeDisabled();
+
+    await user.click(radios[0]!);
+    expect(radios[0]).toBeChecked();
+    expect(switchButton).toBeEnabled();
+    await user.click(switchButton);
+
+    expect(installSpy).toHaveBeenCalledWith(SOM, undefined, "full");
+    await screen.findByRole(
+      "heading",
+      { level: 2, name: gameCopy.install.successTitle },
+      LONG_TIMEOUT,
+    );
+    const successDialog = screen.getByRole("dialog", { name: gameCopy.install.successTitle });
+    expect(
+      within(successDialog).getByText(gameCopy.style.applied("Πλήρη ελληνικά")),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: el.common.done }));
+  });
+
+  it("lets a new install choose the subtitles style and shows it in progress and success", async () => {
+    const user = userEvent.setup();
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
+    );
+    setApiAdapter(mockSpyAdapter({ installMod: installSpy }));
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    const styleRegion = screen.getByRole("region", { name: gameCopy.style.heading });
+    await user.click(within(styleRegion).getByRole("radio", { name: /Μόνο υπότιτλοι/ }));
+    await user.click(screen.getByRole("button", { name: el.common.install }));
+
+    const dialog = await screen.findByRole("dialog", { name: gameCopy.install.overlayTitle });
+    expect(
+      within(dialog).getByText(gameCopy.style.selected("Μόνο υπότιτλοι & διάλογοι")),
+    ).toBeInTheDocument();
+    expect(installSpy).toHaveBeenCalledWith(SOM, undefined, "subtitles");
+
+    await screen.findByRole(
+      "heading",
+      { level: 2, name: gameCopy.install.successTitle },
+      LONG_TIMEOUT,
+    );
+    const successDialog = screen.getByRole("dialog", { name: gameCopy.install.successTitle });
+    expect(
+      within(successDialog).getByText(gameCopy.style.applied("Μόνο υπότιτλοι & διάλογοι")),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: el.common.done }));
+    expect(
+      within(screen.getByRole("region", { name: el.a11y.modCard })).getAllByText(
+        "Μόνο υπότιτλοι & διάλογοι",
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("calls onBack from the top back button", async () => {
@@ -142,7 +222,7 @@ describe("GamePage states and content", () => {
 
     expect(screen.getAllByText(gameCopy.update.title).length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText("Υπάρχει νεότερη έκδοση της μετάφρασης.").length,
+      screen.getAllByText("Υπάρχει διαθέσιμη ενημέρωση για τη μετάφραση.").length,
     ).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: el.common.update })).toBeEnabled();
     expect(screen.getByRole("heading", { level: 2, name: el.common.manage })).toBeInTheDocument();
@@ -228,8 +308,8 @@ describe("GamePage install flow", () => {
   it("shows Greek error with expandable detail and retries", async () => {
     const user = userEvent.setup();
     resetMock("install-error");
-    const installSpy = vi.fn((gameId: string, mode?: InstallMode) =>
-      mockApi.mockInstallMod(gameId, mode),
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
     );
     setApiAdapter(mockSpyAdapter({ installMod: installSpy }));
     renderGame(SOM);
@@ -276,8 +356,8 @@ describe("GamePage install flow", () => {
   it("starts repair install from needs_repair", async () => {
     const user = userEvent.setup();
     resetMock("needs-repair");
-    const installSpy = vi.fn((gameId: string, mode?: InstallMode) =>
-      mockApi.mockInstallMod(gameId, mode),
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
     );
     setApiAdapter(mockSpyAdapter({ installMod: installSpy }));
     renderGame(SOM);
@@ -288,9 +368,14 @@ describe("GamePage install flow", () => {
       screen.getAllByText("Το x64/default.archcfg χρειάζεται επιδιόρθωση.").length,
     ).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { level: 2, name: el.common.manage })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: gameCopy.style.heading })).getByRole("radio", {
+        name: /Πλήρη ελληνικά/,
+      }),
+    ).toBeChecked();
 
     await user.click(screen.getByRole("button", { name: el.common.repair }));
-    expect(installSpy).toHaveBeenCalledWith(SOM, undefined);
+    expect(installSpy).toHaveBeenCalledWith(SOM, undefined, "full");
     await screen.findByRole(
       "heading",
       { level: 2, name: gameCopy.install.successTitle },
@@ -468,8 +553,8 @@ describe("GamePage legacy, interrupted and archive flows", () => {
 
   it("offers archive mode for Shadow of Mordor and installs in archive mode after confirm", async () => {
     const user = userEvent.setup();
-    const installSpy = vi.fn((gameId: string, mode?: InstallMode) =>
-      mockApi.mockInstallMod(gameId, mode),
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
     );
     setApiAdapter(mockSpyAdapter({ installMod: installSpy }));
     renderGame(SOM);
@@ -489,7 +574,7 @@ describe("GamePage legacy, interrupted and archive flows", () => {
       { level: 2, name: gameCopy.install.archiveTitle },
       LONG_TIMEOUT,
     );
-    expect(installSpy).toHaveBeenCalledWith(SOM, "archive");
+    expect(installSpy).toHaveBeenCalledWith(SOM, "archive", "full");
 
     await screen.findByRole(
       "heading",

@@ -150,7 +150,7 @@ describe("full app flow: library → install → manage check → restore", () =
       within(report).getByRole("heading", { level: 3, name: manageCopy.checkHeading }),
     ).toBeInTheDocument();
     expect(within(report).getByText(manageCopy.checkAllOk)).toBeInTheDocument();
-    expect(within(report).getAllByRole("img", { name: el.a11y.statusOk })).toHaveLength(8);
+    expect(within(report).getAllByRole("img", { name: el.a11y.statusOk })).toHaveLength(9);
     expect(within(report).getByText("Αρχείο καταγραφής")).toBeInTheDocument();
 
     // Manual check action.
@@ -275,8 +275,8 @@ describe("legacy install flow", () => {
 describe("archive mode flow", () => {
   it("installs Shadow of Mordor in archive mode after confirmation", async () => {
     const user = userEvent.setup();
-    const installSpy = vi.fn((gameId: string, mode?: InstallMode) =>
-      mockApi.mockInstallMod(gameId, mode),
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
     );
     setApiAdapter(mockAdapterWith({ installMod: installSpy }));
     renderApp({ name: "game", gameId: SOM_ID });
@@ -295,7 +295,7 @@ describe("archive mode flow", () => {
     expect(
       await screen.findByRole("dialog", { name: gameCopy.install.archiveTitle }),
     ).toBeInTheDocument();
-    expect(installSpy).toHaveBeenCalledWith(SOM_ID, "archive");
+    expect(installSpy).toHaveBeenCalledWith(SOM_ID, "archive", "full");
     await screen.findByRole(
       "heading",
       { level: 2, name: gameCopy.install.successTitle },
@@ -318,6 +318,46 @@ describe("archive mode flow", () => {
     await screen.findByRole("heading", { level: 1, name: SOW_TITLE });
     expect(screen.getByRole("button", { name: el.common.install })).toBeEnabled();
     expect(screen.queryByText(gameCopy.archive.summary)).toBeNull();
+  });
+});
+
+describe("library update banner flows", () => {
+  it("shows the updates banner and nav badge, updates all games and reports success", async () => {
+    const user = userEvent.setup();
+    resetMock("update-all");
+    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
+      mockApi.mockInstallMod(gameId, mode, style),
+    );
+    setApiAdapter(mockAdapterWith({ installMod: installSpy }));
+    renderApp();
+
+    const somCard = await screen.findByRole("article", { name: /Shadow of Mordor/ });
+    const sowCard = screen.getByRole("article", { name: /Shadow of War/ });
+    expect(within(somCard).getByText(el.status.install.update_available)).toBeInTheDocument();
+    expect(within(sowCard).getByText(el.status.install.update_available)).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: el.a11y.mainNav });
+    expect(
+      within(nav).getByRole("button", { name: new RegExp(el.a11y.updatesAvailable(2)) }),
+    ).toBeInTheDocument();
+
+    const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
+    expect(within(banner).getByText(libraryCopy.updatesAvailable(2))).toBeInTheDocument();
+    await user.click(within(banner).getByRole("button", { name: libraryCopy.updateAll }));
+
+    await waitFor(
+      () => expect(screen.getByRole("progressbar", { name: libraryCopy.updateProgressLabel })).toBeInTheDocument(),
+    );
+    await screen.findByText(libraryCopy.updateAllSuccess, undefined, LONG_TIMEOUT);
+    expect(installSpy).toHaveBeenNthCalledWith(1, SOM_ID, undefined, "full");
+    expect(installSpy).toHaveBeenNthCalledWith(2, SOW_ID, undefined, "full");
+    expect(screen.queryByRole("region", { name: libraryCopy.updatesRegion })).toBeNull();
+    expect(await within(somCard).findByText(el.status.install.installed)).toBeInTheDocument();
+    expect(within(sowCard).getByText(el.status.install.installed)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: el.a11y.mainNav })).queryByLabelText(
+        el.a11y.updatesAvailable(2),
+      ),
+    ).toBeNull();
   });
 });
 

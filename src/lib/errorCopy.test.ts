@@ -8,7 +8,7 @@ const GREEK_RE = /[\u0370-\u03FF]/;
 
 describe("errorCopyFor", () => {
   it("has non-empty Greek title, message and hint for every contract error code", () => {
-    expect(ERROR_CODES.length).toBe(27);
+    expect(ERROR_CODES.length).toBe(28);
     for (const code of ERROR_CODES) {
       const copy = errorCopyFor(code);
       expect(copy, code).toEqual(el.errors[code]);

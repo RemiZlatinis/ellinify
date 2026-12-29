@@ -174,7 +174,7 @@ describe("static accessibility and safety checks", () => {
   });
 
   it("covers every error code with Greek copy", () => {
-    expect(errorCodes).toHaveLength(27);
+    expect(errorCodes).toHaveLength(28);
     expect(Object.keys(el.errors).sort()).toEqual([...errorCodes].sort());
     for (const code of errorCodes) {
       const entry = el.errors[code];

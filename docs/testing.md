@@ -1,8 +1,10 @@
 # Testing
 
-All automated tests avoid real Steam/game folders and the read-only legacy repository. Engine
+All automated tests avoid real Steam/game folders and the independent mod repo working trees
+except the parity harness, which runs the mod repo Python installers on fake game trees. Engine
 tests use temporary directories and fake game trees built with `ellinify-core::testkit`; payload
-tests use the committed real payload zips. Generated output stays gitignored.
+and E2E tests use the real v0.2.0 payload zips fetched by `bun run payloads:fetch` into
+`catalog/payloads/` (gitignored). Generated output stays gitignored.
 
 ## Test layers and commands
 
@@ -14,10 +16,11 @@ tests use the committed real payload zips. Generated output stays gitignored.
 | CLI E2E tests | `crates/ellinify-cli/tests/cli.rs` | `cargo test -p ellinify-cli` |
 | All Rust (no `src-tauri`) | workspace crates | `cargo test --workspace --locked` |
 | Fixtures | `scripts/fixtures/make_fixtures.ts` + `fixtures.test.ts` | `bun run test:scripts` / `bun run fixtures:make -- --out <dir>` |
-| Payload verification | `scripts/payloads/import_legacy.test.ts` | `bun run payloads:verify` |
+| Payload fetch/verification | `scripts/payloads/payloads.test.ts` | `bun run payloads:fetch`; `bun run payloads:verify`; `bun run test:scripts` |
 | Catalog pipeline | `scripts/catalog/catalog.test.ts` | `bun run test:scripts`; `bun run catalog:validate`; `bun run catalog:build --check` |
 | CI workflow validation | `scripts/ci/validate_workflows.test.ts` | `bun run test:scripts` or `bun test scripts/ci` |
 | Parity helpers | `scripts/parity/parity.test.ts` | `bun run test:scripts` |
+| Release verifier helpers | `scripts/release/verify_rc.test.ts` | `bun run test:scripts` |
 | Frontend unit/component tests | `src/**/*.test.ts(x)`, `src/app/`, features, `lib/`, `state/`, `components/ui/` | `bun run test:ui` |
 | Frontend integration/a11y tests | `src/test/integration/*.test.tsx` (mock adapter full-app flows, a11y/audit) | `bun run test:ui` |
 | App typecheck/build | `tsconfig.json`, Vite | `bun run typecheck`, `bun run build:web` |
@@ -34,17 +37,19 @@ Run Rust commands with `PATH="$HOME/.cargo/bin:$PATH"` if rustup is in `$HOME/.c
 - Integration suites:
   - `contracts_{schema,serde,testkit}.rs` — schemas/types/testkit fixtures.
   - `catalog_loader.rs` / `catalog_repo.rs` — built/source catalog validation and the real
-    committed catalog files + payload index.
+    catalog source files + payload index (v0.2.0, styles).
   - `detect_{vdf,steam,validation}.rs` — VDF/ACF parser, Steam roots/libraries and injected
     Windows registry/env, manual/marker/glob validation.
   - `archcfg_vectors.rs` — explicit byte vectors matching legacy behavior.
   - `payload_{download,extract}.rs` — local HTTP server (tiny_http) download/cache/progress/errors
     and zip-slip/limits/hash/cleanup safety.
   - `install_{overlay,backup,restore,state}.rs` — fresh install/update/idempotence/rollback,
-    preflight failures, check states, byte-identical/partial/modified-overlay/damaged-backup
-    restore, interrupted manifests.
+    style selection/switching and `style` check item, preflight failures, check states,
+    byte-identical/partial/modified-overlay/damaged-backup restore, interrupted manifests.
   - `archive_{ltar05,mode}.rs`, `coordinator_archive_manifest.rs` — LTAR v3 read/write/patch,
-    archive install/check/restore, tamper detection, rollback.
+    archive install/check/restore for both styles (incl. style switch), tamper detection, rollback.
+  - Legacy restore/parser coverage includes v0.2 manifests with `style` and v0.1 manifests without
+    `style` (default `full`).
   - `settings_{paths,store,cache}.rs` — XDG/APPDATA resolution with injected env, settings
     corruption quarantine, catalog cache.
 
@@ -54,13 +59,15 @@ Run Rust commands with `PATH="$HOME/.cargo/bin:$PATH"` if rustup is in `$HOME/.c
   `errors_greek.rs` (all error codes have Greek messages/retryable), `service_state.rs` (state,
   manual override, open paths, offline/stale catalog), `service_catalog.rs` (local HTTP fetch,
   cache fallback, remote `file://` rejection, override precedence), `service_archive_legacy.rs`
-  (real-payload overlay SoM/SoW install/check/reinstall/restore, partial restore, archive mode,
-  legacy overlay restore, legacy archive refusal).
+  (real-payload overlay SoM/SoW install/check/reinstall/restore for both styles and style
+  switching, partial restore, archive mode with styles, legacy v0.1/v0.2 overlay restore, legacy
+  archive refusal).
 - `ellinify-cli/tests/cli.rs`: spawns the built CLI binary (`CARGO_BIN_EXE_ellinify-cli`) with
-  fixture catalogs (`file://` payload URLs) and fake Steam HOME: `catalog validate`, `detect`/
-  `status` JSON & human output, full overlay flow for both games with the committed payload zips
-  (`detect → install → check → reinstall idempotent → restore byte-identical → nothing`), SoM
-  archive mode with synthetic LTAR archives, legacy restore, and error exit codes/stdout hygiene.
+  fixture catalogs (`file://` payload URLs to fetched v0.2.0 zips) and fake Steam HOME:
+  `catalog validate`, `detect`/`status` JSON & human output, full overlay flow for both games
+  (`detect → install → check → reinstall idempotent → restore byte-identical → nothing`),
+  `install --style full|subtitles` and unknown style error, SoM archive mode with synthetic LTAR
+  archives, legacy restore, and error exit codes/stdout hygiene.
 
 ### Fixtures
 
@@ -75,24 +82,29 @@ experiments; they never touch real game directories.
 - Vitest + jsdom + Testing Library; setup in `src/test/setup.ts` (jest-dom, cleanup, matchMedia/
   ResizeObserver stubs). `bun run test:ui` runs all `src/**/*.test.ts(x)`.
 - Browser/non-Tauri runs use the deterministic stateful mock adapter (`src/lib/api.mock.ts`);
-  scenarios are selectable with `?mock=<scenario>` (`default`, `installed`, `needs-repair`,
-  `update-available`, `legacy`, `backup-damaged`, `foreign-overlay`, `offline`, `stale`,
-  `both-detected`, `invalid-manual`, `install-error`). Tauri adapter behavior is tested with
-  injected fake `invoke`/`listen`/`open` deps (`src/lib/api.test.ts`).
+  scenarios are selectable with `?mock=<scenario>` (`default`, `installed`,
+  `installed-subtitles`, `needs-repair`, `update-available`, `update-all`, `legacy`,
+  `backup-damaged`, `foreign-overlay`, `offline`, `stale`, `both-detected`, `invalid-manual`,
+  `install-error`). Tauri adapter behavior is tested with injected fake
+  `invoke`/`listen`/`open` deps (`src/lib/api.test.ts`). Style chooser/style switching, startup
+  catalog refresh, per-game update and «Ενημέρωση όλων» flow are covered in feature/provider
+  tests.
 - Integration tests in `src/test/integration/` render the full app with the provider and mock
-  adapter (library → folder/install flow → manage/restore, legacy, offline, settings, about,
-  archive mode) plus accessibility/contrast/Greek-copy audits. UI audit notes and mock-mode
-  screenshots: [`ux-audit.md`](ux-audit.md), `docs/screenshots/`.
+  adapter (library → folder/install flow → style picker → manage/restore, updates, legacy,
+  offline, settings, about, archive mode) plus accessibility/contrast/Greek-copy audits. UI audit
+  notes and mock-mode screenshots: [`ux-audit.md`](ux-audit.md), `docs/screenshots/`.
 
 ### Website and catalog
 
-- `bun run site:test` rebuilds (`catalog:build` + Astro), runs `website/tests/*.test.ts` (bun test +
-  linkedom: foundation, content pages, game requests/issue templates, verify_site helpers), then
-  runs `website/scripts/verify_site.ts` against `website/dist`.
+- `bun run site:test` rebuilds (`payloads:fetch` + `catalog:build` + Astro), runs
+  `website/tests/*.test.ts` (bun test + linkedom: foundation, content pages, game requests/issue
+  templates, verify_site helpers, QA site tests), then runs `website/scripts/verify_site.ts`
+  against `website/dist`.
 - The verifier checks required pages/assets, `lang="el"`, metadata/canonical/OG, skip link and
   landmarks, internal links/fragments, no placeholder tokens, local-only resources, request form
-  fields/fallback, catalog byte-match with `dist/catalog/v1/catalog.json`, payload download paths
-  and SHA-256/size, and `robots.txt`. It reads the hostname from catalog `site_url`.
+  fields/fallback, catalog byte-match with `dist/catalog/v1/catalog.json`, external `http(s)`
+  payload URLs ending with `/<archive>`, matching local mirror zips (SHA-256/size), and
+  `robots.txt`. It reads the hostname from catalog `site_url`.
 - Catalog tests cover validation failures, deterministic build (fixed `--site-url`/`--generated-at`),
   output byte equality across `dist/` and website copies, checksums, `--check` and stale-file
   detection. `catalog:build --check` is useful after catalog edits.
@@ -102,15 +114,28 @@ experiments; they never touch real game directories.
 
 `bun run scripts/parity/run_parity.ts [--no-build] [--work <dir>]` builds/reuses
 `target/debug/ellinify-cli`, creates fresh fake games (including synthetic SoM LTAR archives via
-`scripts/parity/ltar_fixture.py`), runs the legacy Python installers (read-only legacy repo from
-`ELLINIFY_LEGACY_DIR` or the default path) and the new CLI side by side, and compares installed
-trees/hashes, `default.archcfg` bytes, check results, restore behavior (untouched, partial,
-modified files), idempotent reinstall, preflight refusals, and legacy overlay restore. Results are
-written to `evidence/parity/parity.log` and `evidence/parity/results.json`; the scenario table,
-known mismatch, and justified legacy differences are documented in
-[`parity-report.md`](parity-report.md). The harness requires `python3` (stdlib only), the legacy
-repo, and a Rust build. `scripts/parity/parity.test.ts` (run by `test:scripts`) covers the pure
-comparison helpers without the legacy repo.
+`scripts/parity/ltar_fixture.py`), runs the **current v0.2.0 legacy Python installers from the
+independent mod repositories** (`/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack`
+and `.../shadow-of-war-greek-language-pack`, overridable with `ELLINIFY_SOM_MOD_DIR` /
+`ELLINIFY_SOW_MOD_DIR`) and the new CLI side by side, and compares installed trees/hashes,
+`default.archcfg` bytes, style payloads/manifests/checks, restore behavior (untouched, partial),
+idempotent reinstall, preflight refusals, legacy v0.2 detection/restore, and legacy v0.1 manifest
+compatibility. Results are written to `evidence/parity/parity.log` and
+`evidence/parity/results.json`; the 14-scenario table and justified legacy differences are
+documented in [`parity-report.md`](parity-report.md). The harness requires `python3` (stdlib
+only), both mod repo checkouts, and a Rust build. `scripts/parity/parity.test.ts` (run by
+`test:scripts`) covers the pure comparison helpers without the mod repos.
+
+### Release verifier
+
+`bun run scripts/release/verify_rc.ts` runs the full release-candidate gate (environment probe +
+GitHub release asset probe, Rust fmt/clippy/tests, app typecheck/UI tests/script tests/build,
+payload fetch + verify, catalog validate/build deterministic/check, site typecheck/build/test,
+local HTTP server checks for catalog/mirror/GitHub URLs/pages, CLI real-payload E2E over HTTP
+catalog with real GitHub Releases payload downloads for both games including full→subtitles style
+switching, idempotent reinstall, restore, parity harness, root `bun run check`), writing
+`evidence/rc/*.log` and `evidence/rc/summary.json`. `scripts/release/verify_rc.test.ts` covers its
+pure helpers.
 
 ## How to add tests
 
@@ -119,14 +144,15 @@ comparison helpers without the legacy repo.
   only. Failure-injection stages are available via `InstallOptions::test_fail_stage`.
 - **API:** add a test in `crates/ellinify-api/tests/` using `AppPaths` pointing at temp dirs and
   `AppService` builders (`with_catalog_file`, `with_catalog_url`, `with_detect_env`,
-  `with_settings`). Use the committed payload zips or temp fixture zips.
+  `with_settings`). Use the fetched v0.2.0 payload zips (`bun run payloads:fetch`) or temp fixture
+  zips.
 - **CLI:** extend `crates/ellinify-cli/tests/cli.rs` using `std::process::Command` with temp
   config/cache/log dirs and fake fixtures; assert exit codes and stdout/stderr separation.
 - **Fixtures:** add options to `scripts/fixtures/make_fixtures.ts` and a test in
   `scripts/fixtures/fixtures.test.ts`; keep temp dirs isolated.
 - **Scripts/catalog/payloads:** add Bun tests under the relevant `scripts/<area>/` folder; keep
-  tests offline (use `file://` or local tiny HTTP servers, not the network). Every file in
-  `scripts/` matching `*.test.ts` runs via `bun run test:scripts`.
+  tests offline (use `file://` or local tiny HTTP servers and injected `fetchImpl` mocks, not the
+  network). Every file in `scripts/` matching `*.test.ts` runs via `bun run test:scripts`.
 - **Frontend:** colocate `*.test.tsx`/`*.test.ts` next to the feature; use the mock adapter or a
   custom `setApiAdapter` adapter; assert Greek copy/labels and accessibility roles. Add full-app
   flows under `src/test/integration/`.
@@ -147,16 +173,17 @@ comparison helpers without the legacy repo.
   `cfg(windows)`, but actual Windows execution / registry / NSIS install / UAC behavior is only
   exercised on Windows CI runners and real machines (not yet verified here).
 - **Real game installs / in-game confirmation:** prohibited and unavailable here; all engine tests
-  use fake games and the committed payloads. In-game confirmation of both localizations is still
+  use fake games and the real fetched payloads. In-game confirmation of both localizations is still
   pending.
 - **GitHub Actions execution and real release publishing:** workflows are validated statically
   and via `bash -n`; no runners are executed locally. Live domain/HTTPS/cloud deploy smoke tests
-  require the operator.
-- **Legacy parity full run:** needs the legacy reference repo at `ELLINIFY_LEGACY_DIR` (available
-  in this container) and Python 3; it does not run in CI (CI has no legacy repo). The pure helper
-  tests do run in `test:scripts`.
-- **Real payload rebuild:** `bun run payloads:build` needs the read-only legacy repo; the
-  committed zips mean `payloads:verify` works offline without it.
+  require the operator. Hosted catalog asset publication and AppImage build are operator steps.
+- **Payload fetch / GitHub network:** `payloads:fetch` downloads the v0.2.0 zips from the mod
+  repos' GitHub Releases (or copies from `ELLINIFY_PAYLOAD_CACHE`); CI and `bun run check` need
+  network once (or a warm cache). Unit tests themselves stay offline.
+- **Legacy parity full run:** needs both independent mod repo checkouts (available in this
+  container; optionally `ELLINIFY_SOM_MOD_DIR`/`ELLINIFY_SOW_MOD_DIR`) and Python 3; it does not
+  run in CI (CI has no mod repo checkouts). The pure helper tests do run in `test:scripts`.
 
 ## Evidence conventions
 

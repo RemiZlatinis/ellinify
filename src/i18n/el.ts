@@ -30,6 +30,7 @@ export const errorCodes = [
   "NOT_INSTALLED",
   "UNSUPPORTED_PLATFORM",
   "ARCHIVE_MODE_UNAVAILABLE",
+  "MOD_STYLE_UNKNOWN",
   "OPEN_PATH_FAILED",
   "IO_ERROR",
   "INTERNAL_ERROR",
@@ -141,7 +142,7 @@ export const el = {
     install: {
       not_installed: "Δεν έχει εγκατασταθεί",
       installed: "Εγκατεστημένη",
-      update_available: "Διαθέσιμη ενημέρωση",
+      update_available: "Ενημέρωση διαθέσιμη",
       needs_repair: "Χρειάζεται επιδιόρθωση",
       legacy_installed: "Παλαιότερη εγκατάσταση",
       backup_damaged: "Κατεστραμμένο αντίγραφο ασφαλείας",
@@ -213,6 +214,9 @@ export const el = {
     statusInfo: "Πληροφορία",
     externalLink: "Ανοίγει σε νέα καρτέλα",
     catalogBanner: "Ειδοποίηση καταλόγου",
+    updatesBanner: "Ενημερώσεις μεταφράσεων",
+    updatesAvailable: (count: number) => `Διαθέσιμες ενημερώσεις: ${count}`,
+    updateProgress: "Πρόοδος ενημέρωσης",
     sourceBadge: "Πηγή φακέλου",
     gameCard: "Κάρτα παιχνιδιού",
     modCard: "Κάρτα μετάφρασης",
@@ -346,6 +350,11 @@ export const el = {
       title: "Η λειτουργία αρχείου δεν διατίθεται",
       message: "Αυτό το παιχνίδι δεν υποστηρίζει τη λειτουργία αρχείου ή λείπει το απαραίτητο αρχείο μετάφρασης.",
       hint: "Χρησιμοποίησε την κανονική εγκατάσταση.",
+    },
+    MOD_STYLE_UNKNOWN: {
+      title: "Άγνωστο στυλ μετάφρασης",
+      message: "Το στυλ μετάφρασης που ζητήθηκε δεν υπάρχει στον κατάλογο.",
+      hint: "Διάλεξε ένα από τα διαθέσιμα στυλ (π.χ. Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι) και δοκίμασε ξανά.",
     },
     OPEN_PATH_FAILED: {
       title: "Δεν άνοιξε ο φάκελος",

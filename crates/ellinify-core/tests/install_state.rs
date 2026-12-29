@@ -58,6 +58,7 @@ fn check_items_ids_labels_and_failure_modes() {
             "archcfg_crlf",
             "archcfg_original_match",
             "config_matches_manifest",
+            "style",
         ]
     );
     for id in &ids {
@@ -79,6 +80,7 @@ fn check_items_ids_labels_and_failure_modes() {
         item_status(&report, "config_matches_manifest"),
         CheckItemStatus::Fail
     );
+    assert_eq!(item_status(&report, "style"), CheckItemStatus::Fail);
 
     let mod_ = fx.game.mods[0].clone();
     install_overlay(&fx.game_dir, &fx.game, &mod_, &fx.payload_dir).unwrap();
@@ -257,4 +259,39 @@ fn detect_state_foreign_overlay_and_legacy() {
     assert_eq!(state.status, InstallStatus::LegacyInstalled);
     assert!(state.check.is_none());
     assert!(state.message_el.is_some());
+}
+
+#[test]
+fn legacy_manifest_style_is_optional_and_exposed() {
+    for style in [None, Some("subtitles")] {
+        let tmp = tempfile::tempdir().unwrap();
+        let game_dir = testkit::make_som_legacy_installed(tmp.path().join("game"));
+        let manifest_path = game_dir.join("_greek_mod_backup/manifest.json");
+        let mut manifest: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+        match style {
+            Some(value) => manifest["style"] = serde_json::json!(value),
+            None => {
+                manifest.as_object_mut().unwrap().remove("style");
+            }
+        }
+        fs::write(
+            &manifest_path,
+            format!("{}\n", serde_json::to_string_pretty(&manifest).unwrap()),
+        )
+        .unwrap();
+        let files = testkit::fixture_payload_files_som();
+        let zip_path = testkit::write_payload_zip(tmp.path().join("payload.zip"), &files);
+        let game = testkit::som_built_game_with_zip("file:///ignored.zip", &zip_path);
+        let state = detect_install_state(&game_dir, &game, testkit::MOD_ID);
+        assert_eq!(state.status, InstallStatus::LegacyInstalled);
+        assert_eq!(
+            state.installed_style.as_deref(),
+            Some(style.unwrap_or("full"))
+        );
+        let legacy = ellinify_core::legacy::detect_legacy(&game_dir)
+            .unwrap()
+            .expect("legacy install info");
+        assert_eq!(legacy.style.as_deref(), Some(style.unwrap_or("full")));
+    }
 }

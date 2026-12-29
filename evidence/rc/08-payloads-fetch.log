@@ -1,0 +1,24 @@
+=== 08-payloads-fetch: bun run payloads:fetch (GitHub Releases payload zips) ===
+started_at: 2026-12-29T20:07:36.071Z
+finished_at: 2026-12-29T20:07:37.429Z
+repo_root: /home/remi/.t3/projects/ellinify
+site_url: http://127.0.0.1:8787
+source_date_epoch: 1798416000
+duration_ms: 1358
+
+$ bun run payloads:fetch
+  exit=0 (1327ms)
+  --- stdout ---
+    cached (verified) shadow-of-mordor-greek-0.2.0.zip
+    cached (verified) shadow-of-war-greek-0.2.0.zip
+    payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
+  --- stderr ---
+    $ bun run scripts/payloads/fetch.ts
+  [ok] payload zip present after fetch: catalog/payloads/shadow-of-mordor-greek-0.2.0.zip
+  [ok] fetched payload sha256 matches source: shadow-of-mordor-greek-0.2.0.zip
+  [ok] fetched payload size matches source: shadow-of-mordor-greek-0.2.0.zip
+  [ok] payload zip present after fetch: catalog/payloads/shadow-of-war-greek-0.2.0.zip
+  [ok] fetched payload sha256 matches source: shadow-of-war-greek-0.2.0.zip
+  [ok] fetched payload size matches source: shadow-of-war-greek-0.2.0.zip
+
+=== status: PASS ===

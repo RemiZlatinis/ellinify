@@ -3,40 +3,72 @@
   "game_id": "shadow-of-mordor-goty",
   "id": "greek-el",
   "name_el": "Ελληνικά (Κείμενο)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "released_at": "2026-12-29",
-  "summary_el": "Πλήρης ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY): μενού, HUD, οδηγίες, αντικείμενα, ικανότητες και υπότιτλοι. Η αγγλική φωνή παραμένει.",
+  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY) σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
   "payload": {
     "id": "shadow-of-mordor-greek",
-    "archive": "shadow-of-mordor-greek-0.1.0.zip"
+    "archive": "shadow-of-mordor-greek-0.2.0.zip",
+    "url": "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip"
   },
   "recipe": {
     "kind": "overlay",
-    "files": [
-      {
-        "payload_file": "globalresources_en.embb",
-        "dest": "el_overlay/globalbundles/globalresources_en.embb"
-      },
-      {
-        "payload_file": "font_latin.embb",
-        "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
-      }
-    ],
     "config_line": {
       "path": "x64/default.archcfg",
       "line": "..\\el_overlay",
       "strategy": "append_end",
       "require_crlf": true
     },
-    "compat_archive_mode": {
-      "kind": "som-archive",
-      "required_payload_files": [
-        "globalresources_en.embb",
-        "globalresources_en.bndlxml05",
-        "font_latin.embb",
-        "font_latin.bndlxml05"
-      ]
-    }
+    "styles": [
+      {
+        "id": "full",
+        "name_el": "Πλήρη ελληνικά",
+        "description_el": "Μενού, HUD, οδηγίες, αντικείμενα, ικανότητες, διάλογοι και υπότιτλοι στα ελληνικά.",
+        "files": [
+          {
+            "payload_file": "globalresources_en.embb",
+            "dest": "el_overlay/globalbundles/globalresources_en.embb"
+          },
+          {
+            "payload_file": "font_latin.embb",
+            "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+          }
+        ],
+        "compat_archive_mode": {
+          "kind": "som-archive",
+          "required_payload_files": [
+            "globalresources_en.embb",
+            "globalresources_en.bndlxml05",
+            "font_latin.embb",
+            "font_latin.bndlxml05"
+          ]
+        }
+      },
+      {
+        "id": "subtitles",
+        "name_el": "Μόνο υπότιτλοι & διάλογοι",
+        "description_el": "Διάλογοι, υπότιτλοι και ηχητικές λεζάντες στα ελληνικά· μενού, HUD, αντικείμενα και οδηγίες μένουν αγγλικά.",
+        "files": [
+          {
+            "payload_file": "globalresources_en.subtitles.embb",
+            "dest": "el_overlay/globalbundles/globalresources_en.embb"
+          },
+          {
+            "payload_file": "font_latin.embb",
+            "dest": "el_overlay/interface/bundles/gfx/font_latin.embb"
+          }
+        ],
+        "compat_archive_mode": {
+          "kind": "som-archive",
+          "required_payload_files": [
+            "globalresources_en.subtitles.embb",
+            "globalresources_en.subtitles.bndlxml05",
+            "font_latin.embb",
+            "font_latin.bndlxml05"
+          ]
+        }
+      }
+    ]
   },
   "backup": {
     "dir": "_ellinify_backup",
@@ -44,12 +76,22 @@
   },
   "notes_el": [
     "Στο Steam: Ιδιότητες → Γλώσσα → English. Η μετάφραση αντικαθιστά το αγγλικό κείμενο.",
+    "Δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου μενού, HUD και αντικείμενα μένουν αγγλικά. Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.",
     "Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το κείμενο.",
     "Καλύπτονται 27.863 συμβολοσειρές από την έκδοση GOTY. Κείμενα από DLC ή νεότερες εκδόσεις μπορεί να μείνουν αγγλικά.",
     "Η προεπιλογή χρησιμοποιεί overlay. Αν το παιχνίδι δεν το φορτώσει, δοκίμασε τη λειτουργία αρχείων (archive).",
     "Δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι· έχει δοκιμαστεί μόνο σε προσομοιωμένα αρχεία παιχνιδιού."
   ],
   "changelog_el": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-29",
+      "items_el": [
+        "Δύο στυλ μετάφρασης: «Πλήρη ελληνικά» και «Μόνο υπότιτλοι & διάλογοι» (μενού και HUD μένουν αγγλικά).",
+        "Βελτιώσεις ποιότητας μετάφρασης (π.χ. Μόρντορ, Καραγκόρ).",
+        "Ενημερωμένα αρχεία μετάφρασης και γραμματοσειράς (27.863 συμβολοσειρές)."
+      ]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-29",

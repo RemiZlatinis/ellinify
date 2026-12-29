@@ -181,7 +181,7 @@ describe("issue body, title and URL builders", () => {
     const url = buildIssueUrl(validInput);
     expect(url.startsWith(`${DEFAULT_GITHUB_URL}/issues/new?`)).toBe(true);
     const parsed = new URL(url);
-    expect(parsed.pathname).toBe("/ellinify/ellinify/issues/new");
+    expect(parsed.pathname).toBe("/RemiZlatinis/ellinify/issues/new");
     expect(parsed.searchParams.get("title")).toBe(buildIssueTitle(validInput));
     expect(parsed.searchParams.get("body")).toBe(buildIssueBody(validInput));
     expect(parsed.searchParams.has("template")).toBe(false);
@@ -334,7 +334,7 @@ describe("GitHub issue templates", () => {
     }
   });
 
-  test("config.yml keeps blank issues enabled and links to the requests page", () => {
+  test("config.yml keeps blank issues enabled and links to the real GitHub request form", () => {
     const text = readRepo(".github/ISSUE_TEMPLATE/config.yml");
     const doc = parseYaml(text) as unknown;
     expect(isRecord(doc)).toBe(true);
@@ -349,7 +349,10 @@ describe("GitHub issue templates", () => {
       expect(typeof link.url).toBe("string");
       const url = new URL(String(link.url));
       expect(url.protocol === "https:" || url.protocol === "http:").toBe(true);
-      expect(url.pathname).toBe("/requests/");
+      expect(url.origin).toBe("https://github.com");
+      expect(url.pathname).toBe("/RemiZlatinis/ellinify/issues/new");
+      expect(url.searchParams.get("template")).toBe("game-request.yml");
+      expect(String(link.url)).not.toContain("ellinify.example");
     }
   });
 });

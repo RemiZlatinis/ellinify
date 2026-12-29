@@ -3,9 +3,9 @@
   "payloads": [
     {
       "id": "shadow-of-mordor-greek",
-      "archive": "shadow-of-mordor-greek-0.1.0.zip",
-      "sha256": "61157d3aa0724090d36d93a3463ae30495aeb34c2fcab9ed3a921891175136a2",
-      "size": 2978714,
+      "archive": "shadow-of-mordor-greek-0.2.0.zip",
+      "sha256": "a1ea3beffc3794fc9c8f9f4658f2ab995693d1c3200992f0df8b7ca838648a1f",
+      "size": 4190229,
       "files": [
         {
           "name": "font_latin.bndlxml05",
@@ -19,21 +19,31 @@
         },
         {
           "name": "globalresources_en.bndlxml05",
-          "sha256": "13503edcbc54b3c46f50f46ae57e59816c36365f8911b67a499e2b44e400ef0e",
+          "sha256": "e17e0599389ce4cfbdb1b10a6077eaddb6b66957379f76a860bb2e5747588751",
           "size": 601
         },
         {
           "name": "globalresources_en.embb",
-          "sha256": "9d0ea22c17ab5b30d8568423e0c22f411aaca4a50a811fbfb2d4e2d1abbd60a2",
-          "size": 3951288
+          "sha256": "20de840e8a839c2f5a0dd87eb20c2a5c4db84990f51427c6a6ef81bf4f8f53d5",
+          "size": 3948224
+        },
+        {
+          "name": "globalresources_en.subtitles.bndlxml05",
+          "sha256": "f8d718d4d820d44df7b2b32141618bd23f769728bdb701e8a19b446e98175c8c",
+          "size": 601
+        },
+        {
+          "name": "globalresources_en.subtitles.embb",
+          "sha256": "9226f99e26ba9357cfeadc7660f431705e92044149e95de6715fdbe5910e9c70",
+          "size": 3816576
         }
       ]
     },
     {
       "id": "shadow-of-war-greek",
-      "archive": "shadow-of-war-greek-0.1.0.zip",
-      "sha256": "9655f2058d6f35d49078d26730ced46471802c75319c23089a62f35f58aa3604",
-      "size": 17241509,
+      "archive": "shadow-of-war-greek-0.2.0.zip",
+      "sha256": "e24ddd12e1c0196a12a329ae692c4d1909605273a74d1fce80f32dca0e449ef5",
+      "size": 19930416,
       "files": [
         {
           "name": "font_latin.bndl",
@@ -52,8 +62,13 @@
         },
         {
           "name": "string.strdb",
-          "sha256": "40dd0e65f2687b99ee9e92e894daf5edf632af05c2230c9e78441bf510e91bb9",
-          "size": 8610256
+          "sha256": "1dc74b62d4bf0e5ea8b0c20351ec1e050878e6d2b769747b4e7f25c5e8d5e3e1",
+          "size": 8601998
+        },
+        {
+          "name": "string.subtitles.strdb",
+          "sha256": "dbfdc4513a896a2611b1e5a70b242df6c4caca9dd8a60cfab2cc747924a0bca7",
+          "size": 8304660
         }
       ]
     }

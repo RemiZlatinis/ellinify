@@ -37,8 +37,10 @@ UI framework.
 
 ## Consequences
 
-- The engine can be developed and tested on Linux against fake game trees and the committed
-  payloads; CLI E2E and parity harness exercise the same API the desktop commands call.
+- The engine can be developed and tested on Linux against fake game trees and the real v0.2.0
+  payload zips fetched from the mod repositories' GitHub Releases; CLI E2E and parity harness
+  exercise the same API the desktop commands call. UI style switching and update flows
+  (startup catalog refresh, per-game update, «Ενημέρωση όλων») are tested through the same DTOs.
 - `src-tauri` compilation is verified only in CI (`cargo check` on Linux/Windows) and release
   workflow bundling; local contributors cannot compile the desktop shell without installing Tauri
   system dependencies.

@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 use crate::backup;
+use crate::catalog::resolve_recipe_style;
 use crate::config::{
     APP_VERSION, BACKUP_DIR, BACKUP_FILES_DIR, LEGACY_BACKUP_DIR, MANIFEST_FILE, OVERLAY_DIR,
 };
@@ -20,7 +21,8 @@ use crate::ltar05;
 use crate::types::{
     ArchiveEntryRecord, ArchiveRecord, BackedUpFile, BackupManifest, BuiltGame, BuiltMod,
     CheckItem, CheckItemStatus, CheckReport, CompatArchiveKind, CompatArchiveMode, InstallMode,
-    InstallStatus, LooseFileRecord, ManifestStatus, PayloadHash, RecipeKind, RestoreOutcome,
+    InstallStatus, LooseFileRecord, ManifestStatus, PayloadHash, RecipeKind, RecipeStyle,
+    RestoreOutcome,
 };
 
 pub const ARCHIVE_TARGET_FILES: &[&str] = &[
@@ -50,6 +52,15 @@ pub const ARCHIVE_LOOSE_FILES: &[(&str, &str)] = &[
 ];
 
 const REQUIRED_EMBB_ASSETS: [&str; 2] = ["globalresources_en.embb", "font_latin.embb"];
+
+const SUPPORTED_ARCHIVE_PAYLOAD_FILES: &[&str] = &[
+    "globalresources_en.embb",
+    "globalresources_en.bndlxml05",
+    "globalresources_en.subtitles.embb",
+    "globalresources_en.subtitles.bndlxml05",
+    "font_latin.embb",
+    "font_latin.bndlxml05",
+];
 const BACKEND_NAME: &str = "rust-ltar05";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,6 +97,7 @@ pub struct ArchiveStateReport {
     pub installed_mod_id: Option<String>,
     pub installed_version: Option<String>,
     pub installed_at: Option<String>,
+    pub installed_style: Option<String>,
     pub check: Option<CheckReport>,
 }
 
@@ -106,6 +118,7 @@ struct PlannedArchive {
 struct PlannedLoose {
     path: PathBuf,
     rel: String,
+    target: String,
     payload: String,
 }
 
@@ -157,9 +170,10 @@ fn recipe_kind_label(kind: RecipeKind) -> &'static str {
     }
 }
 
-fn archive_compat<'a>(
+fn archive_compat_for_style<'a>(
     game: &BuiltGame,
     game_mod: &'a BuiltMod,
+    style: &'a RecipeStyle,
 ) -> CoreResult<&'a CompatArchiveMode> {
     if game_mod.game_id != game.id {
         return Err(CoreError::game_unknown(format!(
@@ -167,10 +181,10 @@ fn archive_compat<'a>(
             game_mod.id, game_mod.game_id, game.id
         )));
     }
-    let Some(compat) = game_mod.recipe.compat_archive_mode.as_ref() else {
+    let Some(compat) = style.compat_archive_mode.as_ref() else {
         return Err(CoreError::archive_mode_unavailable(format!(
-            "mod {} for {} has no archive-mode recipe",
-            game_mod.id, game.id
+            "mod {} style {} for {} has no archive-mode recipe",
+            game_mod.id, style.id, game.id
         )));
     };
     if compat.kind != CompatArchiveKind::SomArchive {
@@ -181,10 +195,69 @@ fn archive_compat<'a>(
     Ok(compat)
 }
 
+fn has_archive_compat(game: &BuiltGame, game_mod: &BuiltMod) -> bool {
+    game_mod.game_id == game.id
+        && game_mod.recipe.styles.iter().any(|style| {
+            style
+                .compat_archive_mode
+                .as_ref()
+                .is_some_and(|compat| compat.kind == CompatArchiveKind::SomArchive)
+        })
+}
+
+fn resolve_archive_style<'a>(
+    game: &BuiltGame,
+    game_mod: &'a BuiltMod,
+    requested: Option<&str>,
+    installed: Option<&str>,
+) -> CoreResult<&'a RecipeStyle> {
+    let resolved_id = match requested {
+        Some(id) => Some(id),
+        None => installed.filter(|id| game_mod.recipe.styles.iter().any(|style| style.id == *id)),
+    };
+    let style = resolve_recipe_style(&game_mod.recipe, resolved_id)?;
+    archive_compat_for_style(game, game_mod, style)?;
+    Ok(style)
+}
+
+fn archive_payload_map(style: &RecipeStyle) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    let strings_payload = style
+        .files
+        .iter()
+        .find(|file| file.dest == "el_overlay/globalbundles/globalresources_en.embb")
+        .map(|file| file.payload_file.clone())
+        .or_else(|| {
+            style
+                .files
+                .iter()
+                .find(|file| {
+                    file.payload_file.starts_with("globalresources_en")
+                        && file.payload_file.ends_with(".embb")
+                })
+                .map(|file| file.payload_file.clone())
+        });
+    if let Some(strings) = strings_payload {
+        map.insert("globalresources_en.embb".to_string(), strings.clone());
+        if let Some(prefix) = strings.strip_suffix(".embb") {
+            map.insert(
+                "globalresources_en.bndlxml05".to_string(),
+                format!("{prefix}.bndlxml05"),
+            );
+        }
+    }
+    map.insert("font_latin.embb".to_string(), "font_latin.embb".to_string());
+    map.insert(
+        "font_latin.bndlxml05".to_string(),
+        "font_latin.bndlxml05".to_string(),
+    );
+    map
+}
+
 fn required_payload_names(compat: &CompatArchiveMode) -> CoreResult<Vec<String>> {
     let mut names: Vec<String> = Vec::new();
     for name in &compat.required_payload_files {
-        if !ARCHIVE_TARGET_FILES.contains(&name.as_str()) {
+        if !SUPPORTED_ARCHIVE_PAYLOAD_FILES.contains(&name.as_str()) {
             return Err(CoreError::archive_mode_unavailable(format!(
                 "unsupported required payload file for archive mode: {name}"
             )));
@@ -194,7 +267,12 @@ fn required_payload_names(compat: &CompatArchiveMode) -> CoreResult<Vec<String>>
         }
     }
     for must in REQUIRED_EMBB_ASSETS {
-        if !names.iter().any(|name| name == must) {
+        let present = names.iter().any(|name| {
+            name == must
+                || (must == "globalresources_en.embb"
+                    && name == "globalresources_en.subtitles.embb")
+        });
+        if !present {
             return Err(CoreError::archive_mode_unavailable(format!(
                 "archive mode requires payload file {must}"
             )));
@@ -649,12 +727,26 @@ fn rollback_modified(
 fn scan_and_plan(
     game_dir: &Path,
     required: &[String],
+    payload_map: &BTreeMap<String, String>,
     payloads: &BTreeMap<String, LoadedPayload>,
     archives: &[PathBuf],
 ) -> CoreResult<ScanResult> {
-    let mut target_by_lower: BTreeMap<String, String> = BTreeMap::new();
-    for name in required {
-        target_by_lower.insert(name.to_lowercase(), name.clone());
+    let mut target_by_lower: BTreeMap<String, (String, String)> = BTreeMap::new();
+    let mut loose_by_rel: Vec<(&str, String, String)> = Vec::new();
+    for (target, payload_name) in payload_map {
+        if required.iter().any(|name| name == payload_name) {
+            target_by_lower.insert(
+                target.to_lowercase(),
+                (target.clone(), payload_name.clone()),
+            );
+        }
+    }
+    for (rel, target) in ARCHIVE_LOOSE_FILES {
+        if let Some(payload_name) = payload_map.get(*target) {
+            if required.iter().any(|name| name == payload_name) {
+                loose_by_rel.push((*rel, (*target).to_string(), payload_name.clone()));
+            }
+        }
     }
     let mut plan_archives = Vec::new();
     let mut already = Vec::new();
@@ -675,7 +767,7 @@ fn scan_and_plan(
         let mut hits: Vec<(usize, String)> = Vec::new();
         for entry in &tables.entries {
             let lower_name = entry.name.to_lowercase();
-            if let Some(payload_name) = target_by_lower.get(&lower_name) {
+            if let Some((target_name, payload_name)) = target_by_lower.get(&lower_name) {
                 let matches_payload = match ltar05::extract_table_entry_file(&archive_path, entry) {
                     Ok(existing) => payloads
                         .get(payload_name)
@@ -683,7 +775,7 @@ fn scan_and_plan(
                     Err(_) => false,
                 };
                 if matches_payload {
-                    already.push(payload_name.clone());
+                    already.push(target_name.clone());
                 } else {
                     hits.push((entry.index, payload_name.clone()));
                 }
@@ -711,10 +803,7 @@ fn scan_and_plan(
 
     let mut plan_loose = Vec::new();
     let mut existing_loose: BTreeSet<String> = BTreeSet::new();
-    for (rel, payload_name) in ARCHIVE_LOOSE_FILES {
-        if !required.iter().any(|name| name == payload_name) {
-            continue;
-        }
+    for (rel, target, payload_name) in &loose_by_rel {
         let path = safe_game_file_path(game_dir, rel)?;
         let metadata = match fs::symlink_metadata(&path) {
             Ok(metadata) => metadata,
@@ -726,17 +815,18 @@ fn scan_and_plan(
                 "loose path is not a regular file: {rel}"
             )));
         }
-        existing_loose.insert((*payload_name).to_string());
+        existing_loose.insert(target.clone());
         let sha = sha256_file(&path)?;
         let payload_sha = payloads
-            .get(*payload_name)
+            .get(payload_name)
             .map(|loaded| loaded.sha256.as_str())
             .unwrap_or("");
         if sha != payload_sha {
             plan_loose.push(PlannedLoose {
                 path,
                 rel: (*rel).to_string(),
-                payload: (*payload_name).to_string(),
+                target: target.clone(),
+                payload: payload_name.clone(),
             });
         }
     }
@@ -744,11 +834,17 @@ fn scan_and_plan(
     let mut found: BTreeSet<String> = already.into_iter().collect();
     for archive in &plan_archives {
         for (_, payload_name) in &archive.hits {
-            found.insert(payload_name.clone());
+            if let Some(target) = payload_map
+                .iter()
+                .find(|(_, payload)| *payload == payload_name)
+                .map(|(target, _)| target)
+            {
+                found.insert(target.clone());
+            }
         }
     }
     for loose in &plan_loose {
-        found.insert(loose.payload.clone());
+        found.insert(loose.target.clone());
     }
     found.extend(existing_loose);
     if REQUIRED_EMBB_ASSETS
@@ -786,11 +882,7 @@ fn scan_and_plan(
                 lines.push(format!("  {item}"));
             }
         }
-        let loose_checked: Vec<&str> = ARCHIVE_LOOSE_FILES
-            .iter()
-            .filter(|(_, payload_name)| required.iter().any(|name| name == payload_name))
-            .map(|(rel, _)| *rel)
-            .collect();
+        let loose_checked: Vec<&str> = loose_by_rel.iter().map(|(rel, _, _)| *rel).collect();
         lines.push(format!("Loose paths checked: {}", loose_checked.join(", ")));
         lines.push(
             "This install may not be a layout archive mode understands. Try overlay mode, or run check."
@@ -800,10 +892,17 @@ fn scan_and_plan(
     }
 
     let mut warnings = Vec::new();
-    for name in ["globalresources_en.bndlxml05", "font_latin.bndlxml05"] {
-        if required.iter().any(|required_name| required_name == name) && !found.contains(name) {
+    for target in ["globalresources_en.bndlxml05", "font_latin.bndlxml05"] {
+        let Some(payload_name) = payload_map.get(target) else {
+            continue;
+        };
+        if required
+            .iter()
+            .any(|required_name| required_name == payload_name)
+            && !found.contains(target)
+        {
             warnings.push(format!(
-                "{name} not found in any archive or loose file; only the .embb will be replaced"
+                "{payload_name} not found in any archive or loose file; only the .embb will be replaced"
             ));
         }
     }
@@ -827,19 +926,39 @@ pub fn install_archive(
     game_mod: &BuiltMod,
     payload_dir: &Path,
 ) -> CoreResult<ArchiveInstallReport> {
-    let compat = archive_compat(game, game_mod)?;
-    let required = required_payload_names(compat)?;
+    install_archive_with_style(game_dir, game, game_mod, payload_dir, None)
+}
+
+pub fn install_archive_with_style(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    payload_dir: &Path,
+    style: Option<&str>,
+) -> CoreResult<ArchiveInstallReport> {
     if !game_dir.is_dir() {
         return Err(CoreError::game_dir_invalid(format!(
             "not a directory: {}",
             game_dir.display()
         )));
     }
+    let backup_dir = backup_dir_path(game_dir);
+    let backup_dir_exists = ensure_real_backup_dir(game_dir)?;
+    let preexisting_manifest = if backup_dir_exists {
+        Some(read_manifest_strict(game_dir)?)
+    } else {
+        None
+    };
+    let installed_style = preexisting_manifest
+        .as_ref()
+        .and_then(|manifest| manifest.style.clone());
+    let style = resolve_archive_style(game, game_mod, style, installed_style.as_deref())?;
+    let compat = archive_compat_for_style(game, game_mod, style)?;
+    let required = required_payload_names(compat)?;
+    let payload_map = archive_payload_map(style);
     let payloads = load_payloads(payload_dir, game_mod, &required)?;
     let desired = desired_manifest_payloads(game_mod, &required)?;
 
-    let backup_dir = backup_dir_path(game_dir);
-    let backup_dir_exists = ensure_real_backup_dir(game_dir)?;
     let mut existing_manifest: Option<BackupManifest> = None;
     if !backup_dir_exists {
         for legacy in &game_mod.backup.legacy_dirs {
@@ -853,7 +972,9 @@ pub fn install_archive(
         }
     }
     if backup_dir_exists {
-        let manifest = read_manifest_strict(game_dir)?;
+        let manifest = preexisting_manifest.ok_or_else(|| {
+            CoreError::backup_damaged("backup manifest missing while backup dir exists")
+        })?;
         if manifest.recipe_kind != RecipeKind::Archive {
             return Err(CoreError::backup_exists(format!(
                 "existing backup is for {} mode; restore it first",
@@ -905,7 +1026,7 @@ pub fn install_archive(
     }
 
     let archives = find_archives(game_dir)?;
-    let scan = scan_and_plan(game_dir, &required, &payloads, &archives)?;
+    let scan = scan_and_plan(game_dir, &required, &payload_map, &payloads, &archives)?;
     let plan_archives = scan.plan_archives;
     let plan_loose = scan.plan_loose;
     let warnings = scan.warnings;
@@ -915,9 +1036,14 @@ pub fn install_archive(
         if let Some(mut manifest) = existing_manifest.clone() {
             if manifest.status == ManifestStatus::Installed {
                 let want_version = game_mod.version.to_string();
-                if manifest.payloads != desired || manifest.mod_version != want_version {
+                let want_style = style.id.clone();
+                if manifest.payloads != desired
+                    || manifest.mod_version != want_version
+                    || manifest.style.as_deref() != Some(want_style.as_str())
+                {
                     manifest.payloads = desired;
                     manifest.mod_version = want_version.clone();
+                    manifest.style = Some(want_style);
                     manifest.updated_at = Utc::now();
                     write_manifest(game_dir, &manifest)?;
                 }
@@ -1008,6 +1134,7 @@ pub fn install_archive(
             mod_id: game_mod.id.clone(),
             mod_version: game_mod.version.to_string(),
             recipe_kind: RecipeKind::Archive,
+            style: Some(style.id.clone()),
             status: ManifestStatus::Installing,
             created_at: old_manifest.as_ref().map_or(now, |old| old.created_at),
             updated_at: now,
@@ -1365,27 +1492,27 @@ pub fn install_archive(
 }
 
 pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> CheckReport {
+    check_archive_with_style(game_dir, game, game_mod, None)
+}
+
+pub fn check_archive_with_style(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    requested_style: Option<&str>,
+) -> CheckReport {
     let mut items = Vec::new();
-    let compat = match archive_compat(game, game_mod) {
-        Ok(compat) => compat,
-        Err(error) => {
-            items.push(CheckItem::fail(
-                "archive_mode",
-                Some(error.detail().to_string()),
-            ));
-            return CheckReport::from_items(items);
-        }
-    };
-    let required = match required_payload_names(compat) {
-        Ok(required) => required,
-        Err(error) => {
-            items.push(CheckItem::fail(
-                "archive_mode",
-                Some(error.detail().to_string()),
-            ));
-            return CheckReport::from_items(items);
-        }
-    };
+    if !has_archive_compat(game, game_mod) {
+        let detail = game_mod
+            .recipe
+            .styles
+            .first()
+            .and_then(|style| archive_compat_for_style(game, game_mod, style).err())
+            .map(|error| error.detail().to_string())
+            .unwrap_or_else(|| "mod has no archive-mode recipe".to_string());
+        items.push(CheckItem::fail("archive_mode", Some(detail)));
+        return CheckReport::from_items(items);
+    }
     if !game_dir.is_dir() {
         items.push(CheckItem::fail(
             "game_dir",
@@ -1427,6 +1554,42 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
         ));
         return CheckReport::from_items(items);
     }
+    let installed_style = manifest.style.clone().unwrap_or_else(|| "full".to_string());
+    let style = match resolve_archive_style(
+        game,
+        game_mod,
+        requested_style,
+        Some(installed_style.as_str()),
+    ) {
+        Ok(style) => style,
+        Err(error) => {
+            items.push(CheckItem::fail(
+                "archive_mode",
+                Some(error.detail().to_string()),
+            ));
+            return CheckReport::from_items(items);
+        }
+    };
+    let compat = match archive_compat_for_style(game, game_mod, style) {
+        Ok(compat) => compat,
+        Err(error) => {
+            items.push(CheckItem::fail(
+                "archive_mode",
+                Some(error.detail().to_string()),
+            ));
+            return CheckReport::from_items(items);
+        }
+    };
+    let required = match required_payload_names(compat) {
+        Ok(required) => required,
+        Err(error) => {
+            items.push(CheckItem::fail(
+                "archive_mode",
+                Some(error.detail().to_string()),
+            ));
+            return CheckReport::from_items(items);
+        }
+    };
     if manifest.game_id == game.id && manifest.mod_id == game_mod.id {
         items.push(CheckItem::ok(
             "manifest",
@@ -1438,6 +1601,20 @@ pub fn check_archive(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> 
             Some(format!(
                 "manifest is for {}/{} (version {}), expected {}/{}",
                 manifest.game_id, manifest.mod_id, manifest.mod_version, game.id, game_mod.id
+            )),
+        ));
+    }
+    if installed_style == style.id {
+        items.push(CheckItem::ok(
+            "style",
+            Some(format!("installed style {}", style.id)),
+        ));
+    } else {
+        items.push(CheckItem::fail(
+            "style",
+            Some(format!(
+                "installed style is {:?}, expected {:?}",
+                installed_style, style.id
             )),
         ));
     }
@@ -1680,16 +1857,14 @@ pub fn detect_archive_state(
             game_dir.display()
         )));
     }
-    if archive_compat(game, game_mod)
-        .and_then(required_payload_names)
-        .is_err()
-    {
+    if !has_archive_compat(game, game_mod) {
         return Ok(ArchiveStateReport {
             status: InstallStatus::Unsupported,
             mode: None,
             installed_mod_id: None,
             installed_version: None,
             installed_at: None,
+            installed_style: None,
             check: None,
         });
     }
@@ -1703,6 +1878,7 @@ pub fn detect_archive_state(
                 installed_mod_id: None,
                 installed_version: None,
                 installed_at: None,
+                installed_style: None,
                 check: Some(check),
             });
         }
@@ -1714,6 +1890,7 @@ pub fn detect_archive_state(
             installed_mod_id: None,
             installed_version: None,
             installed_at: None,
+            installed_style: None,
             check: None,
         });
     }
@@ -1727,6 +1904,7 @@ pub fn detect_archive_state(
                 installed_mod_id: None,
                 installed_version: None,
                 installed_at: None,
+                installed_style: None,
                 check: Some(check),
             });
         }
@@ -1734,6 +1912,7 @@ pub fn detect_archive_state(
     let installed_mod_id = Some(manifest.mod_id.clone());
     let installed_version = Some(manifest.mod_version.clone());
     let installed_at = Some(manifest.created_at.to_rfc3339());
+    let installed_style = Some(manifest.style.clone().unwrap_or_else(|| "full".to_string()));
     if manifest.recipe_kind != RecipeKind::Archive {
         return Ok(ArchiveStateReport {
             status: InstallStatus::NotInstalled,
@@ -1741,6 +1920,7 @@ pub fn detect_archive_state(
             installed_mod_id,
             installed_version,
             installed_at,
+            installed_style,
             check: None,
         });
     }
@@ -1756,8 +1936,12 @@ pub fn detect_archive_state(
     } else if !check.ok {
         InstallStatus::NeedsRepair
     } else {
-        let desired = required_payload_names(archive_compat(game, game_mod)?)
-            .and_then(|required| desired_manifest_payloads(game_mod, &required));
+        let desired = resolve_archive_style(game, game_mod, None, installed_style.as_deref())
+            .and_then(|style| {
+                let compat = archive_compat_for_style(game, game_mod, style)?;
+                let required = required_payload_names(compat)?;
+                desired_manifest_payloads(game_mod, &required)
+            });
         match desired {
             Ok(desired)
                 if manifest.mod_version == game_mod.version.to_string()
@@ -1774,6 +1958,7 @@ pub fn detect_archive_state(
         installed_mod_id,
         installed_version,
         installed_at,
+        installed_style,
         check: Some(check),
     })
 }

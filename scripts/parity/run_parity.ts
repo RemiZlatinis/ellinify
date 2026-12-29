@@ -14,16 +14,17 @@ import {
   compareSnapshots,
   compareTreesAcrossInstallers,
   extractJsonObject,
-  LEGACY_ROOT,
   REPO_ROOT,
   runCmd,
   sha256File,
   snapshotDigest,
   snapshotTree,
   SOM_GAME_ID,
+  SOM_MOD_ROOT,
   SOM_STOCK_ARCHCFG,
   SOW_ARCHIVE_FILES,
   SOW_GAME_ID,
+  SOW_MOD_ROOT,
   SOW_STOCK_ARCHCFG,
   type CmdResult,
   type ParityKind,
@@ -65,8 +66,14 @@ interface Pair {
   original: TreeSnapshot;
 }
 
+interface CatalogStyleInfo {
+  id: string;
+  files: Array<{ dest: string; payloadName: string; sha256: string; size: number }>;
+}
+
 interface CatalogModInfo {
-  dests: Array<{ dest: string; payloadName: string; sha256: string; size: number }>;
+  styles: Record<string, CatalogStyleInfo>;
+  styleOrder: string[];
   payloads: Record<string, { sha256: string; size: number }>;
 }
 
@@ -124,16 +131,18 @@ function gameIdFor(kind: ParityKind): string {
   return kind === "som" ? SOM_GAME_ID : SOW_GAME_ID;
 }
 
-function legacyTool(kind: ParityKind): { script: string; payloadDir: string } {
+function legacyTool(kind: ParityKind): { root: string; script: string; payloadDir: string } {
   if (kind === "som") {
     return {
-      script: join(LEGACY_ROOT, "dist/shadow-of-mordor-greek/tools/install.py"),
-      payloadDir: join(LEGACY_ROOT, "dist/shadow-of-mordor-greek/payload"),
+      root: SOM_MOD_ROOT,
+      script: join(SOM_MOD_ROOT, "tools/install.py"),
+      payloadDir: join(SOM_MOD_ROOT, "payload"),
     };
   }
   return {
-    script: join(LEGACY_ROOT, "dist-sow/shadow-of-war-greek/tools/sow_install.py"),
-    payloadDir: join(LEGACY_ROOT, "dist-sow/shadow-of-war-greek/payload"),
+    root: SOW_MOD_ROOT,
+    script: join(SOW_MOD_ROOT, "tools/sow_install.py"),
+    payloadDir: join(SOW_MOD_ROOT, "payload"),
   };
 }
 
@@ -181,9 +190,11 @@ function newInstall(
   kind: ParityKind,
   gameDir: string,
   mode?: "overlay" | "archive",
+  style?: string,
 ): CmdResult {
   const args = ["install", "--game-id", gameIdFor(kind), "--game-dir", gameDir];
   if (mode) args.push("--mode", mode);
+  if (style) args.push("--style", style);
   args.push("--json");
   return runNewCli(ctx, app, args);
 }
@@ -224,10 +235,12 @@ function legacyInstall(
   kind: ParityKind,
   gameDir: string,
   mode?: "overlay" | "archive",
+  style?: string,
 ): CmdResult {
   const tool = legacyTool(kind);
   const args = [tool.script, "--game-dir", gameDir, "--payload-dir", tool.payloadDir];
   if (kind === "som") args.push("--mode", mode ?? "overlay");
+  if (style) args.push("--style", style);
   return runCmd("python3", args);
 }
 
@@ -235,6 +248,7 @@ function legacyCheck(
   kind: ParityKind,
   gameDir: string,
   mode?: "overlay" | "archive",
+  style?: string,
 ): CmdResult {
   const tool = legacyTool(kind);
   const args = [
@@ -246,6 +260,7 @@ function legacyCheck(
     "--check",
   ];
   if (kind === "som") args.push("--mode", mode ?? "overlay");
+  if (style) args.push("--style", style);
   return runCmd("python3", args);
 }
 
@@ -369,6 +384,7 @@ function verifyOverlayState(
   tree: string,
   label: string,
   checks: Check[],
+  styleId: string,
 ): void {
   const stateDiffs: string[] = [];
   const configPath = join(tree, "x64/default.archcfg");
@@ -377,24 +393,28 @@ function verifyOverlayState(
   if (config !== expectedConfig) {
     stateDiffs.push(`${label}: default.archcfg bytes differ from expected installed config`);
   }
-  const mod = ctx.catalogMods[kind];
-  for (const dest of mod.dests) {
-    const path = join(tree, dest.dest);
-    if (!existsSync(path)) {
-      stateDiffs.push(`${label}: missing overlay file ${dest.dest}`);
-      continue;
-    }
-    const sha = sha256File(path);
-    if (sha !== dest.sha256) {
-      stateDiffs.push(
-        `${label}: overlay file ${dest.dest} sha256 ${sha.slice(0, 12)} != payload ${dest.sha256.slice(0, 12)}`,
-      );
+  const style = ctx.catalogMods[kind].styles[styleId];
+  if (!style) {
+    stateDiffs.push(`${label}: catalog has no style ${styleId}`);
+  } else {
+    for (const dest of style.files) {
+      const path = join(tree, dest.dest);
+      if (!existsSync(path)) {
+        stateDiffs.push(`${label}: missing overlay file ${dest.dest}`);
+        continue;
+      }
+      const sha = sha256File(path);
+      if (sha !== dest.sha256) {
+        stateDiffs.push(
+          `${label}: overlay file ${dest.dest} sha256 ${sha.slice(0, 12)} != payload ${dest.payloadName} ${dest.sha256.slice(0, 12)}`,
+        );
+      }
     }
   }
   for (const diff of stateDiffs) log(`  diff: ${diff}`);
   recordCheck(
     checks,
-    `${label} installed tree matches expected config + payload hashes`,
+    `${label} installed tree matches expected config + ${styleId} payload hashes`,
     stateDiffs.length === 0,
     stateDiffs.length === 0 ? null : stateDiffs[0],
   );
@@ -407,14 +427,15 @@ function verifyCheckParity(
   pair: { legacyDir: string; newDir: string },
   mode: "overlay" | "archive",
   checks: Check[],
+  styleId?: string,
 ): void {
-  const legacy = legacyCheck(kind, pair.legacyDir, mode);
+  const legacy = legacyCheck(kind, pair.legacyDir, mode, styleId);
   logCommandResult(legacy);
   const legacyOk =
     legacy.code === 0 && legacy.stdout.includes("RESULT: installed and verified");
   recordCheck(
     checks,
-    `${kind} legacy --check passes`,
+    `${kind} legacy --check passes${styleId ? ` (${styleId})` : ""}`,
     legacyOk,
     `exit=${legacy.code}, output=${legacyOk ? "installed and verified" : legacy.stdout.trim().split("\n").slice(-3).join(" | ")}`,
   );
@@ -424,15 +445,19 @@ function verifyCheckParity(
   const state = parseNewState(newer);
   const installState = modInstallState(state, gameIdFor(kind));
   const checkReport = checkObject(installState?.check);
+  const styleOk = styleId === undefined || installState?.installedStyle === styleId;
+  const modeOk = installState?.mode === mode;
   const newOk =
     newer.code === 0 &&
     installState?.status === "installed" &&
-    checkReport?.ok === true;
+    checkReport?.ok === true &&
+    styleOk &&
+    modeOk;
   recordCheck(
     checks,
-    `${kind} new CLI check --json passes with status installed`,
+    `${kind} new CLI check --json passes with status installed${styleId ? ` (${styleId})` : ""}`,
     newOk,
-    `exit=${newer.code}, status=${String(installState?.status)}, check.ok=${String(checkReport?.ok)}`,
+    `exit=${newer.code}, status=${String(installState?.status)}, mode=${String(installState?.mode)}, style=${String(installState?.installedStyle)}, check.ok=${String(checkReport?.ok)}`,
   );
   if (!newer.code && newer.stdout.trim().length > 0 && !state) {
     recordCheck(checks, `${kind} new CLI check output is valid JSON`, false);
@@ -462,12 +487,17 @@ async function runScenario(
   return { id, title, ok, checks, diffs, notes, error };
 }
 
-function scenarioOverlayInstall(ctx: HarnessContext, kind: ParityKind, number: number): Promise<ScenarioResult> {
-  const id = `${number}-${kind}-overlay-install`;
-  const title = `${kind === "som" ? "Shadow of Mordor" : "Shadow of War"} overlay fresh install`;
+function scenarioOverlayInstall(
+  ctx: HarnessContext,
+  kind: ParityKind,
+  styleId: string,
+  number: number,
+): Promise<ScenarioResult> {
+  const id = `${number}-${kind}-overlay-${styleId}`;
+  const title = `${kind === "som" ? "Shadow of Mordor" : "Shadow of War"} overlay fresh install (${styleId})`;
   return runScenario(id, title, (checks, diffs, notes) => {
     const pair = setupPair(ctx, id, kind, "overlay");
-    const legacy = legacyInstall(kind, pair.legacyDir, "overlay");
+    const legacy = legacyInstall(kind, pair.legacyDir, "overlay", styleId);
     logCommandResult(legacy);
     recordCheck(
       checks,
@@ -477,20 +507,29 @@ function scenarioOverlayInstall(ctx: HarnessContext, kind: ParityKind, number: n
     );
 
     const app = newAppDir(ctx, `${id}-new`);
-    const newer = newInstall(ctx, app, kind, pair.newDir);
+    const newer = newInstall(ctx, app, kind, pair.newDir, undefined, styleId);
     logCommandResult(newer);
     const result = parseInstallResult(newer);
     const checkReport = checkObject(result?.check);
+    const installState = modInstallState(checkObject(result?.state), gameIdFor(kind));
     recordCheck(
       checks,
       "new CLI overlay install succeeds with check.ok",
       newer.code === 0 && checkReport?.ok === true,
       `exit=${newer.code}, check.ok=${String(checkReport?.ok)}`,
     );
+    recordCheck(
+      checks,
+      `new CLI reports installed style ${styleId}`,
+      installState?.status === "installed" &&
+        installState?.mode === "overlay" &&
+        installState?.installedStyle === styleId,
+      `status=${String(installState?.status)}, mode=${String(installState?.mode)}, style=${String(installState?.installedStyle)}`,
+    );
     if (!result) diffs.push("new CLI install stdout is not valid JSON");
 
-    verifyOverlayState(ctx, kind, pair.legacyDir, "legacy", checks);
-    verifyOverlayState(ctx, kind, pair.newDir, "new", checks);
+    verifyOverlayState(ctx, kind, pair.legacyDir, "legacy", checks, styleId);
+    verifyOverlayState(ctx, kind, pair.newDir, "new", checks, styleId);
 
     const legacyConfig = readFileSync(join(pair.legacyDir, "x64/default.archcfg"));
     const newConfig = readFileSync(join(pair.newDir, "x64/default.archcfg"));
@@ -505,7 +544,100 @@ function scenarioOverlayInstall(ctx: HarnessContext, kind: ParityKind, number: n
     diffs.push(...cross.diffs);
     notes.push(...cross.notes);
 
-    verifyCheckParity(ctx, kind, app, pair, "overlay", checks);
+    verifyCheckParity(ctx, kind, app, pair, "overlay", checks, styleId);
+  });
+}
+
+function scenarioStyleSwitch(
+  ctx: HarnessContext,
+  kind: ParityKind,
+  number: number,
+): Promise<ScenarioResult> {
+  const id = `${number}-${kind}-style-switch`;
+  const title = `${kind === "som" ? "Shadow of Mordor" : "Shadow of War"} style switching full → subtitles → full`;
+  return runScenario(id, title, (checks, diffs, notes) => {
+    const pair = setupPair(ctx, id, kind, "overlay");
+    const app = newAppDir(ctx, `${id}-new`);
+    const sequence = ["full", "subtitles", "full"];
+    for (const styleId of sequence) {
+      const legacy = legacyInstall(kind, pair.legacyDir, "overlay", styleId);
+      logCommandResult(legacy);
+      recordCheck(
+        checks,
+        `legacy install (${styleId}) succeeds`,
+        legacy.code === 0 && legacy.stdout.includes("installed OK"),
+        `exit=${legacy.code}`,
+      );
+      const newer = newInstall(ctx, app, kind, pair.newDir, undefined, styleId);
+      logCommandResult(newer);
+      const result = parseInstallResult(newer);
+      const checkReport = checkObject(result?.check);
+      const installState = modInstallState(checkObject(result?.state), gameIdFor(kind));
+      recordCheck(
+        checks,
+        `new CLI install (${styleId}) succeeds with check.ok and style ${styleId}`,
+        newer.code === 0 &&
+          checkReport?.ok === true &&
+          installState?.status === "installed" &&
+          installState?.installedStyle === styleId,
+        `exit=${newer.code}, check.ok=${String(checkReport?.ok)}, style=${String(installState?.installedStyle)}`,
+      );
+      verifyOverlayState(ctx, kind, pair.legacyDir, `legacy(${styleId})`, checks, styleId);
+      verifyOverlayState(ctx, kind, pair.newDir, `new(${styleId})`, checks, styleId);
+
+      const legacyConfig = readFileSync(join(pair.legacyDir, "x64/default.archcfg"));
+      const newConfig = readFileSync(join(pair.newDir, "x64/default.archcfg"));
+      recordCheck(
+        checks,
+        `default.archcfg bytes identical legacy vs new (${styleId})`,
+        legacyConfig.equals(newConfig),
+        `legacy sha=${sha256File(join(pair.legacyDir, "x64/default.archcfg")).slice(0, 12)}, new sha=${sha256File(join(pair.newDir, "x64/default.archcfg")).slice(0, 12)}`,
+      );
+      const cross = compareTreesAcrossInstallers(pair.legacyDir, pair.newDir);
+      diffs.push(...withSnapshotDiffPrefix(`${styleId} cross-installer`, cross.diffs));
+      notes.push(...cross.notes);
+      verifyCheckParity(ctx, kind, app, pair, "overlay", checks, styleId);
+    }
+
+    // Restore after the style switches still returns the exact original tree.
+    const legacyRestoreRes = legacyRestore(kind, pair.legacyDir);
+    logCommandResult(legacyRestoreRes);
+    recordCheck(
+      checks,
+      "legacy restore after style switches succeeds",
+      legacyRestoreRes.code === 0 &&
+        legacyRestoreRes.stdout.includes("RESULT: restored to original"),
+      `exit=${legacyRestoreRes.code}`,
+    );
+    const newRestoreRes = newRestore(ctx, app, kind, pair.newDir);
+    logCommandResult(newRestoreRes);
+    const restoreJson = extractJsonObject(newRestoreRes.stdout) as Record<string, unknown> | null;
+    recordCheck(
+      checks,
+      "new restore after style switches reports app/restored",
+      newRestoreRes.code === 0 &&
+        restoreJson?.kind === "app" &&
+        restoreJson?.outcome === "restored" &&
+        restoreJson?.keptBackup === false,
+      summarizeJson(restoreJson),
+    );
+    const legacyFinal = snapshotTree(pair.legacyDir);
+    const newFinal = snapshotTree(pair.newDir);
+    const legacyVsOriginal = compareSnapshots(legacyFinal, pair.original, "legacy-final", "original");
+    const newVsOriginal = compareSnapshots(newFinal, pair.original, "new-final", "original");
+    const legacyVsNew = compareSnapshots(newFinal, legacyFinal, "new-final", "legacy-final");
+    diffs.push(...withSnapshotDiffPrefix(`${kind} final legacy vs original`, legacyVsOriginal));
+    diffs.push(...withSnapshotDiffPrefix(`${kind} final new vs original`, newVsOriginal));
+    diffs.push(...withSnapshotDiffPrefix(`${kind} final new vs legacy`, legacyVsNew));
+    recordCheck(
+      checks,
+      "restores after style switches are byte-identical to original and each other",
+      legacyVsOriginal.length === 0 &&
+        newVsOriginal.length === 0 &&
+        legacyVsNew.length === 0 &&
+        snapshotDigest(newFinal) === snapshotDigest(pair.original),
+      `legacy=${snapshotDigest(legacyFinal).slice(0, 12)} new=${snapshotDigest(newFinal).slice(0, 12)} original=${snapshotDigest(pair.original).slice(0, 12)}`,
+    );
   });
 }
 
@@ -531,9 +663,42 @@ function archiveNames(dir: string): string[] {
     .sort();
 }
 
-function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "3-som-archive-mode";
-  const title = "Shadow of Mordor archive mode (LTAR v3 patch + restore)";
+function archiveTargetPayloadMap(
+  mod: CatalogModInfo,
+  styleId: string,
+): Record<string, string> | null {
+  const style = mod.styles[styleId];
+  if (!style) return null;
+  const stringsFile =
+    style.files.find(
+      (file) => file.dest === "el_overlay/globalbundles/globalresources_en.embb",
+    ) ??
+    style.files.find(
+      (file) =>
+        file.payloadName.startsWith("globalresources_en") &&
+        file.payloadName.endsWith(".embb"),
+    );
+  if (!stringsFile) return null;
+  const prefix = stringsFile.payloadName.slice(0, -".embb".length);
+  const map: Record<string, string> = {
+    "globalresources_en.embb": stringsFile.payloadName,
+    "font_latin.embb": "font_latin.embb",
+  };
+  const manifestName = `${prefix}.bndlxml05`;
+  if (mod.payloads[manifestName]) map["globalresources_en.bndlxml05"] = manifestName;
+  if (mod.payloads["font_latin.bndlxml05"]) {
+    map["font_latin.bndlxml05"] = "font_latin.bndlxml05";
+  }
+  return map;
+}
+
+function scenarioArchiveMode(
+  ctx: HarnessContext,
+  styleId: string,
+  number: number,
+): Promise<ScenarioResult> {
+  const id = `${number}-som-archive-${styleId}`;
+  const title = `Shadow of Mordor archive mode (${styleId}, LTAR v3 patch + restore)`;
   return runScenario(id, title, (checks, diffs, notes) => {
     const pair = setupPair(ctx, id, "som", "archive");
     const names = archiveNames(pair.legacyDir);
@@ -545,7 +710,7 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
       originalInspect.set(name, inspectArchive(join(pair.legacyDir, name)));
     }
 
-    const legacy = legacyInstall("som", pair.legacyDir, "archive");
+    const legacy = legacyInstall("som", pair.legacyDir, "archive", styleId);
     logCommandResult(legacy);
     recordCheck(
       checks,
@@ -555,7 +720,7 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
     );
 
     const app = newAppDir(ctx, `${id}-new`);
-    const newer = newInstall(ctx, app, "som", pair.newDir, "archive");
+    const newer = newInstall(ctx, app, "som", pair.newDir, "archive", styleId);
     logCommandResult(newer);
     const result = parseInstallResult(newer);
     const checkReport = checkObject(result?.check);
@@ -571,9 +736,11 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
     );
     recordCheck(
       checks,
-      "new CLI archive install mode reported as archive",
-      installState?.mode === "archive" && installState?.status === "installed",
-      `status=${String(installState?.status)}, mode=${String(installState?.mode)}`,
+      "new CLI archive install mode/style reported as archive + requested style",
+      installState?.mode === "archive" &&
+        installState?.status === "installed" &&
+        installState?.installedStyle === styleId,
+      `status=${String(installState?.status)}, mode=${String(installState?.mode)}, style=${String(installState?.installedStyle)}`,
     );
 
     const stockConfig = Buffer.from(SOM_STOCK_ARCHCFG, "utf8");
@@ -590,15 +757,15 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
     for (const [name, meta] of Object.entries(ctx.catalogMods.som.payloads)) {
       payloadHashes.set(name, meta.sha256);
     }
-    const targetNames = new Set([
-      "globalresources_en.embb",
-      "globalresources_en.bndlxml05",
-      "font_latin.embb",
-      "font_latin.bndlxml05",
-    ]);
-    for (const name of targetNames) {
-      if (!payloadHashes.has(name)) {
-        diffs.push(`catalog payload is missing archive target ${name}`);
+    const targetPayloadMap = archiveTargetPayloadMap(ctx.catalogMods.som, styleId);
+    if (!targetPayloadMap) {
+      diffs.push(`catalog style ${styleId} has no archive strings payload mapping`);
+      return;
+    }
+    const targetNames = new Set(Object.keys(targetPayloadMap));
+    for (const [entryName, payloadName] of Object.entries(targetPayloadMap)) {
+      if (!payloadHashes.has(payloadName)) {
+        diffs.push(`catalog payload is missing archive target ${entryName} -> ${payloadName}`);
       }
     }
     const payloadDir = legacyTool("som").payloadDir;
@@ -644,16 +811,19 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
         }
         const basename = String(le.path).split("\\").pop() ?? "";
         if (targetNames.has(basename)) {
-          const expectedSha = payloadHashes.get(basename)!;
+          const payloadName = targetPayloadMap[basename]!;
+          const expectedSha = payloadHashes.get(payloadName)!;
           if (String(le.data_sha256) !== expectedSha || String(ne.data_sha256) !== expectedSha) {
             logicalDiffs.push(
-              `${name} target ${String(le.path)} not real payload: legacy=${String(le.data_sha256)} new=${String(ne.data_sha256)} expected=${expectedSha}`,
+              `${name} target ${String(le.path)} not real payload ${payloadName}: legacy=${String(le.data_sha256)} new=${String(ne.data_sha256)} expected=${expectedSha}`,
             );
           }
-          if (existsSync(join(payloadDir, basename))) {
-            const payloadSha = sha256File(join(payloadDir, basename));
+          if (!existsSync(join(payloadDir, payloadName))) {
+            logicalDiffs.push(`${name} payload dir missing ${payloadName}`);
+          } else {
+            const payloadSha = sha256File(join(payloadDir, payloadName));
             if (payloadSha !== expectedSha) {
-              logicalDiffs.push(`${name} payload dir file ${basename} hash mismatch`);
+              logicalDiffs.push(`${name} payload dir file ${payloadName} hash mismatch`);
             }
           }
         } else {
@@ -733,7 +903,7 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
     diffs.push(...cross.diffs);
     notes.push(...cross.notes);
 
-    verifyCheckParity(ctx, "som", app, pair, "archive", checks);
+    verifyCheckParity(ctx, "som", app, pair, "archive", checks, styleId);
 
     const legacyRestoreRes = legacyRestore("som", pair.legacyDir);
     logCommandResult(legacyRestoreRes);
@@ -779,17 +949,17 @@ function scenarioArchiveMode(ctx: HarnessContext): Promise<ScenarioResult> {
 }
 
 function scenarioReinstall(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "4-reinstall-idempotent";
-  const title = "Reinstall / idempotency both games";
+  const id = "9-reinstall-idempotent";
+  const title = "Reinstall / idempotency both games (full style)";
   return runScenario(id, title, (checks, diffs, notes) => {
     for (const kind of ["som", "sow"] as ParityKind[]) {
       const pair = setupPair(ctx, `${id}-${kind}`, kind, "overlay");
       const app = newAppDir(ctx, `${id}-${kind}-new`);
 
-      const legacyFirst = legacyInstall(kind, pair.legacyDir, "overlay");
+      const legacyFirst = legacyInstall(kind, pair.legacyDir, "overlay", "full");
       logCommandResult(legacyFirst);
       recordCheck(checks, `${kind} legacy first install succeeds`, legacyFirst.code === 0, `exit=${legacyFirst.code}`);
-      const newFirst = newInstall(ctx, app, kind, pair.newDir);
+      const newFirst = newInstall(ctx, app, kind, pair.newDir, undefined, "full");
       logCommandResult(newFirst);
       recordCheck(
         checks,
@@ -800,7 +970,7 @@ function scenarioReinstall(ctx: HarnessContext): Promise<ScenarioResult> {
       const legacyAfterFirst = snapshotTree(pair.legacyDir);
       const newAfterFirst = snapshotTree(pair.newDir);
 
-      const legacySecond = legacyInstall(kind, pair.legacyDir, "overlay");
+      const legacySecond = legacyInstall(kind, pair.legacyDir, "overlay", "full");
       logCommandResult(legacySecond);
       recordCheck(
         checks,
@@ -808,7 +978,7 @@ function scenarioReinstall(ctx: HarnessContext): Promise<ScenarioResult> {
         legacySecond.code === 0 && legacySecond.stdout.includes("already installed and up to date"),
         `exit=${legacySecond.code}`,
       );
-      const newSecond = newInstall(ctx, app, kind, pair.newDir);
+      const newSecond = newInstall(ctx, app, kind, pair.newDir, undefined, "full");
       logCommandResult(newSecond);
       const secondResult = parseInstallResult(newSecond);
       recordCheck(
@@ -834,22 +1004,22 @@ function scenarioReinstall(ctx: HarnessContext): Promise<ScenarioResult> {
       const cross = compareTreesAcrossInstallers(pair.legacyDir, pair.newDir);
       diffs.push(...withSnapshotDiffPrefix(`${kind} cross-installer after reinstall`, cross.diffs));
       notes.push(...cross.notes);
-      verifyCheckParity(ctx, kind, app, pair, "overlay", checks);
+      verifyCheckParity(ctx, kind, app, pair, "overlay", checks, "full");
     }
   });
 }
 
 function scenarioRestoreUntouched(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "5-restore-untouched";
-  const title = "Restore untouched byte-identical both games";
+  const id = "10-restore-untouched";
+  const title = "Restore untouched byte-identical both games (full style)";
   return runScenario(id, title, (checks, diffs, notes) => {
     for (const kind of ["som", "sow"] as ParityKind[]) {
       const pair = setupPair(ctx, `${id}-${kind}`, kind, "overlay");
       const app = newAppDir(ctx, `${id}-${kind}-new`);
-      const legacy = legacyInstall(kind, pair.legacyDir, "overlay");
+      const legacy = legacyInstall(kind, pair.legacyDir, "overlay", "full");
       logCommandResult(legacy);
       recordCheck(checks, `${kind} legacy install before restore succeeds`, legacy.code === 0, `exit=${legacy.code}`);
-      const newer = newInstall(ctx, app, kind, pair.newDir);
+      const newer = newInstall(ctx, app, kind, pair.newDir, undefined, "full");
       logCommandResult(newer);
       recordCheck(checks, `${kind} new install before restore succeeds`, newer.code === 0, `exit=${newer.code}`);
 
@@ -902,16 +1072,16 @@ function appendOtherModLine(config: Buffer): Buffer {
 }
 
 function scenarioRestorePartial(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "6-restore-partial-other-mod";
+  const id = "11-restore-partial-other-mod";
   const title = "Restore with another mod line added after install";
   return runScenario(id, title, (checks, diffs, notes) => {
     for (const kind of ["som", "sow"] as ParityKind[]) {
       const pair = setupPair(ctx, `${id}-${kind}`, kind, "overlay");
       const app = newAppDir(ctx, `${id}-${kind}-new`);
-      const legacy = legacyInstall(kind, pair.legacyDir, "overlay");
+      const legacy = legacyInstall(kind, pair.legacyDir, "overlay", "full");
       logCommandResult(legacy);
       recordCheck(checks, `${kind} legacy install succeeds`, legacy.code === 0, `exit=${legacy.code}`);
-      const newer = newInstall(ctx, app, kind, pair.newDir);
+      const newer = newInstall(ctx, app, kind, pair.newDir, undefined, "full");
       logCommandResult(newer);
       recordCheck(checks, `${kind} new install succeeds`, newer.code === 0, `exit=${newer.code}`);
 
@@ -994,8 +1164,8 @@ function prepareTwoIdentical(
 }
 
 function scenarioPreflight(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "7-preflight-failures";
-  const title = "Preflight failures (LF-only, foreign overlay, legacy install present)";
+  const id = "12-preflight-failures";
+  const title = "Preflight failures (LF-only, foreign overlay, unknown style, legacy install present)";
   return runScenario(id, title, (checks, diffs, notes) => {
     function rejectionCase(
       kind: ParityKind,
@@ -1119,14 +1289,30 @@ function scenarioPreflight(ctx: HarnessContext): Promise<ScenarioResult> {
       const unchanged =
         compareSnapshots(snapshotTree(tree), installedSnapshot, "after-refusal", "legacy-installed").length === 0;
       recordCheck(checks, `${kind} fresh-install refusal leaves legacy tree unchanged`, unchanged);
+
+      // Unknown style is a validation-level refusal before any game write.
+      const unknownDir = join(caseDir, "unknown-style-tree");
+      makeFreshGame(kind, unknownDir);
+      const unknownBefore = snapshotTree(unknownDir);
+      const unknown = newInstall(ctx, app, kind, unknownDir, undefined, "bogus-style");
+      logCommandResult(unknown, true);
+      recordCheck(
+        checks,
+        `${kind} unknown style rejected with MOD_STYLE_UNKNOWN`,
+        unknown.code === 3 &&
+          unknown.stderr.includes("MOD_STYLE_UNKNOWN") &&
+          compareSnapshots(snapshotTree(unknownDir), unknownBefore, "after", "before").length === 0,
+        `exit=${unknown.code}`,
+      );
     }
   });
 }
 
-function scenarioLegacyRestore(ctx: HarnessContext): Promise<ScenarioResult> {
-  const id = "8-legacy-overlay-restore";
-  const title = "Legacy overlay restore parity (SoM + SoW)";
+function scenarioLegacyRestoreV2(ctx: HarnessContext): Promise<ScenarioResult> {
+  const id = "13-legacy-v02-restore";
+  const title = "Legacy v0.2 backup detection + restore via new CLI (SoM + SoW)";
   return runScenario(id, title, (checks, diffs, notes) => {
+    const styleId = "subtitles";
     for (const kind of ["som", "sow"] as ParityKind[]) {
       const caseDir = join(ctx.workDir, "cases", `${id}-${kind}`);
       rmSync(caseDir, { recursive: true, force: true });
@@ -1134,9 +1320,41 @@ function scenarioLegacyRestore(ctx: HarnessContext): Promise<ScenarioResult> {
       const sourceDir = join(caseDir, "source-legacy-install");
       makeFreshGame(kind, sourceDir);
       const original = snapshotTree(sourceDir);
-      const install = legacyInstall(kind, sourceDir, "overlay");
+      const install = legacyInstall(kind, sourceDir, "overlay", styleId);
       logCommandResult(install);
-      recordCheck(checks, `${kind} source legacy install succeeds`, install.code === 0, `exit=${install.code}`);
+      recordCheck(
+        checks,
+        `${kind} source legacy v0.2 install succeeds (${styleId})`,
+        install.code === 0 && install.stdout.includes("installed OK"),
+        `exit=${install.code}`,
+      );
+
+      // Detection: new CLI reports legacy_installed with the v0.2 style.
+      const statusApp = newAppDir(ctx, `${id}-${kind}-status`);
+      writeFile(
+        join(statusApp.configDir, "settings.json"),
+        `${JSON.stringify(
+          {
+            schema_version: 1,
+            manual_game_dirs: { [gameIdFor(kind)]: sourceDir },
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      const status = runNewCli(ctx, statusApp, ["status", "--json"]);
+      logCommandResult(status);
+      const state = parseNewState(status) as Record<string, unknown> | null;
+      const installState = modInstallState(state, gameIdFor(kind));
+      recordCheck(
+        checks,
+        `${kind} new CLI detects legacy v0.2 install (legacy_installed, style=${styleId}, overlay)`,
+        status.code === 0 &&
+          installState?.status === "legacy_installed" &&
+          installState?.installedStyle === styleId &&
+          installState?.mode === "overlay",
+        `exit=${status.code}, status=${String(installState?.status)}, mode=${String(installState?.mode)}, style=${String(installState?.installedStyle)}`,
+      );
 
       const legacyTree = join(caseDir, "legacy-restore-tree");
       const newTree = join(caseDir, "new-restore-tree");
@@ -1176,7 +1394,7 @@ function scenarioLegacyRestore(ctx: HarnessContext): Promise<ScenarioResult> {
       diffs.push(...withSnapshotDiffPrefix(`${kind} new restore vs legacy restore`, legacyVsNew));
       recordCheck(
         checks,
-        `${kind} legacy overlay restore final trees byte-identical to original and each other`,
+        `${kind} legacy v0.2 overlay restore final trees byte-identical to original and each other`,
         legacyVsOriginal.length === 0 &&
           newVsOriginal.length === 0 &&
           legacyVsNew.length === 0 &&
@@ -1184,6 +1402,119 @@ function scenarioLegacyRestore(ctx: HarnessContext): Promise<ScenarioResult> {
         `legacy=${snapshotDigest(legacyFinal).slice(0, 12)} new=${snapshotDigest(newFinal).slice(0, 12)} original=${snapshotDigest(original).slice(0, 12)}`,
       );
       notes.push(`${kind}: original digest=${snapshotDigest(original)}`);
+    }
+  });
+}
+
+function scenarioLegacyV1Manifest(ctx: HarnessContext): Promise<ScenarioResult> {
+  const id = "14-legacy-v01-manifest-restore";
+  const title = "Legacy v0.1 manifest compatibility (style omitted) both games";
+  return runScenario(id, title, (checks, diffs, notes) => {
+    for (const kind of ["som", "sow"] as ParityKind[]) {
+      const caseDir = join(ctx.workDir, "cases", `${id}-${kind}`);
+      rmSync(caseDir, { recursive: true, force: true });
+      mkdirSync(caseDir, { recursive: true });
+      const sourceDir = join(caseDir, "source-legacy-v01-manifest");
+      makeFreshGame(kind, sourceDir);
+      const original = snapshotTree(sourceDir);
+      const install = legacyInstall(kind, sourceDir, "overlay", "full");
+      logCommandResult(install);
+      recordCheck(
+        checks,
+        `${kind} legacy v0.2 full install succeeds`,
+        install.code === 0 && install.stdout.includes("installed OK"),
+        `exit=${install.code}`,
+      );
+
+      const manifestPath = join(sourceDir, "_greek_mod_backup/manifest.json");
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+      delete manifest.style;
+      manifest.package_version = "0.1.0";
+      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+      recordCheck(
+        checks,
+        `${kind} legacy manifest rewritten without style (v0.1 shape)`,
+        !Object.prototype.hasOwnProperty.call(
+          JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>,
+          "style",
+        ),
+        "style omitted, package_version=0.1.0",
+      );
+
+      const statusApp = newAppDir(ctx, `${id}-${kind}-status`);
+      writeFile(
+        join(statusApp.configDir, "settings.json"),
+        `${JSON.stringify(
+          {
+            schema_version: 1,
+            manual_game_dirs: { [gameIdFor(kind)]: sourceDir },
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      const status = runNewCli(ctx, statusApp, ["status", "--json"]);
+      logCommandResult(status);
+      const state = parseNewState(status) as Record<string, unknown> | null;
+      const installState = modInstallState(state, gameIdFor(kind));
+      recordCheck(
+        checks,
+        `${kind} new CLI accepts v0.1 manifest as legacy_installed with default full style`,
+        status.code === 0 &&
+          installState?.status === "legacy_installed" &&
+          installState?.installedStyle === "full" &&
+          installState?.mode === "overlay",
+        `exit=${status.code}, status=${String(installState?.status)}, style=${String(installState?.installedStyle)}`,
+      );
+
+      const legacyTree = join(caseDir, "legacy-restore-tree");
+      const newTree = join(caseDir, "new-restore-tree");
+      cpSync(sourceDir, legacyTree, { recursive: true });
+      cpSync(sourceDir, newTree, { recursive: true });
+      const app = newAppDir(ctx, `${id}-${kind}-new`);
+
+      const legacyRestoreRes = legacyRestore(kind, legacyTree);
+      logCommandResult(legacyRestoreRes);
+      recordCheck(
+        checks,
+        `${kind} legacy --restore succeeds on v0.1 manifest`,
+        legacyRestoreRes.code === 0 &&
+          legacyRestoreRes.stdout.includes("RESULT: restored to original"),
+        `exit=${legacyRestoreRes.code}`,
+      );
+      const newRestoreRes = newRestore(ctx, app, kind, newTree);
+      logCommandResult(newRestoreRes);
+      const restoreJson = extractJsonObject(newRestoreRes.stdout) as Record<string, unknown> | null;
+      recordCheck(
+        checks,
+        `${kind} new CLI restores v0.1 manifest as kind=legacy/restored`,
+        newRestoreRes.code === 0 &&
+          restoreJson?.kind === "legacy" &&
+          restoreJson?.outcome === "restored" &&
+          restoreJson?.keptBackup === false,
+        summarizeJson(restoreJson),
+      );
+
+      const legacyFinal = snapshotTree(legacyTree);
+      const newFinal = snapshotTree(newTree);
+      const legacyVsOriginal = compareSnapshots(legacyFinal, original, "legacy-restored", "original");
+      const newVsOriginal = compareSnapshots(newFinal, original, "new-restored", "original");
+      const legacyVsNew = compareSnapshots(newFinal, legacyFinal, "new-restored", "legacy-restored");
+      diffs.push(...withSnapshotDiffPrefix(`${kind} v0.1 legacy restore vs original`, legacyVsOriginal));
+      diffs.push(...withSnapshotDiffPrefix(`${kind} v0.1 new restore vs original`, newVsOriginal));
+      diffs.push(...withSnapshotDiffPrefix(`${kind} v0.1 new restore vs legacy restore`, legacyVsNew));
+      recordCheck(
+        checks,
+        `${kind} legacy v0.1 manifest restore trees byte-identical to original and each other`,
+        legacyVsOriginal.length === 0 &&
+          newVsOriginal.length === 0 &&
+          legacyVsNew.length === 0 &&
+          snapshotDigest(newFinal) === snapshotDigest(original),
+        `legacy=${snapshotDigest(legacyFinal).slice(0, 12)} new=${snapshotDigest(newFinal).slice(0, 12)} original=${snapshotDigest(original).slice(0, 12)}`,
+      );
+      notes.push(
+        `${kind}: synthetic v0.1 manifest (v0.2 installer tree with style omitted and package_version 0.1.0; old v0.1 payload bytes are not in the independent mod repos)`,
+      );
     }
   });
 }
@@ -1217,6 +1548,11 @@ function parseWorkDirArg(argv: string[]): { workDir: string; noBuild: boolean } 
 function ensureLegacyInputs(): void {
   for (const kind of ["som", "sow"] as ParityKind[]) {
     const tool = legacyTool(kind);
+    if (!existsSync(tool.root)) {
+      throw new Error(
+        `legacy mod repository missing: ${tool.root} (set ${kind === "som" ? "ELLINIFY_SOM_MOD_DIR" : "ELLINIFY_SOW_MOD_DIR"} to override)`,
+      );
+    }
     if (!existsSync(tool.script)) {
       throw new Error(`legacy installer script missing: ${tool.script}`);
     }
@@ -1260,8 +1596,8 @@ function loadCatalogMods(catalogFile: string): Record<ParityKind, CatalogModInfo
     const mods = Array.isArray(game?.mods) ? (game?.mods as Array<Record<string, unknown>>) : [];
     const mod = mods[0];
     const recipe = checkObject(mod?.recipe);
-    const recipeFiles = Array.isArray(recipe?.files)
-      ? (recipe?.files as Array<Record<string, unknown>>)
+    const recipeStyles = Array.isArray(recipe?.styles)
+      ? (recipe?.styles as Array<Record<string, unknown>>)
       : [];
     const payload = checkObject(mod?.payload);
     const payloadFiles = Array.isArray(payload?.files)
@@ -1275,20 +1611,33 @@ function loadCatalogMods(catalogFile: string): Record<ParityKind, CatalogModInfo
     for (const [name, meta] of payloadByName) {
       payloads[name] = { sha256: String(meta.sha256), size: Number(meta.size) };
     }
-    result[kind] = {
-      dests: recipeFiles.map((file) => {
-        const payloadName = String(file.payload_file);
-        const meta = payloadByName.get(payloadName);
-        if (!meta) throw new Error(`payload metadata missing for ${payloadName}`);
-        return {
-          dest: String(file.dest),
-          payloadName,
-          sha256: String(meta.sha256),
-          size: Number(meta.size),
-        };
-      }),
-      payloads,
-    };
+    const styles: Record<string, CatalogStyleInfo> = {};
+    const styleOrder: string[] = [];
+    for (const style of recipeStyles) {
+      const styleId = String(style.id);
+      const styleFiles = Array.isArray(style.files)
+        ? (style.files as Array<Record<string, unknown>>)
+        : [];
+      styles[styleId] = {
+        id: styleId,
+        files: styleFiles.map((file) => {
+          const payloadName = String(file.payload_file);
+          const meta = payloadByName.get(payloadName);
+          if (!meta) throw new Error(`payload metadata missing for ${payloadName}`);
+          return {
+            dest: String(file.dest),
+            payloadName,
+            sha256: String(meta.sha256),
+            size: Number(meta.size),
+          };
+        }),
+      };
+      styleOrder.push(styleId);
+    }
+    if (JSON.stringify(styleOrder) !== JSON.stringify(["full", "subtitles"])) {
+      throw new Error(`catalog ${gameId} expected styles [full, subtitles], got ${styleOrder.join(",")}`);
+    }
+    result[kind] = { styles, styleOrder, payloads };
   }
   return result;
 }
@@ -1300,9 +1649,10 @@ async function main(): Promise<void> {
   mkdirSync(workDir, { recursive: true });
   mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-  log(`A14 legacy parity harness`);
+  log(`Ellinify legacy parity harness (v0.2.0 mods/styles)`);
   log(`repo: ${REPO_ROOT}`);
-  log(`legacy: ${LEGACY_ROOT}`);
+  log(`som mod repo: ${SOM_MOD_ROOT}`);
+  log(`sow mod repo: ${SOW_MOD_ROOT}`);
   log(`work: ${workDir}`);
   log(`started: ${new Date().toISOString()}`);
 
@@ -1327,14 +1677,20 @@ async function main(): Promise<void> {
   };
 
   const results: ScenarioResult[] = [];
-  results.push(await scenarioOverlayInstall(ctx, "som", 1));
-  results.push(await scenarioOverlayInstall(ctx, "sow", 2));
-  results.push(await scenarioArchiveMode(ctx));
+  results.push(await scenarioOverlayInstall(ctx, "som", "full", 1));
+  results.push(await scenarioOverlayInstall(ctx, "som", "subtitles", 2));
+  results.push(await scenarioOverlayInstall(ctx, "sow", "full", 3));
+  results.push(await scenarioOverlayInstall(ctx, "sow", "subtitles", 4));
+  results.push(await scenarioStyleSwitch(ctx, "som", 5));
+  results.push(await scenarioStyleSwitch(ctx, "sow", 6));
+  results.push(await scenarioArchiveMode(ctx, "full", 7));
+  results.push(await scenarioArchiveMode(ctx, "subtitles", 8));
   results.push(await scenarioReinstall(ctx));
   results.push(await scenarioRestoreUntouched(ctx));
   results.push(await scenarioRestorePartial(ctx));
   results.push(await scenarioPreflight(ctx));
-  results.push(await scenarioLegacyRestore(ctx));
+  results.push(await scenarioLegacyRestoreV2(ctx));
+  results.push(await scenarioLegacyV1Manifest(ctx));
 
   log("");
   log("=== SUMMARY ===");
@@ -1354,7 +1710,8 @@ async function main(): Promise<void> {
     `${JSON.stringify(
       {
         finishedAt: new Date().toISOString(),
-        legacyRoot: LEGACY_ROOT,
+        somModRoot: SOM_MOD_ROOT,
+        sowModRoot: SOW_MOD_ROOT,
         workDir,
         catalogFile: catalog.catalogFile,
         results,

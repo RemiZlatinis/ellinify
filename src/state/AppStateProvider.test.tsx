@@ -8,11 +8,14 @@ import {
   MOCK_SOW_PATH,
   getMockOpenedPaths,
   mockGetAppState,
+  mockInstallMod,
   resetMock,
   setMockPickedFolder,
 } from "@/lib/api.mock";
+import { createApiError } from "@/lib/errors";
 import type {
   AppStateView,
+  InstallMode,
   InstallResultView,
   RestoreResultView,
 } from "@/lib/contracts";
@@ -21,6 +24,7 @@ import {
   useApp,
   useGame,
   type ChooseFolderResult,
+  type UpdateAllResult,
 } from "./AppStateProvider";
 
 const SOM = "shadow-of-mordor-goty";
@@ -580,5 +584,174 @@ describe("AppStateProvider restore, check and open paths", () => {
       });
     });
     expect(result.current.error?.code).toBe("OPEN_PATH_FAILED");
+  });
+});
+
+describe("AppStateProvider startup refresh and updates", () => {
+  it("refreshes catalog and detection on startup", async () => {
+    const state = await mockGetAppState();
+    const getAppState = vi.fn(async () => state);
+    setApiAdapter(createStubAdapter({ getAppState }));
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(getAppState).toHaveBeenCalledWith({
+      refreshCatalog: true,
+      refreshDetection: true,
+    });
+  });
+
+  it("passes the selected style to install and stores it", async () => {
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    let installed!: InstallResultView;
+    let pending!: Promise<InstallResultView>;
+    act(() => {
+      pending = result.current.install(SOM, undefined, "subtitles");
+    });
+    await flush(320);
+    await act(async () => {
+      installed = await pending;
+    });
+    expect(installed.state.games.find((g) => g.id === SOM)?.mods[0]?.installState).toMatchObject({
+      status: "installed",
+      installedStyle: "subtitles",
+    });
+  });
+
+  it("updateGame picks the installed style when updating a game", async () => {
+    resetMock("installed-subtitles");
+    const installSpy = vi.fn((gameId: string, _mode?: InstallMode, style?: string) =>
+      mockInstallMod(gameId, undefined, style),
+    );
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => mockGetAppState(opts),
+        installMod: installSpy,
+      }),
+    );
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    let pending!: Promise<InstallResultView>;
+    act(() => {
+      pending = result.current.updateGame(SOM);
+    });
+    await flush(320);
+    await act(async () => {
+      await pending;
+    });
+    expect(installSpy).toHaveBeenCalledWith(SOM, undefined, "subtitles");
+  });
+
+  it("rejects overlapping installs while one is running", async () => {
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    let first!: Promise<InstallResultView>;
+    act(() => {
+      first = result.current.install(SOM);
+    });
+    await expect(result.current.install(SOM)).rejects.toMatchObject({
+      code: "INSTALL_FAILED",
+    });
+    await flush(320);
+    await act(async () => {
+      await first;
+    });
+  });
+
+  it("updates all available games sequentially in catalog order", async () => {
+    resetMock("update-all");
+    const order: string[] = [];
+    const installMod = vi.fn((gameId: string, mode?: InstallMode, style?: string) => {
+      order.push(gameId);
+      return mockInstallMod(gameId, mode, style);
+    });
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => mockGetAppState(opts),
+        installMod,
+      }),
+    );
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    let pending!: Promise<UpdateAllResult>;
+    act(() => {
+      pending = result.current.updateAll();
+    });
+    expect(result.current.updatingAll).toBe(true);
+    await flush(650);
+    let outcome!: UpdateAllResult;
+    await act(async () => {
+      outcome = await pending;
+    });
+    expect(outcome).toEqual({ updatedGameIds: [SOM, SOW], failed: [] });
+    expect(order).toEqual([SOM, SOW]);
+    expect(result.current.updatingAll).toBe(false);
+    expect(result.current.busy).toBe(false);
+    const updated = result.current.state?.games.map((game) => [
+      game.id,
+      game.mods[0]?.installState.status,
+      game.mods[0]?.installState.installedStyle,
+    ]);
+    expect(updated).toEqual([
+      [SOM, "installed", "full"],
+      [SOW, "installed", "full"],
+    ]);
+  });
+
+  it("collects partial update failures and keeps going", async () => {
+    resetMock("update-all");
+    const installMod = vi.fn((gameId: string, mode?: InstallMode, style?: string) => {
+      if (gameId === SOW) {
+        return Promise.reject(
+          createApiError("INSTALL_FAILED", { detail: "δοκιμή: απέτυχε" }),
+        );
+      }
+      return mockInstallMod(gameId, mode, style);
+    });
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => mockGetAppState(opts),
+        installMod,
+      }),
+    );
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    let pending!: Promise<UpdateAllResult>;
+    act(() => {
+      pending = result.current.updateAll();
+    });
+    await flush(400);
+    let outcome!: UpdateAllResult;
+    await act(async () => {
+      outcome = await pending;
+    });
+    expect(outcome.updatedGameIds).toEqual([SOM]);
+    expect(outcome.failed).toHaveLength(1);
+    expect(outcome.failed[0]).toMatchObject({
+      gameId: SOW,
+      error: { code: "INSTALL_FAILED", message: el.errors.INSTALL_FAILED.message },
+    });
+    const somState = result.current.state?.games.find((g) => g.id === SOM)?.mods[0]?.installState;
+    const sowState = result.current.state?.games.find((g) => g.id === SOW)?.mods[0]?.installState;
+    expect(somState?.status).toBe("installed");
+    expect(sowState?.status).toBe("update_available");
+    expect(result.current.updatingAll).toBe(false);
   });
 });

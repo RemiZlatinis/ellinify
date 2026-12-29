@@ -139,6 +139,7 @@ describe("workflow YAML hygiene", () => {
       "build:web",
       "catalog:build",
       "catalog:validate",
+      "payloads:fetch",
       "payloads:verify",
       "site:build",
       "site:test",
@@ -204,13 +205,16 @@ describe("ci.yml", () => {
     const job = jobs.web!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
     expectBunSetup(job, "ci/web");
-    expect(runCommands(job)).toEqual([
+    const runs = runCommands(job);
+    expect(runs).toEqual([
       "bun install --frozen-lockfile",
+      "bun run payloads:fetch",
       "bun run typecheck",
       "bun run test:ui",
       "bun run test:scripts",
       "bun run build:web",
     ]);
+    expect(runs.indexOf("bun run payloads:fetch")).toBeLessThan(runs.indexOf("bun run typecheck"));
   });
 
   test("catalog job verifies payloads, validates/builds catalog, and checks outputs", () => {
@@ -219,11 +223,14 @@ describe("ci.yml", () => {
     expectBunSetup(job, "ci/catalog");
     const runs = runCommands(job);
     expect(runs).toContain("bun install --frozen-lockfile");
+    expect(runs).toContain("bun run payloads:fetch");
     expect(runs).toContain("bun run payloads:verify");
+    const fetchIndex = runs.indexOf("bun run payloads:fetch");
+    expect(fetchIndex).toBeLessThan(runs.indexOf("bun run payloads:verify"));
     expect(runs).toContain("bun run catalog:validate");
-    expect(runs).toContain(
-      `SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run catalog:build --site-url https://ellinify.example`,
-    );
+    const catalogBuildCommand = `SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`;
+    expect(runs).toContain(catalogBuildCommand);
+    expect(fetchIndex).toBeLessThan(runs.indexOf(catalogBuildCommand));
     const verifyStep = findStep(
       job,
       (step) => typeof step.run === "string" && step.run.includes("Catalog build outputs verified"),
@@ -292,11 +299,16 @@ describe("ci.yml", () => {
     const job = jobs.site!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
     expectBunSetup(job, "ci/site");
-    expect(runCommands(job)).toEqual([
+    const runs = runCommands(job);
+    expect(runs).toEqual([
       "bun install --frozen-lockfile",
+      "bun run payloads:fetch",
       `SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run site:build`,
       "bun run site:test",
     ]);
+    expect(runs.indexOf("bun run payloads:fetch")).toBeLessThan(
+      runs.indexOf(`SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run site:build`),
+    );
   });
 });
 

@@ -53,12 +53,12 @@ fn local_catalog_state_manual_override_and_open_paths() {
     let som_mod = &som.mods[0];
     assert_eq!(som_mod.summary.id, "greek-el");
     assert_eq!(som_mod.summary.name_el, "Ελληνικά (Κείμενο)");
-    assert_eq!(som_mod.summary.version, "0.1.0");
-    assert_eq!(som_mod.summary.size_bytes, 2_978_714);
+    assert_eq!(som_mod.summary.version, "0.2.0");
+    assert_eq!(som_mod.summary.size_bytes, 4_190_229);
     assert_eq!(som_mod.summary.released_at, "2026-12-29");
     assert!(som_mod.summary.supports_archive_mode);
     assert!(!som_mod.summary.notes_el.is_empty());
-    assert_eq!(som_mod.summary.changelog_el[0].version, "0.1.0");
+    assert_eq!(som_mod.summary.changelog_el[0].version, "0.2.0");
     assert_eq!(som_mod.summary.changelog_el[0].date, "2026-12-29");
     assert!(!som_mod.summary.changelog_el[0].items_el.is_empty());
     assert_eq!(som_mod.install_state.status, InstallStatus::NotInstalled);
@@ -67,7 +67,7 @@ fn local_catalog_state_manual_override_and_open_paths() {
 
     let sow = game(&state, SOW);
     assert!(!sow.mods[0].summary.supports_archive_mode);
-    assert_eq!(sow.mods[0].summary.size_bytes, 17_241_509);
+    assert_eq!(sow.mods[0].summary.size_bytes, 19_930_416);
 
     let err = service
         .set_manual_game_dir("unknown-game", "/tmp/nope")
@@ -175,7 +175,7 @@ fn overlay_install_check_reinstall_restore_both_games() {
                 testkit::som_stock_archcfg(),
                 testkit::som_installed_archcfg(),
                 testkit::SOM_OVERLAY_FILES,
-                2_978_714u64,
+                4_190_229u64,
             )
         } else {
             (
@@ -183,7 +183,7 @@ fn overlay_install_check_reinstall_restore_both_games() {
                 testkit::sow_stock_archcfg(),
                 testkit::sow_installed_archcfg(),
                 testkit::SOW_OVERLAY_FILES,
-                17_241_509u64,
+                19_930_416u64,
             )
         };
         service
@@ -227,10 +227,10 @@ fn overlay_install_check_reinstall_restore_both_games() {
 
         assert_eq!(result.game_id, game_id);
         assert_eq!(result.mod_id, "greek-el");
-        assert_eq!(result.version, "0.1.0");
+        assert_eq!(result.version, "0.2.0");
         assert_eq!(result.installed_path, game_dir.to_string_lossy());
         assert!(result.check.ok);
-        assert_eq!(result.check.items.len(), 8);
+        assert_eq!(result.check.items.len(), 9);
         for item in &result.check.items {
             assert_eq!(
                 item.status,
@@ -248,9 +248,10 @@ fn overlay_install_check_reinstall_restore_both_games() {
         let mod_state = &game(&result.state, game_id).mods[0].install_state;
         assert_eq!(mod_state.status, InstallStatus::Installed);
         assert_eq!(mod_state.installed_mod_id.as_deref(), Some("greek-el"));
-        assert_eq!(mod_state.installed_version.as_deref(), Some("0.1.0"));
+        assert_eq!(mod_state.installed_version.as_deref(), Some("0.2.0"));
         assert!(mod_state.installed_at.is_some());
         assert_eq!(mod_state.mode, Some(InstallMode::Overlay));
+        assert_eq!(mod_state.installed_style.as_deref(), Some("full"));
         assert!(mod_state.check.as_ref().is_some_and(|check| check.ok));
 
         assert_eq!(
@@ -481,4 +482,67 @@ fn app_service_is_send_and_sync() {
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<ellinify_api::service::AppService>();
     assert_send_sync::<ellinify_api::errors::ApiError>();
+}
+
+#[test]
+fn install_style_selection_switch_and_unknown_style_error() {
+    let temp = common::TempDir::new();
+    let catalog_file = write_catalog_file(&temp.path().join("catalog"), PayloadUrlMode::LocalFile);
+    let paths = temp_paths(temp.path());
+    let service = test_service(paths, temp.path(), &catalog_file);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som-style"));
+    service
+        .set_manual_game_dir(SOM, &game_dir.to_string_lossy())
+        .unwrap();
+
+    let state = service.get_app_state(GetAppStateOptions::default());
+    let styles = &game(&state, SOM).mods[0].summary.styles;
+    assert_eq!(styles.len(), 2);
+    assert_eq!(styles[0].id, "full");
+    assert_eq!(styles[1].id, "subtitles");
+    assert!(has_greek(&styles[0].name_el));
+    assert!(has_greek(&styles[0].description_el));
+    assert!(has_greek(&styles[1].name_el));
+    assert!(has_greek(&styles[1].description_el));
+
+    let result = service
+        .install_mod_with_style(SOM, None, Some("subtitles"), &mut |_| {})
+        .unwrap();
+    assert!(result.check.ok);
+    let mod_state = &game(&result.state, SOM).mods[0].install_state;
+    assert_eq!(mod_state.status, InstallStatus::Installed);
+    assert_eq!(mod_state.installed_style.as_deref(), Some("subtitles"));
+    let manifest: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(game_dir.join(BACKUP_DIR).join("manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["style"], "subtitles");
+
+    let switched = service
+        .install_mod_with_style(SOM, None, Some("full"), &mut |_| {})
+        .unwrap();
+    assert!(switched.check.ok);
+    assert_eq!(
+        game(&switched.state, SOM).mods[0]
+            .install_state
+            .installed_style
+            .as_deref(),
+        Some("full")
+    );
+    let manifest: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(game_dir.join(BACKUP_DIR).join("manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["style"], "full");
+
+    let mut events = Vec::new();
+    let err = service
+        .install_mod_with_style(SOM, None, Some("no-such-style"), &mut |event| {
+            events.push(event)
+        })
+        .unwrap_err();
+    assert_eq!(err.code, "MOD_STYLE_UNKNOWN");
+    assert!(has_greek(&err.message));
+    assert!(!err.retryable);
+    assert!(events.is_empty());
 }

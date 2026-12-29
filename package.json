@@ -14,16 +14,17 @@
     "test:scripts": "bun test scripts",
     "test": "bun run test:ui && bun run test:scripts",
     "tauri": "tauri",
-    "site:dev": "bun run catalog:build && cd website && bun run dev",
-    "site:build": "bun run catalog:build && cd website && bun run build",
+    "site:dev": "bun run payloads:fetch && bun run catalog:build && cd website && bun run dev",
+    "site:build": "bun run payloads:fetch && bun run catalog:build && cd website && bun run build",
     "site:typecheck": "cd website && bun run typecheck",
     "site:test": "bun run site:build && cd website && bun test && bun run scripts/verify_site.ts",
-    "payloads:build": "bun run scripts/payloads/import_legacy.ts",
-    "payloads:verify": "bun test scripts/payloads",
+    "payloads:fetch": "bun run scripts/payloads/fetch.ts",
+    "payloads:build": "bun run scripts/payloads/fetch.ts",
+    "payloads:verify": "bun run scripts/payloads/verify.ts",
     "catalog:validate": "bun run scripts/catalog/validate.ts",
     "catalog:build": "bun run scripts/catalog/build.ts",
     "fixtures:make": "bun run scripts/fixtures/make_fixtures.ts",
-    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
+    "check": "bun run payloads:fetch && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

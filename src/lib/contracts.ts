@@ -26,6 +26,7 @@ export const ERROR_CODES = [
   "NOT_INSTALLED",
   "UNSUPPORTED_PLATFORM",
   "ARCHIVE_MODE_UNAVAILABLE",
+  "MOD_STYLE_UNKNOWN",
   "OPEN_PATH_FAILED",
   "IO_ERROR",
   "INTERNAL_ERROR",
@@ -90,6 +91,12 @@ export interface ChangelogEntryView {
   itemsEl: string[];
 }
 
+export interface ModStyleView {
+  id: string;
+  nameEl: string;
+  descriptionEl: string;
+}
+
 export interface ModSummaryView {
   id: string;
   nameEl: string;
@@ -100,6 +107,7 @@ export interface ModSummaryView {
   notesEl: string[];
   changelogEl: ChangelogEntryView[];
   supportsArchiveMode: boolean;
+  styles: ModStyleView[];
 }
 
 export type InstallStatus =
@@ -135,6 +143,7 @@ export interface InstallStateView {
   installedVersion: string | null;
   installedAt: string | null;
   mode: InstallMode | null;
+  installedStyle: string | null;
   check: CheckReportView | null;
   messageEl: string | null;
 }
@@ -229,6 +238,7 @@ export interface ClearManualGameDirArgs {
 export interface InstallModArgs {
   gameId: string;
   mode?: InstallMode;
+  style?: string;
 }
 
 export interface RestoreModArgs {
@@ -309,6 +319,7 @@ export interface SourceGame {
 export interface SourcePayloadRef {
   id: string;
   archive: string;
+  url?: string;
 }
 
 export interface RecipeFile {
@@ -328,11 +339,18 @@ export interface CompatArchiveMode {
   required_payload_files: string[];
 }
 
+export interface RecipeStyle {
+  id: string;
+  name_el: string;
+  description_el: string;
+  files: RecipeFile[];
+  compat_archive_mode?: CompatArchiveMode;
+}
+
 export interface Recipe {
   kind: RecipeKind;
-  files: RecipeFile[];
   config_line: ConfigLine;
-  compat_archive_mode?: CompatArchiveMode;
+  styles: RecipeStyle[];
 }
 
 export interface BackupConfig {

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { FolderOpen, RefreshCw } from "lucide-react";
-import { Alert, Button, Card, CodeText, StatusPill } from "@/components/ui";
+import { Download, FolderOpen, RefreshCw } from "lucide-react";
+import { Alert, Button, Card, CodeText, ProgressBar, StatusPill } from "@/components/ui";
 import { el } from "@/i18n/el";
 import type { ApiError, GameView, InstallStatus } from "@/lib/contracts";
 import { normalizeApiError } from "@/lib/errors";
@@ -8,7 +8,7 @@ import { useApp } from "@/state";
 import { libraryCopy } from "./copy";
 import { ErrorAlert } from "./ErrorAlert";
 
-type PendingAction = "choose" | "reset" | "candidate" | null;
+type PendingAction = "choose" | "reset" | "candidate" | "update" | null;
 
 export interface GameCardProps {
   game: GameView;
@@ -47,6 +47,8 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
     setManualGameDir,
     clearManualGameDir,
     refreshDetection,
+    updateGame,
+    progress,
   } = useApp();
 
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -125,9 +127,27 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
     }
   };
 
+  const handleUpdate = async () => {
+    clearFeedback();
+    setPendingAction("update");
+    try {
+      await updateGame(game.id);
+    } catch (err) {
+      setActionError(normalizeApiError(err));
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
   const chooseLoading = pendingAction === "choose";
   const resetLoading = pendingAction === "reset";
   const candidateLoading = pendingAction === "candidate";
+  const updateLoading = pendingAction === "update";
+  const cardProgress =
+    updateLoading && progress && progress.gameId === game.id ? progress : null;
+  const cardProgressPercent = cardProgress
+    ? Math.min(100, Math.max(0, Math.round(cardProgress.percent)))
+    : 0;
 
   const chooseDisabled = busy && !chooseLoading;
   const resetDisabled = busy && !resetLoading;
@@ -299,8 +319,36 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
         </fieldset>
       ) : null}
 
+      {cardProgress ? (
+        <div className="library-progress" role="status" aria-live="polite">
+          <p className="library-progress__phase">
+            {libraryCopy.updatePhaseLine(el.phases[cardProgress.phase], cardProgressPercent)}
+          </p>
+          <ProgressBar
+            value={cardProgressPercent}
+            label={libraryCopy.updateProgressLabel}
+            showValue
+          />
+        </div>
+      ) : null}
+
       <div className="library-card__actions">
-        {installStatus === "unsupported" ? (
+        {installStatus === "update_available" && locationStatus === "ok" ? (
+          <>
+            <Button
+              variant="primary"
+              icon={<Download size={16} />}
+              loading={updateLoading}
+              disabled={busy && !updateLoading}
+              onClick={() => void handleUpdate()}
+            >
+              {updateLoading ? libraryCopy.updating : el.common.update}
+            </Button>
+            <Button variant="secondary" onClick={() => onOpenGame(game.id)}>
+              {libraryCopy.manage}
+            </Button>
+          </>
+        ) : installStatus === "unsupported" ? (
           <Button variant="primary" disabled>
             {primaryAction.label}
           </Button>

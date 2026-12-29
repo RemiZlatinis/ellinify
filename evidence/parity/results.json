@@ -1,12 +1,13 @@
 {
-  "finishedAt": "2026-12-29T18:29:16.371Z",
-  "legacyRoot": "/home/remi/.t3/scratch/2026-12-29-i-have-a-wild-idea-3bee9dfc",
+  "finishedAt": "2026-12-29T20:10:47.057Z",
+  "somModRoot": "/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack",
+  "sowModRoot": "/home/remi/.t3/projects/shadow-of-war-greek-language-pack",
   "workDir": "/home/remi/.t3/projects/ellinify/target/parity/work",
   "catalogFile": "/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json",
   "results": [
     {
-      "id": "1-som-overlay-install",
-      "title": "Shadow of Mordor overlay fresh install",
+      "id": "1-som-overlay-full",
+      "title": "Shadow of Mordor overlay fresh install (full)",
       "ok": true,
       "checks": [
         {
@@ -20,12 +21,17 @@
           "detail": "exit=0, check.ok=true"
         },
         {
-          "name": "legacy installed tree matches expected config + payload hashes",
+          "name": "new CLI reports installed style full",
+          "ok": true,
+          "detail": "status=installed, mode=overlay, style=full"
+        },
+        {
+          "name": "legacy installed tree matches expected config + full payload hashes",
           "ok": true,
           "detail": null
         },
         {
-          "name": "new installed tree matches expected config + payload hashes",
+          "name": "new installed tree matches expected config + full payload hashes",
           "ok": true,
           "detail": null
         },
@@ -35,14 +41,14 @@
           "detail": "legacy sha=37f42b498b2c, new sha=37f42b498b2c"
         },
         {
-          "name": "som legacy --check passes",
+          "name": "som legacy --check passes (full)",
           "ok": true,
           "detail": "exit=0, output=installed and verified"
         },
         {
-          "name": "som new CLI check --json passes with status installed",
+          "name": "som new CLI check --json passes with status installed (full)",
           "ok": true,
-          "detail": "exit=0, status=installed, check.ok=true"
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
         }
       ],
       "diffs": [],
@@ -52,8 +58,8 @@
       "error": null
     },
     {
-      "id": "2-sow-overlay-install",
-      "title": "Shadow of War overlay fresh install",
+      "id": "2-som-overlay-subtitles",
+      "title": "Shadow of Mordor overlay fresh install (subtitles)",
       "ok": true,
       "checks": [
         {
@@ -67,29 +73,34 @@
           "detail": "exit=0, check.ok=true"
         },
         {
-          "name": "legacy installed tree matches expected config + payload hashes",
+          "name": "new CLI reports installed style subtitles",
+          "ok": true,
+          "detail": "status=installed, mode=overlay, style=subtitles"
+        },
+        {
+          "name": "legacy installed tree matches expected config + subtitles payload hashes",
           "ok": true,
           "detail": null
         },
         {
-          "name": "new installed tree matches expected config + payload hashes",
+          "name": "new installed tree matches expected config + subtitles payload hashes",
           "ok": true,
           "detail": null
         },
         {
           "name": "default.archcfg bytes identical legacy vs new",
           "ok": true,
-          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+          "detail": "legacy sha=37f42b498b2c, new sha=37f42b498b2c"
         },
         {
-          "name": "sow legacy --check passes",
+          "name": "som legacy --check passes (subtitles)",
           "ok": true,
           "detail": "exit=0, output=installed and verified"
         },
         {
-          "name": "sow new CLI check --json passes with status installed",
+          "name": "som new CLI check --json passes with status installed (subtitles)",
           "ok": true,
-          "detail": "exit=0, status=installed, check.ok=true"
+          "detail": "exit=0, status=installed, mode=overlay, style=subtitles, check.ok=true"
         }
       ],
       "diffs": [],
@@ -99,8 +110,380 @@
       "error": null
     },
     {
-      "id": "3-som-archive-mode",
-      "title": "Shadow of Mordor archive mode (LTAR v3 patch + restore)",
+      "id": "3-sow-overlay-full",
+      "title": "Shadow of War overlay fresh install (full)",
+      "ok": true,
+      "checks": [
+        {
+          "name": "legacy overlay install succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI overlay install succeeds with check.ok",
+          "ok": true,
+          "detail": "exit=0, check.ok=true"
+        },
+        {
+          "name": "new CLI reports installed style full",
+          "ok": true,
+          "detail": "status=installed, mode=overlay, style=full"
+        },
+        {
+          "name": "legacy installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new",
+          "ok": true,
+          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+        },
+        {
+          "name": "sow legacy --check passes (full)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "sow new CLI check --json passes with status installed (full)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
+      ],
+      "error": null
+    },
+    {
+      "id": "4-sow-overlay-subtitles",
+      "title": "Shadow of War overlay fresh install (subtitles)",
+      "ok": true,
+      "checks": [
+        {
+          "name": "legacy overlay install succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI overlay install succeeds with check.ok",
+          "ok": true,
+          "detail": "exit=0, check.ok=true"
+        },
+        {
+          "name": "new CLI reports installed style subtitles",
+          "ok": true,
+          "detail": "status=installed, mode=overlay, style=subtitles"
+        },
+        {
+          "name": "legacy installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new",
+          "ok": true,
+          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+        },
+        {
+          "name": "sow legacy --check passes (subtitles)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "sow new CLI check --json passes with status installed (subtitles)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=subtitles, check.ok=true"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
+      ],
+      "error": null
+    },
+    {
+      "id": "5-som-style-switch",
+      "title": "Shadow of Mordor style switching full → subtitles → full",
+      "ok": true,
+      "checks": [
+        {
+          "name": "legacy install (full) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (full) succeeds with check.ok and style full",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=full"
+        },
+        {
+          "name": "legacy(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (full)",
+          "ok": true,
+          "detail": "legacy sha=37f42b498b2c, new sha=37f42b498b2c"
+        },
+        {
+          "name": "som legacy --check passes (full)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "som new CLI check --json passes with status installed (full)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
+        },
+        {
+          "name": "legacy install (subtitles) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (subtitles) succeeds with check.ok and style subtitles",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=subtitles"
+        },
+        {
+          "name": "legacy(subtitles) installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(subtitles) installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (subtitles)",
+          "ok": true,
+          "detail": "legacy sha=37f42b498b2c, new sha=37f42b498b2c"
+        },
+        {
+          "name": "som legacy --check passes (subtitles)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "som new CLI check --json passes with status installed (subtitles)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=subtitles, check.ok=true"
+        },
+        {
+          "name": "legacy install (full) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (full) succeeds with check.ok and style full",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=full"
+        },
+        {
+          "name": "legacy(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (full)",
+          "ok": true,
+          "detail": "legacy sha=37f42b498b2c, new sha=37f42b498b2c"
+        },
+        {
+          "name": "som legacy --check passes (full)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "som new CLI check --json passes with status installed (full)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
+        },
+        {
+          "name": "legacy restore after style switches succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new restore after style switches reports app/restored",
+          "ok": true,
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:10Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+        },
+        {
+          "name": "restores after style switches are byte-identical to original and each other",
+          "ok": true,
+          "detail": "legacy=41f7f670c939 new=41f7f670c939 original=41f7f670c939"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir",
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir",
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
+      ],
+      "error": null
+    },
+    {
+      "id": "6-sow-style-switch",
+      "title": "Shadow of War style switching full → subtitles → full",
+      "ok": true,
+      "checks": [
+        {
+          "name": "legacy install (full) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (full) succeeds with check.ok and style full",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=full"
+        },
+        {
+          "name": "legacy(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (full)",
+          "ok": true,
+          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+        },
+        {
+          "name": "sow legacy --check passes (full)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "sow new CLI check --json passes with status installed (full)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
+        },
+        {
+          "name": "legacy install (subtitles) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (subtitles) succeeds with check.ok and style subtitles",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=subtitles"
+        },
+        {
+          "name": "legacy(subtitles) installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(subtitles) installed tree matches expected config + subtitles payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (subtitles)",
+          "ok": true,
+          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+        },
+        {
+          "name": "sow legacy --check passes (subtitles)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "sow new CLI check --json passes with status installed (subtitles)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=subtitles, check.ok=true"
+        },
+        {
+          "name": "legacy install (full) succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI install (full) succeeds with check.ok and style full",
+          "ok": true,
+          "detail": "exit=0, check.ok=true, style=full"
+        },
+        {
+          "name": "legacy(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "new(full) installed tree matches expected config + full payload hashes",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "default.archcfg bytes identical legacy vs new (full)",
+          "ok": true,
+          "detail": "legacy sha=a5e6cbf540cf, new sha=a5e6cbf540cf"
+        },
+        {
+          "name": "sow legacy --check passes (full)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "sow new CLI check --json passes with status installed (full)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
+        },
+        {
+          "name": "legacy restore after style switches succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new restore after style switches reports app/restored",
+          "ok": true,
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:36Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"titleEl\"…"
+        },
+        {
+          "name": "restores after style switches are byte-identical to original and each other",
+          "ok": true,
+          "detail": "legacy=1fa0a6d09ec0 new=1fa0a6d09ec0 original=1fa0a6d09ec0"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir",
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir",
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
+      ],
+      "error": null
+    },
+    {
+      "id": "7-som-archive-full",
+      "title": "Shadow of Mordor archive mode (full, LTAR v3 patch + restore)",
       "ok": true,
       "checks": [
         {
@@ -119,9 +502,9 @@
           "detail": "exit=0, check.ok=true"
         },
         {
-          "name": "new CLI archive install mode reported as archive",
+          "name": "new CLI archive install mode/style reported as archive + requested style",
           "ok": true,
-          "detail": "status=installed, mode=archive"
+          "detail": "status=installed, mode=archive, style=full"
         },
         {
           "name": "archive mode leaves default.archcfg unchanged in both",
@@ -139,14 +522,14 @@
           "detail": "2 archive(s) differ in compressed bytes; flagged in notes (logical parity required separately)"
         },
         {
-          "name": "som legacy --check passes",
+          "name": "som legacy --check passes (full)",
           "ok": true,
           "detail": "exit=0, output=installed and verified"
         },
         {
-          "name": "som new CLI check --json passes with status installed",
+          "name": "som new CLI check --json passes with status installed (full)",
           "ok": true,
-          "detail": "exit=0, status=installed, check.ok=true"
+          "detail": "exit=0, status=installed, mode=archive, style=full, check.ok=true"
         },
         {
           "name": "legacy archive restore succeeds",
@@ -156,7 +539,7 @@
         {
           "name": "new CLI archive restore reports restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:28:36Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:45Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
         },
         {
           "name": "both archive restores byte-identical to original tree",
@@ -167,22 +550,105 @@
       "diffs": [],
       "notes": [
         "global.arch05: archive bytes identical legacy vs new",
-        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1230812 new=1234328 (logical data equal)",
-        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1309508B (7b44c34c63a2) new=1313024B (4baf4d19416b)",
+        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1231232 new=1234728 (logical data equal)",
+        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1309924B (d56af1b9b0db) new=1313420B (229db4a92230)",
         "patch_1.arch05: archive bytes identical legacy vs new",
         "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1886912 (logical data equal)",
         "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2017660B (bc4977d5d60c)",
         "ui_assets_patch.arch05: archive bytes identical legacy vs new",
         "manifest archives[].backend differs (non-semantic): legacy=[\"ltar05.py\",\"ltar05.py\"] new=[\"rust-ltar05\",\"rust-ltar05\"]",
-        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=7b44c34c63a2ca928a8d97c5fd8468467475a0aca0da68211b79d7ebf3e997ae/1309508, new=4baf4d19416bc83fa223a67bc5a0338071a3eb777eacecd9d512a81547470dcd/1313024)",
+        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=d56af1b9b0db230db050c2d777dafe40c0150eb994af02b63e925dbe4de6ed72/1309924, new=229db4a92230cb16f373b69b31e604cf94af18850aff8ce20619468eb197e2f2/1313420)",
         "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=bc4977d5d60c0752c33b81af1db76966f87705dba0060c8d00ec50f6ef68dc98/2017660)",
         "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
       ],
       "error": null
     },
     {
-      "id": "4-reinstall-idempotent",
-      "title": "Reinstall / idempotency both games",
+      "id": "8-som-archive-subtitles",
+      "title": "Shadow of Mordor archive mode (subtitles, LTAR v3 patch + restore)",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fake SoM archive game has *.arch05 archives",
+          "ok": true,
+          "detail": "global.arch05, hotchunk_Patch.arch05, patch_1.arch05, ui_assets.arch05, ui_assets_patch.arch05"
+        },
+        {
+          "name": "legacy archive install succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI archive install succeeds with check.ok",
+          "ok": true,
+          "detail": "exit=0, check.ok=true"
+        },
+        {
+          "name": "new CLI archive install mode/style reported as archive + requested style",
+          "ok": true,
+          "detail": "status=installed, mode=archive, style=subtitles"
+        },
+        {
+          "name": "archive mode leaves default.archcfg unchanged in both",
+          "ok": true,
+          "detail": "legacy=140B new=140B"
+        },
+        {
+          "name": "legacy vs new archive logical parity (entries, targets, non-target raw streams)",
+          "ok": true,
+          "detail": "all entries logically equal; targets equal real payloads; non-target raw streams untouched"
+        },
+        {
+          "name": "archive byte-identity comparison reported (logical parity checked separately)",
+          "ok": true,
+          "detail": "2 archive(s) differ in compressed bytes; flagged in notes (logical parity required separately)"
+        },
+        {
+          "name": "som legacy --check passes (subtitles)",
+          "ok": true,
+          "detail": "exit=0, output=installed and verified"
+        },
+        {
+          "name": "som new CLI check --json passes with status installed (subtitles)",
+          "ok": true,
+          "detail": "exit=0, status=installed, mode=archive, style=subtitles, check.ok=true"
+        },
+        {
+          "name": "legacy archive restore succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "new CLI archive restore reports restored",
+          "ok": true,
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:53Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+        },
+        {
+          "name": "both archive restores byte-identical to original tree",
+          "ok": true,
+          "detail": "legacy digest=91fdff87fda9 new=91fdff87fda9 original=91fdff87fda9"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "global.arch05: archive bytes identical legacy vs new",
+        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1254352 new=1257060 (logical data equal)",
+        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.bndlxml05 compressed_size legacy=320 new=316 (logical data equal)",
+        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1333048B (16c918045fbd) new=1335752B (20c0ad036a07)",
+        "patch_1.arch05: archive bytes identical legacy vs new",
+        "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1886912 (logical data equal)",
+        "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2017660B (bc4977d5d60c)",
+        "ui_assets_patch.arch05: archive bytes identical legacy vs new",
+        "manifest archives[].backend differs (non-semantic): legacy=[\"ltar05.py\",\"ltar05.py\"] new=[\"rust-ltar05\",\"rust-ltar05\"]",
+        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=16c918045fbdcb7a3455d51b301a67d54df7a914daf96313b2c6677c1ba4f1e1/1333048, new=20c0ad036a07523974e315aa7ac42acdcbd28d8048d1aab2f974c459d63f65e5/1335752)",
+        "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=bc4977d5d60c0752c33b81af1db76966f87705dba0060c8d00ec50f6ef68dc98/2017660)",
+        "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
+      ],
+      "error": null
+    },
+    {
+      "id": "9-reinstall-idempotent",
+      "title": "Reinstall / idempotency both games (full style)",
       "ok": true,
       "checks": [
         {
@@ -211,14 +677,14 @@
           "detail": "legacy diffs=0, new diffs=0"
         },
         {
-          "name": "som legacy --check passes",
+          "name": "som legacy --check passes (full)",
           "ok": true,
           "detail": "exit=0, output=installed and verified"
         },
         {
-          "name": "som new CLI check --json passes with status installed",
+          "name": "som new CLI check --json passes with status installed (full)",
           "ok": true,
-          "detail": "exit=0, status=installed, check.ok=true"
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
         },
         {
           "name": "sow legacy first install succeeds",
@@ -246,14 +712,14 @@
           "detail": "legacy diffs=0, new diffs=0"
         },
         {
-          "name": "sow legacy --check passes",
+          "name": "sow legacy --check passes (full)",
           "ok": true,
           "detail": "exit=0, output=installed and verified"
         },
         {
-          "name": "sow new CLI check --json passes with status installed",
+          "name": "sow new CLI check --json passes with status installed (full)",
           "ok": true,
-          "detail": "exit=0, status=installed, check.ok=true"
+          "detail": "exit=0, status=installed, mode=overlay, style=full, check.ok=true"
         }
       ],
       "diffs": [],
@@ -264,8 +730,8 @@
       "error": null
     },
     {
-      "id": "5-restore-untouched",
-      "title": "Restore untouched byte-identical both games",
+      "id": "10-restore-untouched",
+      "title": "Restore untouched byte-identical both games (full style)",
       "ok": true,
       "checks": [
         {
@@ -286,7 +752,7 @@
         {
           "name": "som new restore reports app/restored/keptBackup=false",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:28:54Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:15Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
         },
         {
           "name": "som restore returns full tree byte-identical to original",
@@ -311,7 +777,7 @@
         {
           "name": "sow new restore reports app/restored/keptBackup=false",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:29:00Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"titleEl\"…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:22Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"titleEl\"…"
         },
         {
           "name": "sow restore returns full tree byte-identical to original",
@@ -327,7 +793,7 @@
       "error": null
     },
     {
-      "id": "6-restore-partial-other-mod",
+      "id": "11-restore-partial-other-mod",
       "title": "Restore with another mod line added after install",
       "ok": true,
       "checks": [
@@ -349,7 +815,7 @@
         {
           "name": "som new restore reports partial/keptBackup=true",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:29:03Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"tit…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:24Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"tit…"
         },
         {
           "name": "som partial restore preserves other mod line and strips ours",
@@ -379,7 +845,7 @@
         {
           "name": "sow new restore reports partial/keptBackup=true",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:29:10Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Mid…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:32Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Mid…"
         },
         {
           "name": "sow partial restore preserves other mod line and strips ours",
@@ -402,8 +868,8 @@
       "error": null
     },
     {
-      "id": "7-preflight-failures",
-      "title": "Preflight failures (LF-only, foreign overlay, legacy install present)",
+      "id": "12-preflight-failures",
+      "title": "Preflight failures (LF-only, foreign overlay, unknown style, legacy install present)",
       "ok": true,
       "checks": [
         {
@@ -497,6 +963,11 @@
           "detail": null
         },
         {
+          "name": "som unknown style rejected with MOD_STYLE_UNKNOWN",
+          "ok": true,
+          "detail": "exit=3"
+        },
+        {
           "name": "sow legacy install creates legacy-installed tree",
           "ok": true,
           "detail": "exit=0"
@@ -515,6 +986,11 @@
           "name": "sow fresh-install refusal leaves legacy tree unchanged",
           "ok": true,
           "detail": null
+        },
+        {
+          "name": "sow unknown style rejected with MOD_STYLE_UNKNOWN",
+          "ok": true,
+          "detail": "exit=3"
         }
       ],
       "diffs": [],
@@ -525,14 +1001,19 @@
       "error": null
     },
     {
-      "id": "8-legacy-overlay-restore",
-      "title": "Legacy overlay restore parity (SoM + SoW)",
+      "id": "13-legacy-v02-restore",
+      "title": "Legacy v0.2 backup detection + restore via new CLI (SoM + SoW)",
       "ok": true,
       "checks": [
         {
-          "name": "som source legacy install succeeds",
+          "name": "som source legacy v0.2 install succeeds (subtitles)",
           "ok": true,
           "detail": "exit=0"
+        },
+        {
+          "name": "som new CLI detects legacy v0.2 install (legacy_installed, style=subtitles, overlay)",
+          "ok": true,
+          "detail": "exit=0, status=legacy_installed, mode=overlay, style=subtitles"
         },
         {
           "name": "som legacy --restore succeeds",
@@ -542,17 +1023,22 @@
         {
           "name": "som new CLI legacy restore reports kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:29:14Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Y…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:39Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Y…"
         },
         {
-          "name": "som legacy overlay restore final trees byte-identical to original and each other",
+          "name": "som legacy v0.2 overlay restore final trees byte-identical to original and each other",
           "ok": true,
           "detail": "legacy=41f7f670c939 new=41f7f670c939 original=41f7f670c939"
         },
         {
-          "name": "sow source legacy install succeeds",
+          "name": "sow source legacy v0.2 install succeeds (subtitles)",
           "ok": true,
           "detail": "exit=0"
+        },
+        {
+          "name": "sow new CLI detects legacy v0.2 install (legacy_installed, style=subtitles, overlay)",
+          "ok": true,
+          "detail": "exit=0, status=legacy_installed, mode=overlay, style=subtitles"
         },
         {
           "name": "sow legacy --restore succeeds",
@@ -562,10 +1048,10 @@
         {
           "name": "sow new CLI legacy restore reports kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T18:29:15Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edit…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:41Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edit…"
         },
         {
-          "name": "sow legacy overlay restore final trees byte-identical to original and each other",
+          "name": "sow legacy v0.2 overlay restore final trees byte-identical to original and each other",
           "ok": true,
           "detail": "legacy=1fa0a6d09ec0 new=1fa0a6d09ec0 original=1fa0a6d09ec0"
         }
@@ -574,6 +1060,79 @@
       "notes": [
         "som: original digest=41f7f670c9394909afea489edf0dbce60b12c8958e9d243d49d3ea6e08f2d9cd",
         "sow: original digest=1fa0a6d09ec0a792cab7f57f3c7c8089a506039b224893325a1d662e9b887e6f"
+      ],
+      "error": null
+    },
+    {
+      "id": "14-legacy-v01-manifest-restore",
+      "title": "Legacy v0.1 manifest compatibility (style omitted) both games",
+      "ok": true,
+      "checks": [
+        {
+          "name": "som legacy v0.2 full install succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "som legacy manifest rewritten without style (v0.1 shape)",
+          "ok": true,
+          "detail": "style omitted, package_version=0.1.0"
+        },
+        {
+          "name": "som new CLI accepts v0.1 manifest as legacy_installed with default full style",
+          "ok": true,
+          "detail": "exit=0, status=legacy_installed, style=full"
+        },
+        {
+          "name": "som legacy --restore succeeds on v0.1 manifest",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "som new CLI restores v0.1 manifest as kind=legacy/restored",
+          "ok": true,
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:43Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Y…"
+        },
+        {
+          "name": "som legacy v0.1 manifest restore trees byte-identical to original and each other",
+          "ok": true,
+          "detail": "legacy=41f7f670c939 new=41f7f670c939 original=41f7f670c939"
+        },
+        {
+          "name": "sow legacy v0.2 full install succeeds",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "sow legacy manifest rewritten without style (v0.1 shape)",
+          "ok": true,
+          "detail": "style omitted, package_version=0.1.0"
+        },
+        {
+          "name": "sow new CLI accepts v0.1 manifest as legacy_installed with default full style",
+          "ok": true,
+          "detail": "exit=0, status=legacy_installed, style=full"
+        },
+        {
+          "name": "sow legacy --restore succeeds on v0.1 manifest",
+          "ok": true,
+          "detail": "exit=0"
+        },
+        {
+          "name": "sow new CLI restores v0.1 manifest as kind=legacy/restored",
+          "ok": true,
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:46Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edit…"
+        },
+        {
+          "name": "sow legacy v0.1 manifest restore trees byte-identical to original and each other",
+          "ok": true,
+          "detail": "legacy=1fa0a6d09ec0 new=1fa0a6d09ec0 original=1fa0a6d09ec0"
+        }
+      ],
+      "diffs": [],
+      "notes": [
+        "som: synthetic v0.1 manifest (v0.2 installer tree with style omitted and package_version 0.1.0; old v0.1 payload bytes are not in the independent mod repos)",
+        "sow: synthetic v0.1 manifest (v0.2 installer tree with style omitted and package_version 0.1.0; old v0.1 payload bytes are not in the independent mod repos)"
       ],
       "error": null
     }

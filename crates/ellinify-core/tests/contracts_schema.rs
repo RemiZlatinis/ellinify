@@ -120,6 +120,15 @@ fn source_schema_covers_game_and_mod_contracts() {
     );
     assert_eq!(schema["$defs"]["payloadRef"]["required"][0], "id");
     assert_eq!(schema["$defs"]["payloadRef"]["required"][1], "archive");
+    assert!(schema["$defs"]["payloadRef"]["properties"]
+        .as_object()
+        .unwrap()
+        .contains_key("url"));
+    assert!(!schema["$defs"]["payloadRef"]["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|value| value == "url"));
 
     assert_eq!(enum_of(&schema, &["platform"]), vec!["windows", "linux"]);
     assert_eq!(enum_of(&schema, &["storeKind"]), vec!["steam", "gog"]);
@@ -131,6 +140,29 @@ fn source_schema_covers_game_and_mod_contracts() {
         schema["$defs"]["recipe"]["properties"]["kind"]["enum"],
         serde_json::json!(["overlay", "archive"])
     );
+    assert_eq!(
+        schema["$defs"]["recipe"]["required"],
+        serde_json::json!(["kind", "config_line", "styles"])
+    );
+    let recipe_style = &schema["$defs"]["recipeStyle"];
+    for field in ["id", "name_el", "description_el", "files"] {
+        assert!(recipe_style["properties"]
+            .as_object()
+            .unwrap()
+            .contains_key(field));
+    }
+    assert_eq!(
+        recipe_style["properties"]["files"]["items"]["$ref"],
+        "#/$defs/recipeFile"
+    );
+    assert!(recipe_style["properties"]
+        .as_object()
+        .unwrap()
+        .contains_key("compat_archive_mode"));
+    assert!(schema["$defs"]["recipe"]["properties"]
+        .as_object()
+        .unwrap()
+        .contains_key("styles"));
 
     assert_eq!(pattern_of(&schema, "sha256"), "^[0-9a-f]{64}$");
     assert_eq!(pattern_of(&schema, "id"), "^[a-z0-9]+(-[a-z0-9]+)*$");
@@ -225,6 +257,7 @@ fn built_catalog_schema_replaces_source_payload_with_resolved_payload() {
         "updated_at",
         "game_dir",
         "archcfg",
+        "style",
         "backed_up",
         "payloads",
         "created",
@@ -240,6 +273,11 @@ fn built_catalog_schema_replaces_source_payload_with_resolved_payload() {
         manifest["properties"]["status"]["enum"],
         serde_json::json!(["installing", "installed"])
     );
+    assert!(!manifest["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|value| value == "style"));
     let settings = &schema["$defs"]["settings"];
     for field in ["schema_version", "manual_game_dirs", "catalog_url_override"] {
         assert!(settings["properties"]

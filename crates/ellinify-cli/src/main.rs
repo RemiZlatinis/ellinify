@@ -79,6 +79,9 @@ enum Command {
         game_dir: Option<PathBuf>,
         #[arg(long, value_enum)]
         mode: Option<CliInstallMode>,
+        /// Translation style id (e.g. full or subtitles; default: preserve installed or first)
+        #[arg(long)]
+        style: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -229,19 +232,24 @@ fn run(cli: Cli) -> Result<(), CliError> {
             game_id,
             game_dir,
             mode,
+            style,
             json,
         } => {
             let service = build_service(&cli)?;
             set_manual_dir(&service, game_id, game_dir.as_ref())?;
-            let result =
-                service.install_mod(game_id, mode.map(InstallMode::from), &mut |event| {
+            let result = service.install_mod_with_style(
+                game_id,
+                mode.map(InstallMode::from),
+                style.as_deref(),
+                &mut |event| {
                     eprintln!(
                         "[{:>3}%] {} — {}",
                         event.percent,
                         messages_el::install_phase_label(event.phase),
                         event.message_el
                     );
-                })?;
+                },
+            )?;
             if *json {
                 print_json!(result);
             } else {
@@ -413,12 +421,18 @@ fn print_game_human(game: &GameView) {
             .mode
             .map(|mode| format!(" mode={mode}"))
             .unwrap_or_default();
+        let style = state
+            .installed_style
+            .as_deref()
+            .map(|style| format!(" style={style}"))
+            .unwrap_or_default();
         println!(
-            "  mod {} {}: {}{} version={}",
+            "  mod {} {}: {}{}{} version={}",
             game_mod.summary.id,
             game_mod.summary.version,
             install_status_label(state.status),
             mode,
+            style,
             state.installed_version.as_deref().unwrap_or("-")
         );
         if let Some(message) = &state.message_el {

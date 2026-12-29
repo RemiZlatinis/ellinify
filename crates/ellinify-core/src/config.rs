@@ -2,9 +2,10 @@ pub const APP_NAME: &str = "Ellinify";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SUBTITLE_EL: &str = "Ελληνικές μεταφράσεις για παιχνίδια PC";
 
-pub const DEFAULT_SITE_URL: &str = "https://ellinify.example";
+pub const DEFAULT_SITE_URL: &str = "https://github.com/RemiZlatinis/ellinify";
 pub const CATALOG_PATH: &str = "catalog/v1/catalog.json";
-pub const DEFAULT_CATALOG_URL: &str = "https://ellinify.example/catalog/v1/catalog.json";
+pub const DEFAULT_CATALOG_URL: &str =
+    "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json";
 
 pub const BACKUP_DIR: &str = "_ellinify_backup";
 pub const LEGACY_BACKUP_DIR: &str = "_greek_mod_backup";

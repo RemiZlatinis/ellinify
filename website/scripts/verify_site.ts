@@ -377,7 +377,7 @@ function verifyRequestForm(html: string, errors: string[]): void {
   const fallbackLink = Array.from(document.querySelectorAll("a[href]")).find((anchor) => {
     const href = anchor.getAttribute("href") ?? "";
     return (
-      href.includes("github.com/ellinify/ellinify/issues/new") &&
+      href.includes("github.com/RemiZlatinis/ellinify/issues/new") &&
       href.includes("template=game-request.yml")
     );
   });
@@ -631,26 +631,32 @@ export function verifySite(options: VerifySiteOptions = {}): VerifyReport {
           errors.push(`${label}: url must be http(s): ${urlValue}`);
           continue;
         }
-        const downloadsPrefix = `${catalog.siteBasePath}/downloads/`;
-        if (url.origin !== catalog.siteOrigin || !url.pathname.startsWith(downloadsPrefix)) {
-          errors.push(`${label}: url must be ${catalog.siteBase}/downloads/<archive>, got ${urlValue}`);
+        if (url.search.length > 0 || url.hash.length > 0) {
+          errors.push(`${label}: url must not contain query or fragment: ${urlValue}`);
           continue;
         }
-        const rest = url.pathname.slice(downloadsPrefix.length);
-        if (rest.length === 0 || rest.includes("/") || rest.includes("..")) {
-          errors.push(`${label}: invalid download path ${url.pathname}`);
+        const segments = url.pathname.split("/").filter((segment) => segment.length > 0);
+        const lastRaw = segments[segments.length - 1] ?? "";
+        if (segments.length < 2 || lastRaw.length === 0 || url.pathname.endsWith("/")) {
+          errors.push(`${label}: url must be http(s) ending with /<archive>, got ${urlValue}`);
           continue;
         }
         let archive: string;
         try {
-          archive = decodeURIComponent(rest);
+          archive = decodeURIComponent(lastRaw);
         } catch {
           errors.push(`${label}: invalid percent-encoding in ${url.pathname}`);
           continue;
         }
-        const expectedUrl = `${catalog.siteBase}/downloads/${rest}`;
-        if (urlValue !== expectedUrl || url.search.length > 0 || url.hash.length > 0) {
-          errors.push(`${label}: url must be exactly ${expectedUrl}, got ${urlValue}`);
+        if (
+          archive.length === 0 ||
+          archive.includes("/") ||
+          archive.includes("\\") ||
+          archive.includes("..") ||
+          archive === "."
+        ) {
+          errors.push(`${label}: invalid archive name in ${urlValue}`);
+          continue;
         }
         if (seenUrls.has(urlValue)) {
           errors.push(`${label}: duplicate payload url ${urlValue}`);

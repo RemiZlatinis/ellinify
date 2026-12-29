@@ -1,4 +1,4 @@
-export const DEFAULT_GITHUB_URL = "https://github.com/ellinify/ellinify";
+export const DEFAULT_GITHUB_URL = "https://github.com/RemiZlatinis/ellinify";
 export const ISSUE_TITLE_PREFIX = "Αίτημα μετάφρασης: ";
 export const ISSUE_TEMPLATE_FILE = "game-request.yml";
 export const MIN_TITLE_LENGTH = 2;

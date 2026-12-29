@@ -129,7 +129,7 @@ describe("Greek content modules", () => {
     expect(REQUEST_TEASER.heading).toContain("παιχνίδι");
     expect(HOME_GAMES_COPY.heading).toBe("Υποστηριζόμενα παιχνίδια");
 
-    expect(HOME_FAQ).toHaveLength(6);
+    expect(HOME_FAQ).toHaveLength(7);
     for (const item of HOME_FAQ) {
       expect(item.question.length).toBeGreaterThan(5);
       expect(item.question.endsWith(";")).toBe(true);
@@ -141,6 +141,9 @@ describe("Greek content modules", () => {
     expect(faqText).toContain("Steam");
     expect(faqText).toContain("λογαριασμός");
     expect(faqText).toContain("Αιτήματα");
+    expect(HOME_HERO.pitch).toContain("Πλήρη ελληνικά");
+    expect(HOME_HERO.pitch).toContain("Μόνο υπότιτλοι & διάλογοι");
+    expect(faqText).toContain("στυλ μετάφρασης");
   });
 
   test("safety content covers changes, backup, Steam verify, admin and privacy", () => {
@@ -148,6 +151,7 @@ describe("Greek content modules", () => {
     const ids = SAFETY_SECTIONS.map((section) => section.id);
     expect(ids).toEqual([
       "what-changes",
+      "translation-styles",
       "backup-restore",
       "steam-verify",
       "windows-admin",
@@ -170,6 +174,8 @@ describe("Greek content modules", () => {
     expect(safetyText).toContain("Program Files");
     expect(safetyText).toContain("τηλεμετρία");
     expect(safetyText).toContain("MIT");
+    expect(safetyText).toContain("Πλήρη ελληνικά");
+    expect(safetyText).toContain("Μόνο υπότιτλοι & διάλογοι");
 
     expect(SAFETY_FAQ.length).toBeGreaterThanOrEqual(6);
     for (const item of SAFETY_FAQ) {
@@ -220,8 +226,8 @@ describe("game data from generated catalog", () => {
 
     expect(som!.titleEl).toContain("Shadow of Mordor");
     expect(sow!.titleEl).toContain("Shadow of War");
-    expect(som!.modVersion).toBe("0.1.0");
-    expect(sow!.modVersion).toBe("0.1.0");
+    expect(som!.modVersion).toBe("0.2.0");
+    expect(sow!.modVersion).toBe("0.2.0");
     expect(som!.summaryEl.length).toBeGreaterThan(10);
     expect(sow!.summaryEl.length).toBeGreaterThan(10);
 
@@ -241,6 +247,15 @@ describe("game data from generated catalog", () => {
       expect(game.editorial.whatChanges.length).toBe(3);
       expect(game.editorial.highlights.length).toBeGreaterThanOrEqual(2);
       expect(GAME_EDITORIAL[game.id]).toBe(game.editorial);
+      expect(game.styles.map((style) => style.id)).toEqual(["full", "subtitles"]);
+      expect(game.styles.map((style) => style.nameEl)).toEqual([
+        "Πλήρη ελληνικά",
+        "Μόνο υπότιτλοι & διάλογοι",
+      ]);
+      for (const style of game.styles) {
+        expect(style.descriptionEl.length).toBeGreaterThan(10);
+        expect(style.overlayFiles.length).toBeGreaterThanOrEqual(2);
+      }
     }
   });
 
@@ -264,6 +279,8 @@ describe("game data from generated catalog", () => {
     expect(somFacts).toContain("27.863");
     expect(somFacts).toContain("3 γραμματοσειρές");
     expect(somFacts).toContain("αγγλική φωνή");
+    expect(somFacts).toContain("Πλήρη ελληνικά");
+    expect(somFacts).toContain("Μόνο υπότιτλοι & διάλογοι");
 
     const sowFacts = [
       ...sow.editorial.highlights,
@@ -275,6 +292,9 @@ describe("game data from generated catalog", () => {
     expect(sowFacts).toContain("5 γραμματοσειρές");
     expect(sowFacts).toContain("12 χαρακτήρες CJK");
     expect(sowFacts).toContain("Arial Unicode MS");
+    expect(sowFacts).toContain("Πλήρη ελληνικά");
+    expect(sowFacts).toContain("Μόνο υπότιτλοι & διάλογοι");
+    expect(GAMES_PAGE_COPY.labels.styles).toBe("Στυλ μετάφρασης");
 
     expect(GAMES_PAGE_COPY.noticeBody).toContain("εφαρμογής Ellinify");
     expect(GAMES_PAGE_COPY.honestNote).toContain("δεν έχει επιβεβαιωθεί");
@@ -319,8 +339,16 @@ describe("credits content", () => {
     expect(sowText).toContain("Bitstream Vera");
     expect(sowText).toContain("sow-ce");
 
+    expect(som.sourceHref).toBe(
+      "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack",
+    );
+    expect(sow.sourceHref).toBe(
+      "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack",
+    );
+    expect(somText).toContain("Πλήρη ελληνικά");
+    expect(sowText).toContain("Μόνο υπότιτλοι & διάλογοι");
     for (const credit of LOCALIZATION_CREDITS) {
-      expect(credit.sourceHref.startsWith(GITHUB_URL)).toBe(true);
+      expect(credit.sourceHref.startsWith("https://github.com/RemiZlatinis/")).toBe(true);
       expect(credit.items.length).toBeGreaterThanOrEqual(4);
     }
   });
@@ -417,6 +445,7 @@ describe("page source files", () => {
     expect(source).toContain("getGames");
     expect(source).toContain("game.notes");
     expect(source).toContain("game.editorial.limitations");
+    expect(source).toContain("game.styles");
     expect(source).toContain("game.editorial.whatChanges");
     expect(source).toContain("game.overlayFiles");
     expect(source).toContain("DownloadButtons");
@@ -532,6 +561,9 @@ describe("built pages", () => {
     }
     expect(text).toContain("27.863");
     expect(text).toContain("68.547");
+    expect(text).toContain("Πλήρη ελληνικά");
+    expect(text).toContain("Μόνο υπότιτλοι & διάλογοι");
+    expect(text).toContain("0.2.0");
     expect(text).toContain("Δεν περιλαμβάνονται αρχεία του παιχνιδιού");
     expect(text).toContain("Δεν βρίσκεις το παιχνίδι σου;");
     const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
@@ -549,6 +581,8 @@ describe("built pages", () => {
       "_ellinify_backup",
       "x64/default.archcfg",
       "Επαλήθευση αρχείων στο Steam",
+      "Δύο στυλ μετάφρασης",
+      "Πλήρη ελληνικά",
       "διαχειριστή",
       "Ιδιωτικότητα",
       "Συχνές ερωτήσεις για την ασφάλεια",

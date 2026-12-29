@@ -15,9 +15,15 @@ import { gameCopy } from "./copy";
 
 export type InstallFlowPhase =
   | { kind: "idle" }
-  | { kind: "running"; mode: InstallMode }
-  | { kind: "success"; mode: InstallMode; result: InstallResultView }
-  | { kind: "error"; mode: InstallMode; error: DescribedError };
+  | { kind: "running"; mode: InstallMode; styleId: string; styleName: string }
+  | { kind: "success"; mode: InstallMode; styleId: string; styleName: string; result: InstallResultView }
+  | {
+      kind: "error";
+      mode: InstallMode;
+      styleId: string;
+      styleName: string;
+      error: DescribedError;
+    };
 
 const MAIN_PHASES: readonly Exclude<ProgressPhase, "done" | "failed">[] = [
   "preparing",
@@ -115,6 +121,7 @@ export function InstallFlowDialog({
             </p>
           )}
 
+          <p className="game-progress__style">{gameCopy.style.selected(phase.styleName)}</p>
           <p className="game-progress__message" role="status" aria-live="polite" aria-atomic="true">
             {message}
           </p>
@@ -139,6 +146,7 @@ export function InstallFlowDialog({
       >
         <div className="game-success">
           <p>{gameCopy.install.successBody}</p>
+          <p className="game-success__style">{gameCopy.style.applied(phase.styleName)}</p>
           <CheckSummary report={phase.result.check} />
           <p className="game-muted">{gameCopy.install.viewInManage}</p>
           <p className="game-muted">{gameCopy.install.voiceNote}</p>
