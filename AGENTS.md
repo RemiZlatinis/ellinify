@@ -37,6 +37,11 @@ Shadow of War (Steam 356190, all editions). Catalog is curated by the author; UI
   outside your scope (coordinator handles lockfile/format sweeps).
 - **Network:** only crates/npm downloads during build; app runtime network is catalog + payloads only.
   No telemetry, no secrets.
+- **Every release updates AUR too:** bump `pkgver` in `packaging/aur/ellinify-bin/PKGBUILD` +
+  `.SRCINFO`, set the `.deb` sha256 from the release `SHA256SUMS.txt`, push to
+  `ssh://aur@aur.archlinux.org/ellinify-bin.git` (from this container use jump host `main`:
+  `GIT_SSH_COMMAND='ssh -J main' git push`), and verify the RPC shows the new version. A GitHub
+  release alone is not complete without the AUR update.
 
 ## Environment facts (this container)
 

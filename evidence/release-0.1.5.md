@@ -8,7 +8,10 @@ each reviewed by an independent agent (KEEP verdicts; follow-up fixes applied in
 consolidation commit), plus the local hero copy tweak.
 
 ## Gates (run locally before tagging)
-- `bun run check` — see log excerpt in STATUS.md update for this release.
+- `bun run check` — PASS (Rust 351 tests, UI 396, scripts 238, site 115 + verify_site ok).
 - Tag `v0.1.5` triggers `.github/workflows/release.yml`: Linux deb/rpm/AppImage,
   Windows NSIS with smoke test, `SHA256SUMS.txt`, draft release → published after checksum review.
-- AUR: `packaging/aur/ellinify-bin/PKGBUILD` pkgver bumped to 0.1.5 (push to AUR is an operator step).
+- AUR: `ellinify-bin 0.1.5-1` pushed to `ssh://aur@aur.archlinux.org/ellinify-bin.git`
+  (AUR commit `663b6bf`, via jump host `main`); `.deb` sha256 taken from the verified
+  `SHA256SUMS.txt` (`0a372d4d…`); LICENSE/icon hashes unchanged. AGENTS.md now requires the
+  AUR update for every release.
