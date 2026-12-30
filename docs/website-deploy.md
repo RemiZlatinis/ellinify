@@ -47,10 +47,10 @@ The production site and catalog are live at `https://ellinify.remiservices.uk/` 
    `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 4. **Website config** (`website/src/config.ts`) already uses
    `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
-   links. `LINUX_DOWNLOAD_URL` points at the v0.1.3 AppImage release asset
-   (`releases/latest/download/Ellinify_0.1.3_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` at the
-   `.deb` (`releases/latest/download/Ellinify_0.1.3_amd64.deb`), `WINDOWS_DOWNLOAD_URL` at the
-   v0.1.3 NSIS installer (`releases/latest/download/Ellinify_0.1.3_x64-setup.exe`),
+   links. `LINUX_DOWNLOAD_URL` points at the v0.1.4 AppImage release asset
+   (`releases/latest/download/Ellinify_0.1.4_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` at the
+   `.deb` (`releases/latest/download/Ellinify_0.1.4_amd64.deb`), `WINDOWS_DOWNLOAD_URL` at the
+   v0.1.4 NSIS installer (`releases/latest/download/Ellinify_0.1.4_x64-setup.exe`),
    `SHA256SUMS_URL` at `SHA256SUMS.txt`, and `AUR_PACKAGE_URL` at
    `https://aur.archlinux.org/packages/ellinify-bin`. They render on the `/download/` page and in
    the smart platform selector on the hero/CTA/footer; update versioned URLs if asset

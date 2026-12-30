@@ -1,13 +1,13 @@
 === 11-catalog-build-local: catalog:build with fixed epoch + local site URL ===
-started_at: 2026-12-29T20:07:40.308Z
-finished_at: 2026-12-29T20:07:41.820Z
+started_at: 2026-12-30T12:53:56.883Z
+finished_at: 2026-12-30T12:53:58.197Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 1512
+duration_ms: 1314
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787
-  exit=0 (1427ms)
+  exit=0 (1232ms)
   --- stdout ---
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
   --- stderr ---
@@ -83,6 +83,6 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run c
   [ok] dist/checksums.sha256 exists
   [ok] dist/checksums.sha256 includes downloads/shadow-of-mordor-greek-0.2.0.zip
   [ok] dist/checksums.sha256 includes downloads/shadow-of-war-greek-0.2.0.zip
-built catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f generated_at=2026-12-28T00:00:00Z
+built catalog sha256=1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba generated_at=2026-12-28T00:00:00Z
 
 === status: PASS ===

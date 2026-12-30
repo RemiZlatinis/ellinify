@@ -1,10 +1,10 @@
 === 00-environment-install: Environment probe and frozen dependency install ===
-started_at: 2026-12-29T20:05:36.036Z
-finished_at: 2026-12-29T20:05:38.429Z
+started_at: 2026-12-30T12:52:33.050Z
+finished_at: 2026-12-30T12:52:34.385Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 2393
+duration_ms: 1335
 
 os: Linux 7.0.0-56-generic x64 (cpus=12)
 os.version: #56-Ubuntu SMP PREEMPT_DYNAMIC Mon Dec  7 15:38:14 UTC 2026
@@ -12,37 +12,37 @@ repo_root: /home/remi/.t3/projects/ellinify
 HOME: /home/remi
 cargo_bin_dir: /home/remi/.cargo/bin
 cargo_exe_exists: true
-PATH (for child cargo commands): /home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/2572994_1798471316799/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023
+PATH (for child cargo commands): /home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/1361089_1798633456784/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/1361074_1798633456769/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1172519_1798624453227/bin:/run/user/1000/fnm_multishells/964277_1798616261204/bin:/run/user/1000/fnm_multishells/804171_1798611849312/bin:/run/user/1000/fnm_multishells/776074_1798610045315/bin:/run/user/1000/fnm_multishells/747949_1798608241576/bin:/run/user/1000/fnm_multishells/719633_1798606439345/bin:/run/user/1000/fnm_multishells/686959_1798604634665/bin:/run/user/1000/fnm_multishells/658664_1798602832109/bin:/run/user/1000/fnm_multishells/630384_1798601028069/bin:/run/user/1000/fnm_multishells/601952_1798599224252/bin:/run/user/1000/fnm_multishells/573557_1798597420539/bin:/run/user/1000/fnm_multishells/545454_1798595616614/bin:/run/user/1000/fnm_multishells/517352_1798593812476/bin:/run/user/1000/fnm_multishells/488446_1798592010779/bin:/run/user/1000/fnm_multishells/459274_1798590207163/bin:/run/user/1000/fnm_multishells/430123_1798588405548/bin:/run/user/1000/fnm_multishells/401079_1798586603823/bin:/run/user/1000/fnm_multishells/371883_1798584801054/bin:/run/user/1000/fnm_multishells/342442_1798582999386/bin:/run/user/1000/fnm_multishells/313270_1798581197592/bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/283716_1798579394431/bin:/run/user/1000/fnm_multishells/3847157_1798555574537/bin:/run/user/1000/fnm_multishells/3749361_1798550460631/bin:/run/user/1000/fnm_multishells/3390244_1798532350216/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023
 $ bun --version
-  exit=0 (17ms)
+  exit=0 (4ms)
   --- stdout ---
     1.4.3
 $ node --version
-  exit=0 (384ms)
+  exit=0 (6ms)
   --- stdout ---
     v26.14.0
 $ python3 --version
-  exit=0 (158ms)
+  exit=0 (1ms)
   --- stdout ---
     Python 3.14.4
 $ git --version
-  exit=0 (2ms)
+  exit=0 (1ms)
   --- stdout ---
     git version 2.53.0
 $ rustc --version
-  exit=0 (27ms)
+  exit=0 (14ms)
   --- stdout ---
     rustc 1.101.0 (4fe83d837 2026-12-22)
 $ cargo --version
-  exit=0 (16ms)
+  exit=0 (9ms)
   --- stdout ---
     cargo 1.101.0 (6b5fa4792 2026-12-16)
 $ rustfmt --version
-  exit=0 (15ms)
+  exit=0 (14ms)
   --- stdout ---
     rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)
 $ cargo clippy --version
-  exit=0 (51ms)
+  exit=0 (27ms)
   --- stdout ---
     clippy 0.1.101 (4fe83d837d 2026-12-22)
   [ok] cargo binary exists at /home/remi/.cargo/bin/cargo
@@ -50,11 +50,11 @@ $ cargo clippy --version
   [ok] rustc version reported
   [ok] cargo version reported
 $ bun install --frozen-lockfile
-  exit=0 (960ms)
+  exit=0 (96ms)
   --- stdout ---
     bun install v1.4.3 (c6da4a4d3)
     
-    Checked 374 installs across 467 packages (no changes) [937.00ms]
+    Checked 375 installs across 468 packages (no changes) [93.00ms]
 HEAD https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip -> status=200 content-length=4190229 expected=4190229
   [ok] GitHub release asset reachable (HTTP 200): shadow-of-mordor-greek-0.2.0.zip
   [ok] GitHub release asset content-length matches 4190229: shadow-of-mordor-greek-0.2.0.zip

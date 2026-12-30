@@ -1,43 +1,46 @@
 === 14-site-test: bun run site:test (site tests + verify_site) ===
-started_at: 2026-12-29T20:08:07.787Z
-finished_at: 2026-12-29T20:08:13.366Z
+started_at: 2026-12-30T12:54:05.537Z
+finished_at: 2026-12-30T12:54:09.144Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 5579
+duration_ms: 3606
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test
-  exit=0 (5579ms)
+  exit=0 (3606ms)
   --- stdout ---
     cached (verified) shadow-of-mordor-greek-0.2.0.zip
     cached (verified) shadow-of-war-greek-0.2.0.zip
     payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
-    22:08:10 [types] Generated 59ms
-    22:08:10 [build] output: "static"
-    22:08:10 [build] mode: "static"
-    22:08:10 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
-    22:08:10 [build] Collecting build info...
-    22:08:10 [build] ✓ Completed in 78ms.
-    22:08:10 [build] Building static entrypoints...
-    22:08:10 [vite] ✓ built in 218ms
-    22:08:11 [vite] ✓ built in 480ms
-    22:08:11 [build] Rearranging server assets...
+    14:54:08 [types] Generated 45ms
+    14:54:08 [build] output: "static"
+    14:54:08 [build] mode: "static"
+    14:54:08 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    14:54:08 [build] Collecting build info...
+    14:54:08 [build] ✓ Completed in 62ms.
+    14:54:08 [build] Building static entrypoints...
+    14:54:08 [vite] ✓ built in 400ms
+    14:54:08 [vite] ✓ built in 26ms
+    14:54:08 [build] Rearranging server assets...
     
      generating static routes 
-    22:08:11   ├─ /404.html (+12ms) 
-    22:08:11   ├─ /credits/index.html (+4ms) 
-    22:08:11   ├─ /games/index.html (+7ms) 
-    22:08:11   ├─ /requests/index.html (+4ms) 
-    22:08:11   ├─ /safety/index.html (+4ms) 
-    22:08:11   ├─ /index.html (+3ms) 
-    22:08:11 ✓ Completed in 43ms.
+    14:54:08   ├─ /404.html (+12ms) 
+    14:54:08   ├─ /credits/index.html (+4ms) 
+    14:54:08   ├─ /download/index.html (+5ms) 
+    14:54:08   ├─ /games/index.html (+6ms) 
+    14:54:08   ├─ /requests/index.html (+3ms) 
+    14:54:08   ├─ /robots.txt (+1ms) 
+    14:54:08   ├─ /safety/index.html (+4ms) 
+    14:54:08   ├─ /sitemap.xml (+1ms) 
+    14:54:08   ├─ /index.html (+4ms) 
+    14:54:08 ✓ Completed in 49ms.
     
-    22:08:11 [build] ✓ Completed in 1.06s.
-    22:08:11 [build] 6 page(s) built in 1.14s
-    22:08:11 [build] Complete!
+    14:54:08 [build] ✓ Completed in 583ms.
+    14:54:08 [build] 7 page(s) built in 648ms
+    14:54:08 [build] Complete!
     bun test v1.4.3 (c6da4a4d3)
-    verify_site ok: 6 pages, 72 internal links, 29 local resources, 7 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
+    verify_site ok: 7 pages, 102 internal links, 68 local resources, 9 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
   --- stderr ---
     $ bun run site:build && cd website && bun test && bun run scripts/verify_site.ts
     $ bun run payloads:fetch && bun run catalog:build && cd website && bun run build
@@ -45,10 +48,10 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run s
     $ bun run scripts/catalog/build.ts
     $ astro build
     
-     69 pass
+     77 pass
      0 fail
-     1057 expect() calls
-    Ran 69 tests across 4 files. [1350.00ms]
+     1298 expect() calls
+    Ran 77 tests across 5 files. [188.00ms]
   [ok] site catalog matches dist catalog after site:test rebuild
   [ok] catalog output is deterministic across site:build + site:test rebuilds
   [ok] catalog output matches deterministic local build hash

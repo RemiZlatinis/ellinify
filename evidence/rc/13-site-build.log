@@ -1,41 +1,44 @@
 === 13-site-build: bun run site:build (site + catalog + payloads) ===
-started_at: 2026-12-29T20:08:00.742Z
-finished_at: 2026-12-29T20:08:07.787Z
+started_at: 2026-12-30T12:54:02.262Z
+finished_at: 2026-12-30T12:54:05.537Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 7045
+duration_ms: 3275
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build
-  exit=0 (7017ms)
+  exit=0 (3247ms)
   --- stdout ---
     cached (verified) shadow-of-mordor-greek-0.2.0.zip
     cached (verified) shadow-of-war-greek-0.2.0.zip
     payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
     catalog:build ok: 2 games, 2 mods, site_url=http://127.0.0.1:8787, generated_at=2026-12-28T00:00:00Z
-    22:08:06 [types] Generated 231ms
-    22:08:06 [build] output: "static"
-    22:08:06 [build] mode: "static"
-    22:08:06 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
-    22:08:06 [build] Collecting build info...
-    22:08:06 [build] ✓ Completed in 343ms.
-    22:08:06 [build] Building static entrypoints...
-    22:08:07 [vite] ✓ built in 533ms
-    22:08:07 [vite] ✓ built in 203ms
-    22:08:07 [build] Rearranging server assets...
+    14:54:04 [types] Generated 52ms
+    14:54:04 [build] output: "static"
+    14:54:04 [build] mode: "static"
+    14:54:04 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+    14:54:04 [build] Collecting build info...
+    14:54:04 [build] ✓ Completed in 68ms.
+    14:54:04 [build] Building static entrypoints...
+    14:54:05 [vite] ✓ built in 366ms
+    14:54:05 [vite] ✓ built in 105ms
+    14:54:05 [build] Rearranging server assets...
     
      generating static routes 
-    22:08:07   ├─ /404.html (+11ms) 
-    22:08:07   ├─ /credits/index.html (+4ms) 
-    22:08:07   ├─ /games/index.html (+5ms) 
-    22:08:07   ├─ /requests/index.html (+3ms) 
-    22:08:07   ├─ /safety/index.html (+4ms) 
-    22:08:07   ├─ /index.html (+4ms) 
-    22:08:07 ✓ Completed in 42ms.
+    14:54:05   ├─ /404.html (+15ms) 
+    14:54:05   ├─ /credits/index.html (+4ms) 
+    14:54:05   ├─ /download/index.html (+5ms) 
+    14:54:05   ├─ /games/index.html (+6ms) 
+    14:54:05   ├─ /requests/index.html (+3ms) 
+    14:54:05   ├─ /robots.txt (+1ms) 
+    14:54:05   ├─ /safety/index.html (+4ms) 
+    14:54:05   ├─ /sitemap.xml (+1ms) 
+    14:54:05   ├─ /index.html (+4ms) 
+    14:54:05 ✓ Completed in 58ms.
     
-    22:08:07 [build] ✓ Completed in 905ms.
-    22:08:07 [build] 6 page(s) built in 1.25s
-    22:08:07 [build] Complete!
+    14:54:05 [build] ✓ Completed in 682ms.
+    14:54:05 [build] 7 page(s) built in 752ms
+    14:54:05 [build] Complete!
   --- stderr ---
     $ bun run payloads:fetch && bun run catalog:build && cd website && bun run build
     $ bun run scripts/payloads/fetch.ts
@@ -71,6 +74,6 @@ $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run s
   [ok] built page non-empty: website/dist/404.html
   [ok] built page has lang="el": website/dist/404.html
   [ok] 6 built pages present
-site catalog sha256=9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f
+site catalog sha256=1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba
 
 === status: PASS ===

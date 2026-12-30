@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "ellinify-api"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "ellinify-core",
  "reqwest",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "ellinify-cli"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "ellinify-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "chrono",
  "directories",

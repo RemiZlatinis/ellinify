@@ -45,7 +45,7 @@ describe("site config", () => {
     expect(SHA256SUMS_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
-    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.3_amd64.deb");
+    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.4_amd64.deb");
     expect(SHA256SUMS_URL).toContain("SHA256SUMS.txt");
     expect(AUR_PACKAGE_NAME).toBe("ellinify-bin");
     expect(AUR_PACKAGE_URL).toBe("https://aur.archlinux.org/packages/ellinify-bin");

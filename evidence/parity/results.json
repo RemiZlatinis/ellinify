@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-29T20:10:47.057Z",
+  "finishedAt": "2026-12-30T12:56:22.627Z",
   "somModRoot": "/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack",
   "sowModRoot": "/home/remi/.t3/projects/shadow-of-war-greek-language-pack",
   "workDir": "/home/remi/.t3/projects/ellinify/target/parity/work",
@@ -331,7 +331,7 @@
         {
           "name": "new restore after style switches reports app/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:10Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:54:59Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Sha…"
         },
         {
           "name": "restores after style switches are byte-identical to original and each other",
@@ -465,7 +465,7 @@
         {
           "name": "new restore after style switches reports app/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:36Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"titleEl\"…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:55:22Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Shadow of M…"
         },
         {
           "name": "restores after style switches are byte-identical to original and each other",
@@ -539,7 +539,7 @@
         {
           "name": "new CLI archive restore reports restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:45Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:55:29Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Sha…"
         },
         {
           "name": "both archive restores byte-identical to original tree",
@@ -550,15 +550,15 @@
       "diffs": [],
       "notes": [
         "global.arch05: archive bytes identical legacy vs new",
-        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1231232 new=1234728 (logical data equal)",
-        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1309924B (d56af1b9b0db) new=1313420B (229db4a92230)",
+        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1231232 new=1232264 (logical data equal)",
+        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1309924B (d56af1b9b0db) new=1310956B (b432e8580eaf)",
         "patch_1.arch05: archive bytes identical legacy vs new",
-        "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1886912 (logical data equal)",
-        "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2017660B (bc4977d5d60c)",
+        "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1878212 (logical data equal)",
+        "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2008960B (73a53f57b604)",
         "ui_assets_patch.arch05: archive bytes identical legacy vs new",
         "manifest archives[].backend differs (non-semantic): legacy=[\"ltar05.py\",\"ltar05.py\"] new=[\"rust-ltar05\",\"rust-ltar05\"]",
-        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=d56af1b9b0db230db050c2d777dafe40c0150eb994af02b63e925dbe4de6ed72/1309924, new=229db4a92230cb16f373b69b31e604cf94af18850aff8ce20619468eb197e2f2/1313420)",
-        "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=bc4977d5d60c0752c33b81af1db76966f87705dba0060c8d00ec50f6ef68dc98/2017660)",
+        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=d56af1b9b0db230db050c2d777dafe40c0150eb994af02b63e925dbe4de6ed72/1309924, new=b432e8580eaf23b3fdbdec1eecda049eceb38e88ca3b9b34c6f85cbaf1c43229/1310956)",
+        "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=73a53f57b6042783946ab5c58dfd1a9f827752440695aab026b714996f81b896/2008960)",
         "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
       ],
       "error": null
@@ -621,7 +621,7 @@
         {
           "name": "new CLI archive restore reports restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:09:53Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:55:36Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Sha…"
         },
         {
           "name": "both archive restores byte-identical to original tree",
@@ -632,16 +632,15 @@
       "diffs": [],
       "notes": [
         "global.arch05: archive bytes identical legacy vs new",
-        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1254352 new=1257060 (logical data equal)",
-        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.bndlxml05 compressed_size legacy=320 new=316 (logical data equal)",
-        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1333048B (16c918045fbd) new=1335752B (20c0ad036a07)",
+        "DIFFERENCE: hotchunk_Patch.arch05 entry globalbundles\\globalresources_en.embb compressed_size legacy=1254352 new=1255296 (logical data equal)",
+        "DIFFERENCE: hotchunk_Patch.arch05 archive bytes differ legacy=1333048B (16c918045fbd) new=1333992B (ec30def34bd7)",
         "patch_1.arch05: archive bytes identical legacy vs new",
-        "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1886912 (logical data equal)",
-        "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2017660B (bc4977d5d60c)",
+        "DIFFERENCE: ui_assets.arch05 entry interface\\bundles\\gfx\\font_latin.embb compressed_size legacy=1889332 new=1878212 (logical data equal)",
+        "DIFFERENCE: ui_assets.arch05 archive bytes differ legacy=2020080B (4a04d2d7685a) new=2008960B (73a53f57b604)",
         "ui_assets_patch.arch05: archive bytes identical legacy vs new",
         "manifest archives[].backend differs (non-semantic): legacy=[\"ltar05.py\",\"ltar05.py\"] new=[\"rust-ltar05\",\"rust-ltar05\"]",
-        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=16c918045fbdcb7a3455d51b301a67d54df7a914daf96313b2c6677c1ba4f1e1/1333048, new=20c0ad036a07523974e315aa7ac42acdcbd28d8048d1aab2f974c459d63f65e5/1335752)",
-        "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=bc4977d5d60c0752c33b81af1db76966f87705dba0060c8d00ec50f6ef68dc98/2017660)",
+        "DIFFERENCE: manifest archive hotchunk_Patch.arch05 installed_sha256/size differs because archive bytes differ (legacy=16c918045fbdcb7a3455d51b301a67d54df7a914daf96313b2c6677c1ba4f1e1/1333048, new=ec30def34bd7d40a2c2292091c3b45a388266f2a1aeb9fbb476a4a2ed2465f8f/1333992)",
+        "DIFFERENCE: manifest archive ui_assets.arch05 installed_sha256/size differs because archive bytes differ (legacy=4a04d2d7685a7ff4d91390a0a6b1139acd236d255cb3230161fa3c08d631cfea/2020080, new=73a53f57b6042783946ab5c58dfd1a9f827752440695aab026b714996f81b896/2008960)",
         "manifest metadata ignored: legacy tool,package_version,created_at,updated_at,game_dir; new tool,app_version,created_at,updated_at,game_dir"
       ],
       "error": null
@@ -752,7 +751,7 @@
         {
           "name": "som new restore reports app/restored/keptBackup=false",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:15Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:55:54Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Sha…"
         },
         {
           "name": "som restore returns full tree byte-identical to original",
@@ -777,7 +776,7 @@
         {
           "name": "sow new restore reports app/restored/keptBackup=false",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:22Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edition\",\"titleEl\"…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η επαναφορά ολοκληρώθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:02Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-earth: Shadow of M…"
         },
         {
           "name": "sow restore returns full tree byte-identical to original",
@@ -815,7 +814,7 @@
         {
           "name": "som new restore reports partial/keptBackup=true",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:24Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"tit…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:04Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"tit…"
         },
         {
           "name": "som partial restore preserves other mod line and strips ours",
@@ -845,7 +844,7 @@
         {
           "name": "sow new restore reports partial/keptBackup=true",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:32Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Mid…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"app\",\"outcome\":\"partial\",\"keptBackup\":true,\"keptFiles\":[],\"messageEl\":\"Έγινε μερική επαναφορά. Αφαιρέσαμε τη γραμμή της μετάφρασης και αφήσαμε τις δικές σου αλλαγές. Το αντίγραφο ασφαλείας κρατήθηκε.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:11Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Mid…"
         },
         {
           "name": "sow partial restore preserves other mod line and strips ours",
@@ -1023,7 +1022,7 @@
         {
           "name": "som new CLI legacy restore reports kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:39Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Y…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:17Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Mid…"
         },
         {
           "name": "som legacy v0.2 overlay restore final trees byte-identical to original and each other",
@@ -1048,7 +1047,7 @@
         {
           "name": "sow new CLI legacy restore reports kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:41Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edit…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:19Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-eart…"
         },
         {
           "name": "sow legacy v0.2 overlay restore final trees byte-identical to original and each other",
@@ -1091,7 +1090,7 @@
         {
           "name": "som new CLI restores v0.1 manifest as kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:43Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Y…"
+          "detail": "{\"gameId\":\"shadow-of-mordor-goty\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:20Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Mid…"
         },
         {
           "name": "som legacy v0.1 manifest restore trees byte-identical to original and each other",
@@ -1121,7 +1120,7 @@
         {
           "name": "sow new CLI restores v0.1 manifest as kind=legacy/restored",
           "ok": true,
-          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.0\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-29T20:10:46Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™ — Game of the Year Edit…"
+          "detail": "{\"gameId\":\"shadow-of-war\",\"kind\":\"legacy\",\"outcome\":\"restored\",\"keptBackup\":false,\"keptFiles\":[],\"messageEl\":\"Η παλαιότερη εγκατάσταση αφαιρέθηκε. Το παιχνίδι είναι ξανά όπως πριν.\",\"state\":{\"app\":{\"name\":\"Ellinify\",\"version\":\"0.1.4\",\"subtitleEl\":\"Ελληνικές μεταφράσεις για παιχνίδια PC\",\"catalogUrl\":\"/home/remi/.t3/projects/ellinify/target/parity/work/fixture-catalog/catalog.json\",\"platform\":\"linux\"},\"catalog\":{\"source\":\"remote\",\"fetchedAt\":\"2026-12-30T12:56:22Z\",\"stale\":false,\"error\":null},\"games\":[{\"id\":\"shadow-of-mordor-goty\",\"title\":\"Middle-earth™: Shadow of Mordor™\",\"titleEl\":\"Middle-eart…"
         },
         {
           "name": "sow legacy v0.1 manifest restore trees byte-identical to original and each other",

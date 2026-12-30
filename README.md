@@ -44,22 +44,22 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.3):**
-  [`Ellinify_0.1.3_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_amd64.AppImage)
-  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.3`). Στο
+- **Linux AppImage (v0.1.4):**
+  [`Ellinify_0.1.4_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.4/Ellinify_0.1.4_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.4`). Στο
   ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
-  `release/` (gitignored). Το `v0.1.3` προσθέτει την ελληνική διεπαφή εγκαταστάτη, το κουμπί
-  «Άνοιξε ως διαχειριστής», τη διόρθωση των Windows paths και το smoke test εγκατάστασης.
-- **Linux `.deb` (v0.1.3):**
-  [`Ellinify_0.1.3_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_amd64.deb)
+  `release/` (gitignored). Το `v0.1.4` προσθέτει γρήγορη φόρτωση βιβλιοθήκης (χωρίς hashing
+  GB στην εκκίνηση), ανανεωμένο hero με στυλ μετάφρασης και καθαρά HiDPI εικονίδια.
+- **Linux `.deb` (v0.1.4):**
+  [`Ellinify_0.1.4_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.4/Ellinify_0.1.4_amd64.deb)
   (x86_64, για Debian/Ubuntu· χωρίς υπογραφή).
 - **Arch Linux (AUR):**
   [`ellinify-bin`](https://aur.archlinux.org/packages/ellinify-bin) (`yay -S ellinify-bin` ή
   `paru -S ellinify-bin`). Πακέτο prebuilt από το release `.deb`, συντηρείται από τον δημιουργό.
 - **Σελίδα λήψεων:** [`https://ellinify.remiservices.uk/download/`](https://ellinify.remiservices.uk/download/)
   με έξυπνο επιλογέα πλατφόρμας (Windows, Linux AppImage, `.deb`, AUR).
-- **Windows installer (v0.1.3):**
-  [`Ellinify_0.1.3_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_x64-setup.exe)
+- **Windows installer (v0.1.4):**
+  [`Ellinify_0.1.4_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.4/Ellinify_0.1.4_x64-setup.exe)
   (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο
   και ο installer δεν έχει ακόμα ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει
   προειδοποίηση: πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με
@@ -230,6 +230,9 @@ pieces fit together.
   «Άνοιξε ως διαχειριστής» button on `GAME_DIR_NOT_WRITABLE`, Windows `\\?\` path normalization,
   website Windows download button + SmartScreen/contact explanation, `windows-smoke`
   install/launch/uninstall CI/release job, and cached-state background refresh on startup.
+- Release v0.1.4: fast library loading (archive hash verification deferred to explicit check with
+  persistent hash cache), refreshed homepage hero with translation-style panel, download page and
+  smart platform selector, and exact-size HiDPI app icons (AUR hicolor layout fix).
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, windows smoke, site) and draft
   release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
@@ -237,15 +240,15 @@ pieces fit together.
 
 **Not verified locally / known limitations:**
 
-- **Windows** NSIS installers are built on GitHub (`v0.1.3` is published); CI job `windows-smoke`
+- **Windows** NSIS installers are built on GitHub (`v0.1.4` is published); CI job `windows-smoke`
   passed a real silent install, launch (window `Ellinify` + app data dirs), and silent uninstall
   on `windows-latest` (`evidence/windows-readiness.md`). Windows registry/Steam detection and
   restart-as-admin UAC behaviour still need a manual pass on a real Windows 10/11 PC/VM; no
   `.deb`/`.rpm` bundles were built locally.
-- **GitHub Actions/release workflows**: CI and release ran successfully for `v0.1.2` and CI
-  `windows-smoke` passed before `v0.1.3`. Binaries are unsigned by design for this early-stage
-  project (SmartScreen warning expected and explained on the site; Windows 11 Smart App Control
-  blocks unsigned apps). Code signing is an optional future step.
+- **GitHub Actions/release workflows**: CI and release ran successfully for `v0.1.2`–`v0.1.4` and
+  CI `windows-smoke` passed before each release. Binaries are unsigned by design for this
+  early-stage project (SmartScreen warning expected and explained on the site; Windows 11 Smart
+  App Control blocks unsigned apps). Code signing is an optional future step.
 - In-game confirmation was done manually by the operator on real games; automated tests cover
   simulated game folders only (CLI + native Xvfb AppImage smoke test with fake Steam home).
 - **Archive mode** exists only for Shadow of Mordor (compatibility fallback, all editions). Legacy

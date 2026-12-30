@@ -14,9 +14,9 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.3` (catalog mods are version `0.2.0`,
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.4` (catalog mods are version `0.2.0`,
   maintained in their independent mod repositories).
-- The git tag is `vX.Y.Z` (for example `v0.1.3`) and must match the app version. There is no
+- The git tag is `vX.Y.Z` (for example `v0.1.4`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
   - `package.json` and `website/package.json`
   - `src-tauri/tauri.conf.json`
@@ -57,8 +57,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
    ```bash
-   git tag -a v0.1.3 -m "v0.1.3"
-   git push origin v0.1.3
+   git tag -a v0.1.4 -m "v0.1.4"
+   git push origin v0.1.4
    ```
 
 5. The release workflow runs:
@@ -84,7 +84,7 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 8. After publishing, update the AUR package (`ellinify-bin`) — see
    [AUR package](#aur-package-ellinify-bin).
 
-Manual dispatch: `gh workflow run release.yml --ref v0.1.3`. Re-running on a tag whose draft
+Manual dispatch: `gh workflow run release.yml --ref v0.1.4`. Re-running on a tag whose draft
 release already exists will fail at `gh release create`; delete the draft release first (or
 re-run assets upload manually) before retrying.
 
@@ -131,8 +131,8 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
 and drafts them. Website download URLs live in `website/src/config.ts`:
-`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.3_x64-setup.exe`), `LINUX_DOWNLOAD_URL`
-(`Ellinify_0.1.3_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` (`Ellinify_0.1.3_amd64.deb`),
+`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.4_x64-setup.exe`), `LINUX_DOWNLOAD_URL`
+(`Ellinify_0.1.4_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` (`Ellinify_0.1.4_amd64.deb`),
 `SHA256SUMS_URL`, and `AUR_PACKAGE_URL` (`ellinify-bin`). They are shown on the
 [`/download/`](https://ellinify.remiservices.uk/download/) page and in the smart platform
 selector on the hero/CTA (`DownloadButtons.astro` detects Windows/Linux in the browser, with a

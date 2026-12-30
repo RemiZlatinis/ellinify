@@ -1,13 +1,13 @@
 === 04-app-typecheck: bun run typecheck (app TS) ===
-started_at: 2026-12-29T20:06:34.383Z
-finished_at: 2026-12-29T20:06:41.124Z
+started_at: 2026-12-30T12:53:23.756Z
+finished_at: 2026-12-30T12:53:26.939Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 6741
+duration_ms: 3183
 
 $ bun run typecheck
-  exit=0 (6732ms)
+  exit=0 (3183ms)
   --- stderr ---
     $ tsc --noEmit
 

@@ -1,26 +1,26 @@
 === 12-site-typecheck: bun run site:typecheck (Astro check, catalog generated) ===
-started_at: 2026-12-29T20:07:41.821Z
-finished_at: 2026-12-29T20:08:00.740Z
+started_at: 2026-12-30T12:53:58.197Z
+finished_at: 2026-12-30T12:54:02.262Z
 repo_root: /home/remi/.t3/projects/ellinify
 site_url: http://127.0.0.1:8787
 source_date_epoch: 1798416000
-duration_ms: 18919
+duration_ms: 4065
 
 $ SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:typecheck
-  exit=0 (18919ms)
+  exit=0 (4064ms)
   --- stdout ---
-    22:07:50 [types] Generated 509ms
-    22:07:50 [check] Getting diagnostics for Astro files in /home/remi/.t3/projects/ellinify/website...
-    [96msrc/components/RequestForm.astro[0m:[93m215[0m:[93m73[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(commandId: string, showUI?: boolean | undefined, value?: string | undefined): boolean' of 'document.execCommand' is deprecated.
+    14:53:59 [types] Generated 46ms
+    14:53:59 [check] Getting diagnostics for Astro files in /home/remi/.t3/projects/ellinify/website...
+    [96msrc/components/RequestForm.astro[0m:[93m216[0m:[93m73[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(commandId: string, showUI?: boolean | undefined, value?: string | undefined): boolean' of 'document.execCommand' is deprecated.
     
-    [7m215[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+    [7m216[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
     [7m   [0m [93m                                                                        ~~~~~~~~~~~[0m
-    [96msrc/components/RequestForm.astro[0m:[93m215[0m:[93m34[0m - [93mwarning[0m[90m ts(6385): [0m'execCommand' is deprecated.
+    [96msrc/components/RequestForm.astro[0m:[93m216[0m:[93m34[0m - [93mwarning[0m[90m ts(6385): [0m'execCommand' is deprecated.
     
-    [7m215[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+    [7m216[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
     [7m   [0m [93m                                 ~~~~~~~~~~~[0m
     
-    Result (35 files): 
+    Result (41 files): 
     - 0 errors
     - 0 warnings
     - 2 hints

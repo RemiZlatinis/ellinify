@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/release/verify_rc.ts",
-  "startedAt": "2026-12-29T20:05:36.009Z",
-  "finishedAt": "2026-12-29T20:12:54.530Z",
-  "durationMs": 438521,
+  "startedAt": "2026-12-30T12:52:33.048Z",
+  "finishedAt": "2026-12-30T12:58:23.224Z",
+  "durationMs": 350176,
   "repoRoot": "/home/remi/.t3/projects/ellinify",
   "environment": {
     "os": {
@@ -25,7 +25,7 @@
       "cargo-clippy": "clippy 0.1.101 (4fe83d837d 2026-12-22)"
     },
     "cargoBinDir": "/home/remi/.cargo/bin",
-    "PATH": "/home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/2572994_1798471316799/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023"
+    "PATH": "/home/remi/.cargo/bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/ellinify/node_modules/.bin:/home/remi/.t3/projects/node_modules/.bin:/home/remi/.t3/node_modules/.bin:/home/remi/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/1361089_1798633456784/bin:/home/remi/.local/share/fnm:/home/remi/.bun/bin:/home/remi/.local/share/vite-plus/bin:/run/user/1000/fnm_multishells/1361074_1798633456769/bin:/home/remi/.local/share/fnm/node-versions/v24.18.0/installation/bin:/home/remi/.opencode/bin:/home/remi/.local/bin:/run/user/1000/fnm_multishells/1172519_1798624453227/bin:/run/user/1000/fnm_multishells/964277_1798616261204/bin:/run/user/1000/fnm_multishells/804171_1798611849312/bin:/run/user/1000/fnm_multishells/776074_1798610045315/bin:/run/user/1000/fnm_multishells/747949_1798608241576/bin:/run/user/1000/fnm_multishells/719633_1798606439345/bin:/run/user/1000/fnm_multishells/686959_1798604634665/bin:/run/user/1000/fnm_multishells/658664_1798602832109/bin:/run/user/1000/fnm_multishells/630384_1798601028069/bin:/run/user/1000/fnm_multishells/601952_1798599224252/bin:/run/user/1000/fnm_multishells/573557_1798597420539/bin:/run/user/1000/fnm_multishells/545454_1798595616614/bin:/run/user/1000/fnm_multishells/517352_1798593812476/bin:/run/user/1000/fnm_multishells/488446_1798592010779/bin:/run/user/1000/fnm_multishells/459274_1798590207163/bin:/run/user/1000/fnm_multishells/430123_1798588405548/bin:/run/user/1000/fnm_multishells/401079_1798586603823/bin:/run/user/1000/fnm_multishells/371883_1798584801054/bin:/run/user/1000/fnm_multishells/342442_1798582999386/bin:/run/user/1000/fnm_multishells/313270_1798581197592/bin:/home/remi/.cargo/bin:/run/user/1000/fnm_multishells/283716_1798579394431/bin:/run/user/1000/fnm_multishells/3847157_1798555574537/bin:/run/user/1000/fnm_multishells/3749361_1798550460631/bin:/run/user/1000/fnm_multishells/3390244_1798532350216/bin:/run/user/1000/fnm_multishells/2572979_1798471316764/bin:/run/user/1000/fnm_multishells/1308674_1798374191234/bin:/run/user/1000/fnm_multishells/949366_1798348648598/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/remi/.local/share/vite-plus/fallback-bin:/home/remi/.cache/opencode/bin/ripgrep/16.0.0-a60f4ad2206cb023"
   },
   "config": {
     "siteUrl": "http://127.0.0.1:8787",
@@ -49,7 +49,7 @@
       "id": "00-environment-install",
       "title": "Environment probe and frozen dependency install",
       "status": "pass",
-      "durationMs": 2393,
+      "durationMs": 1335,
       "logFile": "evidence/rc/00-environment-install.log",
       "commands": [
         "bun --version",
@@ -104,7 +104,7 @@
       "id": "01-cargo-fmt",
       "title": "cargo fmt --all --check",
       "status": "pass",
-      "durationMs": 798,
+      "durationMs": 320,
       "logFile": "evidence/rc/01-cargo-fmt.log",
       "commands": [
         "cargo fmt --all --check"
@@ -117,7 +117,7 @@
       "id": "02-cargo-clippy",
       "title": "cargo clippy --workspace --all-targets -- -D warnings",
       "status": "pass",
-      "durationMs": 6840,
+      "durationMs": 262,
       "logFile": "evidence/rc/02-cargo-clippy.log",
       "commands": [
         "cargo clippy --workspace --all-targets -- -D warnings"
@@ -130,7 +130,7 @@
       "id": "03-cargo-test",
       "title": "cargo test --workspace --locked",
       "status": "pass",
-      "durationMs": 48246,
+      "durationMs": 48788,
       "logFile": "evidence/rc/03-cargo-test.log",
       "commands": [
         "cargo test --workspace --locked"
@@ -143,7 +143,7 @@
       "id": "04-app-typecheck",
       "title": "bun run typecheck (app TS)",
       "status": "pass",
-      "durationMs": 6741,
+      "durationMs": 3183,
       "logFile": "evidence/rc/04-app-typecheck.log",
       "commands": [
         "bun run typecheck"
@@ -156,7 +156,7 @@
       "id": "05-test-ui",
       "title": "bun run test:ui (Vitest)",
       "status": "pass",
-      "durationMs": 15802,
+      "durationMs": 13451,
       "logFile": "evidence/rc/05-test-ui.log",
       "commands": [
         "bun run test:ui"
@@ -169,7 +169,7 @@
       "id": "06-test-scripts",
       "title": "bun run test:scripts (Bun tests incl. release helpers)",
       "status": "pass",
-      "durationMs": 19209,
+      "durationMs": 12906,
       "logFile": "evidence/rc/06-test-scripts.log",
       "commands": [
         "bun run test:scripts"
@@ -182,7 +182,7 @@
       "id": "07-build-web",
       "title": "bun run build:web (Vite dist/)",
       "status": "pass",
-      "durationMs": 19928,
+      "durationMs": 528,
       "logFile": "evidence/rc/07-build-web.log",
       "commands": [
         "bun run build:web"
@@ -195,7 +195,7 @@
       "id": "08-payloads-fetch",
       "title": "bun run payloads:fetch (GitHub Releases payload zips)",
       "status": "pass",
-      "durationMs": 1358,
+      "durationMs": 946,
       "logFile": "evidence/rc/08-payloads-fetch.log",
       "commands": [
         "bun run payloads:fetch"
@@ -208,7 +208,7 @@
       "id": "09-payloads-verify",
       "title": "bun run payloads:verify (downloaded v0.2.0 payload zips)",
       "status": "pass",
-      "durationMs": 1292,
+      "durationMs": 989,
       "logFile": "evidence/rc/09-payloads-verify.log",
       "commands": [
         "bun run payloads:verify"
@@ -221,7 +221,7 @@
       "id": "10-catalog-validate",
       "title": "bun run catalog:validate (catalog sources)",
       "status": "pass",
-      "durationMs": 1587,
+      "durationMs": 1123,
       "logFile": "evidence/rc/10-catalog-validate.log",
       "commands": [
         "bun run catalog:validate"
@@ -234,14 +234,14 @@
       "id": "11-catalog-build-local",
       "title": "catalog:build with fixed epoch + local site URL",
       "status": "pass",
-      "durationMs": 1512,
+      "durationMs": 1314,
       "logFile": "evidence/rc/11-catalog-build-local.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --site-url http://127.0.0.1:8787"
       ],
       "notes": [],
       "details": {
-        "catalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
+        "catalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
         "catalogGeneratedAt": "2026-12-28T00:00:00Z",
         "siteUrl": "http://127.0.0.1:8787",
         "payloads": {
@@ -293,7 +293,7 @@
       "id": "12-site-typecheck",
       "title": "bun run site:typecheck (Astro check, catalog generated)",
       "status": "pass",
-      "durationMs": 18919,
+      "durationMs": 4065,
       "logFile": "evidence/rc/12-site-typecheck.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:typecheck"
@@ -306,14 +306,14 @@
       "id": "13-site-build",
       "title": "bun run site:build (site + catalog + payloads)",
       "status": "pass",
-      "durationMs": 7045,
+      "durationMs": 3275,
       "logFile": "evidence/rc/13-site-build.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:build"
       ],
       "notes": [],
       "details": {
-        "catalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
+        "catalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
         "zipHashes": {
           "shadow-of-mordor-greek-0.2.0.zip": {
             "sha256": "a1ea3beffc3794fc9c8f9f4658f2ab995693d1c3200992f0df8b7ca838648a1f",
@@ -339,15 +339,15 @@
       "id": "14-site-test",
       "title": "bun run site:test (site tests + verify_site)",
       "status": "pass",
-      "durationMs": 5579,
+      "durationMs": 3606,
       "logFile": "evidence/rc/14-site-test.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run site:test"
       ],
       "notes": [],
       "details": {
-        "siteCatalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
-        "distCatalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
+        "siteCatalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
+        "distCatalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
         "deterministic": true
       },
       "error": null
@@ -356,7 +356,7 @@
       "id": "15-catalog-build-check",
       "title": "catalog:build --check deterministic outputs",
       "status": "pass",
-      "durationMs": 1311,
+      "durationMs": 1238,
       "logFile": "evidence/rc/15-catalog-build-check.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run catalog:build --check --site-url http://127.0.0.1:8787"
@@ -373,7 +373,7 @@
       "id": "16-http-site",
       "title": "Serve website/dist on 127.0.0.1:8787 + HTTP catalog/mirror/pages checks",
       "status": "pass",
-      "durationMs": 851,
+      "durationMs": 388,
       "logFile": "evidence/rc/16-http-site.log",
       "commands": [],
       "notes": [],
@@ -385,8 +385,8 @@
         },
         "catalog": {
           "status": 200,
-          "sha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
-          "bytes": 16428
+          "sha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
+          "bytes": 16785
         },
         "zips": [
           {
@@ -462,7 +462,7 @@
       "id": "17-cli-build",
       "title": "cargo build -p ellinify-cli --locked",
       "status": "pass",
-      "durationMs": 949,
+      "durationMs": 119,
       "logFile": "evidence/rc/17-cli-build.log",
       "commands": [
         "cargo build -p ellinify-cli --locked",
@@ -471,7 +471,7 @@
       "notes": [],
       "details": {
         "binary": "target/debug/ellinify-cli",
-        "version": "ellinify-cli 0.1.0"
+        "version": "ellinify-cli 0.1.4"
       },
       "error": null
     },
@@ -479,7 +479,7 @@
       "id": "18-cli-e2e-http-catalog",
       "title": "CLI real-payload E2E over HTTP catalog + GitHub Releases (SoM + SoW, styles)",
       "status": "pass",
-      "durationMs": 23622,
+      "durationMs": 22196,
       "logFile": "evidence/rc/18-cli-e2e-http-catalog.log",
       "commands": [
         "bun run fixtures:make -- --out /home/remi/.t3/projects/ellinify/target/rc-work/fixtures --site-url http://127.0.0.1:8787",
@@ -625,7 +625,7 @@
               "restoredIdentical": true
             },
             "manifest": {
-              "createdAt": "2026-12-29T20:08:18.027504244Z",
+              "createdAt": "2026-12-30T12:54:12.295958265Z",
               "installedSha256": "37f42b498b2cf1fd1a907a6b84759cdcea1d5ba15fca3d816173d2d0b4816515",
               "createdCount": 2,
               "backupOriginalSha256": "e1be550f66e855f42ff8d5b31ec84e312c6ba3bef91333abd3282ae0169e3f6d"
@@ -638,7 +638,7 @@
               "installFullMode": "overlay",
               "installFullVersion": "0.2.0",
               "installFullStyle": "full",
-              "installedAt": "2026-12-29T20:08:18.027504244+00:00",
+              "installedAt": "2026-12-30T12:54:12.295958265+00:00",
               "checkFullOk": true,
               "checkFullItemCount": 9,
               "switchSubtitlesStatus": "installed",
@@ -665,14 +665,14 @@
               "manifestCreatedAtUnchanged": true
             },
             "jsonSha256": {
-              "detect": "8913cf2d5485658f58d96c1f0dfd6bbed7d430c2fa3c59e3f24c4f03bfdf6f63",
-              "statusBefore": "1e4e4b3684191575f1473e4d8345d769148846a100a757a1c242ee45b536df34",
-              "installFull": "f697adefc750267968705dae98570d27dcf84bc1478354ebd4a71607ff308c36",
-              "checkFull": "d1c9923bbf03e936e18b5ce115ec608fd005634f44065b530448af879c5d1bd2",
-              "switchSubtitles": "a4ad9b02fa1ec9759b03f5349469e77a3549a35f1a4b143074630a28345b9018",
-              "checkSubtitles": "608cd229866e5bea324134923cd1de2b22eb1a8db3cbed691a1317079fb41e09",
-              "reinstall": "a4ad9b02fa1ec9759b03f5349469e77a3549a35f1a4b143074630a28345b9018",
-              "restore": "f9bd0865cb69311e0ae4ac80592f3542a6b1bd750ad6d76f22ff292a750257c3"
+              "detect": "459cc8a360858f746073cf46c9b537dc91685e899e129148512e5afb5b40ad5e",
+              "statusBefore": "1c1a9e10ef3a9f576a68d4167d27b65e176b83031d90356bdea78d2174d8d3ee",
+              "installFull": "55d577f0773e15de25509ca545b19c9ab2bcb18e8dccbd85510dedb556001861",
+              "checkFull": "f1c9284237c96ea8cac54631f3744225acd5a3195571d92f76176d3e2e95263f",
+              "switchSubtitles": "40b3e841d47a877c6bdcdfd62aea07c62ecaa9681193f63741e49ab8f826c4ed",
+              "checkSubtitles": "540a801afbc67ebaf955dd0528e23c8abb8ac15966a45f1cd56e9f69f0f24d33",
+              "reinstall": "40b3e841d47a877c6bdcdfd62aea07c62ecaa9681193f63741e49ab8f826c4ed",
+              "restore": "c6957a725a7ab885d5c32b81a0e4db2e3cdc4976cd93509c55e641bec949fbda"
             }
           },
           "sow": {
@@ -795,7 +795,7 @@
               "restoredIdentical": true
             },
             "manifest": {
-              "createdAt": "2026-12-29T20:08:26.688555876Z",
+              "createdAt": "2026-12-30T12:54:19.468453040Z",
               "installedSha256": "a5e6cbf540cfcf2a7362270b118a6899983c622b0af84753b2d64b2c0de7b4fe",
               "createdCount": 4,
               "backupOriginalSha256": "4e0640b6eaeba5ae5881b9ce6aa1ecce8e5781ef266aa9c8aab0a248412ff9e8"
@@ -808,7 +808,7 @@
               "installFullMode": "overlay",
               "installFullVersion": "0.2.0",
               "installFullStyle": "full",
-              "installedAt": "2026-12-29T20:08:26.688555876+00:00",
+              "installedAt": "2026-12-30T12:54:19.468453040+00:00",
               "checkFullOk": true,
               "checkFullItemCount": 9,
               "switchSubtitlesStatus": "installed",
@@ -835,14 +835,14 @@
               "manifestCreatedAtUnchanged": true
             },
             "jsonSha256": {
-              "detect": "7d8a96e418f6cd08f6e106836ef22dcc00bcf4db7cb9b8564836667576ade0f2",
-              "statusBefore": "00eddfbef3ad16693e4a6272dca9f47b69f5a0d0c11b0d7e5a6b4613ba0dd0e1",
-              "installFull": "2f4ca13f271d326d709d17f3ccd9bd54516058b01c96281c7122692fc30ae2d1",
-              "checkFull": "6b766cf55ac737e654293ab82771b0fb43abe5fd3718e0d906f33516adcba0db",
-              "switchSubtitles": "4bd0fce343129037a0570ccc0f611af781bc2c877d39a1bd8a84df8fafb64e39",
-              "checkSubtitles": "fae32d36b0d075822ddb92bc13ee6879a8160813fb255c450c9eb16013474c1b",
-              "reinstall": "4bd0fce343129037a0570ccc0f611af781bc2c877d39a1bd8a84df8fafb64e39",
-              "restore": "a77ed121a846bdf53562137153fbf6aa324097047be966e7e5f5680171e0d77a"
+              "detect": "5d81af7be16ffb449bf9ec7a525bd8dff24eb94f70718fb3eb2f83e128d86fa2",
+              "statusBefore": "aeef67e5575a5fddc3d7cb81c20fc15b726b9f106198670e8e7e6c2a73fa892b",
+              "installFull": "35e1e60662737d4c768b591e4e154f190d11ca6b9331cb8e10a5e7f6a454f4e0",
+              "checkFull": "041208f4916cd474af8c68c0a4ecbef29c84fe6653f56ffd5bdbe6352ff97123",
+              "switchSubtitles": "c1a86f0778c76ce18b0381f462c357f2d002b7e6aec33a6f73681213c16cb7c6",
+              "checkSubtitles": "88f62b8fc036585022c8b4ef02840f0dd8121d46b1302817a5094d26a4f51cf0",
+              "reinstall": "c1a86f0778c76ce18b0381f462c357f2d002b7e6aec33a6f73681213c16cb7c6",
+              "restore": "7599362abfe62e6a4b29c505ed89759e96c28d249aae070152056c9864c7024f"
             }
           }
         }
@@ -853,7 +853,7 @@
       "id": "19-legacy-parity",
       "title": "Legacy parity harness --no-build",
       "status": "pass",
-      "durationMs": 126972,
+      "durationMs": 109565,
       "logFile": "evidence/rc/19-legacy-parity.log",
       "commands": [
         "bun run scripts/parity/run_parity.ts --no-build"
@@ -861,7 +861,7 @@
       "notes": [],
       "details": {
         "resultsFile": "evidence/parity/results.json",
-        "finishedAt": "2026-12-29T20:10:47.057Z",
+        "finishedAt": "2026-12-30T12:56:22.627Z",
         "scenarioCount": 14,
         "passedScenarios": 14,
         "totalChecks": 186,
@@ -922,7 +922,7 @@
             "ok": true,
             "checks": "12/12",
             "diffs": 0,
-            "notes": 12
+            "notes": 11
           },
           {
             "id": "9-reinstall-idempotent",
@@ -974,7 +974,7 @@
       "id": "20-root-check",
       "title": "bun run check aggregate gate",
       "status": "pass",
-      "durationMs": 127449,
+      "durationMs": 120564,
       "logFile": "evidence/rc/20-root-check.log",
       "commands": [
         "SOURCE_DATE_EPOCH=1798416000 ELLINIFY_SITE_URL=http://127.0.0.1:8787 bun run check"
@@ -982,8 +982,8 @@
       "notes": [],
       "details": {
         "rootCheckExit": 0,
-        "distCatalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f",
-        "siteCatalogSha256": "9f2895d0638a6db64d2e19f1d1a0f9850355b1e70e1fe3d976d42f0741f0de3f"
+        "distCatalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba",
+        "siteCatalogSha256": "1477dd16342f529a810b721e9961d252a583775a94958c00e2b6fca77f8ef3ba"
       },
       "error": null
     }

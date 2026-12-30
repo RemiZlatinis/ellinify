@@ -1,6 +1,6 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.3` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.4` (release prep) · catalog mods `0.2.0` (styles `full` + `subtitles`).
 
 **Distribution (2026-12-30):** AUR package `ellinify-bin` published at
 <https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit
@@ -11,6 +11,13 @@ bundler layout (`evidence/icon-fix.md`); future bundles ship exact scale-1 PNG s
 Website now has a `/download/` page and a smart platform selector on the hero/CTA (Windows
 installer, Linux AppImage, Linux `.deb`, Arch AUR) with no-JS fallback; header/footer links,
 sitemap, Vercel redirect, README and tests updated (`evidence/downloads-distribution.md`).
+
+**v0.1.4 — fast startup + hero refresh + HiDPI icons (2026-12-30, preparing):** archive-mode state
+loading uses metadata-only checks (`get_app_state`/`refresh_detection` no longer hash GB archives);
+explicit «Έλεγχος» keeps SHA-256 verification with a persistent `hash-cache.json` keyed by
+size+mtime; homepage hero redesigned with translation-style panel and top-aligned preview; exact
+16–256px HiDPI icons from `icon-1024.png` plus AUR hicolor icon layout fix. Details:
+[`evidence/release-0.1.4.md`](evidence/release-0.1.4.md) (to be written after publish).
 
 **v0.1.3 — Windows readiness (2026-12-30, released):** Greek branded NSIS installer
 (`nsis-greek.nsh` + icon + uninstall hook), `restart_as_admin` command + «Άνοιξε ως διαχειριστής»
