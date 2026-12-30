@@ -24,12 +24,23 @@ border) plus a cream wordmark (`#F4ECDB`). The earlier Nano Banana 3 ε+check ex
 | App icon tile | `assets/brand/icon-1024.png` |
 | Web assets | `website/public/brand/{logo-mark.png,wordmark-light.png,logo.png,favicon.svg,favicon-32.png,apple-touch-icon.png,og-image.png}` |
 | OG source | `assets/brand/og-image.svg` (dark theme 06 lockup, embedded owl + wordmark) |
-| Tauri desktop icons | `src-tauri/icons/` (generated from `icon-1024.png` with `bun run tauri icon`) |
+| Tauri desktop icons | `src-tauri/icons/` (`bun run scripts/brand/build_icons.ts` regenerates the Linux hicolor PNGs from `icon-1024.png`; `icon.ico`/`icon.icns` stay Tauri-generated) |
 | Previous explorations (superseded) | `assets/brand/banana3/`, `docs/theme-lab/` |
 
 App uses `assets/brand/logo-mark-256.png` via `src/app/BrandMark.tsx` and `wordmark-light.png` in
 the header; website uses `/brand/logo-mark.png` via `website/src/components/Logo.astro` and
 `/brand/wordmark-light.png` in Header/Footer.
+
+### Linux hicolor icon sizes
+
+`src-tauri/tauri.conf.json` lists exact scale-1 PNGs `16x16` … `256x256` plus `icon.png` (512×512);
+`128x128@2x.png` is kept in the folder but excluded from `bundle.icon`. Tauri 2.13's Linux bundler
+treats `@2x` filenames as high-density and writes them under a directory named with their **pixel**
+size + `@2` (`128x128@2x.png` 256px → `256x256@2`, which claims 512px), leaving `128x128@2` and
+`256x256` missing. GNOME Shell's St icon lookup then picks the 128px icon for a 192px render
+(96px @2x) and upscales it, which looks blurry. Shipping 192×192/256×256/512×512 exact-size PNGs
+makes the lookup exact; the AUR `PKGBUILD` additionally installs the proper `128x128@2` (256px),
+`256x256` (256px), `256x256@2` (512px) and `512x512@2` (1024px) layout for 0.1.3.
 
 ## Palette («Off-Black · Teal», theme 06)
 

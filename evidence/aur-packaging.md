@@ -58,6 +58,18 @@ Container packages: `base-devel`, `namcap`, `git`, `devtools`, `reuse`, runtime 
   (`ellinify-bin`); `https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=ellinify-bin`
   returns the uploaded `PKGBUILD`.
 
+## 0.1.3-2 icon fix
+
+- Pushed AUR commit `3588eda` (`ellinify-bin 0.1.3-2: fix hicolor icon layout`), same `pkgver`
+  `0.1.3`, `pkgrel=2`; AUR remote `master` verified at `3588eda`.
+- Added sources `ellinify-64.png` and `ellinify-1024.png` from tag `v0.1.3`; `package()` installs
+  a spec-correct hicolor icon set (`32`/`64`/`128`/`256`/`512` scale-1 and
+  `16@2`/`32@2`/`64@2`/`128@2`/`256@2`/`512@2` with double-resolution pixels).
+- Rebuilt in the Arch container: `ellinify-bin 0.1.3-2` built; `namcap PKGBUILD` clean;
+  `namcap` package same benign warnings only; icon dimensions verified; `pacman -U` installed and
+  `gtk-update-icon-cache --validate /usr/share/icons/hicolor` passed.
+- Root cause + verification details: [`icon-fix.md`](icon-fix.md).
+
 ## Not verified
 
 - Interactive GUI use and installing a game on Arch were not exercised; only launch under Xvfb

@@ -47,23 +47,47 @@ describe("AUR packaging (ellinify-bin)", () => {
     expect(srcinfo).toContain("\npkgname = ellinify-bin\n");
   });
 
-  test("sources point at the versioned GitHub release asset and tag LICENSE", () => {
+  test("sources point at the versioned GitHub release asset, tag LICENSE and icon files", () => {
     const debSource = `ellinify-${version}.deb::https://github.com/RemiZlatinis/ellinify/releases/download/v${version}/Ellinify_${version}_amd64.deb`;
     const licenseSource = `ellinify-LICENSE::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/LICENSE`;
+    const icon64Source = `ellinify-64.png::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/src-tauri/icons/64x64.png`;
+    const icon1024Source = `ellinify-1024.png::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/assets/brand/icon-1024.png`;
     expect(pkgbuild).toContain("Ellinify_${pkgver}_amd64.deb");
     expect(pkgbuild).toContain(
       "https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${pkgver}/LICENSE",
     );
+    expect(pkgbuild).toContain("src-tauri/icons/64x64.png");
+    expect(pkgbuild).toContain("assets/brand/icon-1024.png");
     expect(srcinfo).toContain(`\tsource = ${debSource}\n`);
     expect(srcinfo).toContain(`\tsource = ${licenseSource}\n`);
+    expect(srcinfo).toContain(`\tsource = ${icon64Source}\n`);
+    expect(srcinfo).toContain(`\tsource = ${icon1024Source}\n`);
   });
 
   test("checksums match .SRCINFO and upstream repo LICENSE", () => {
     const pkgbuildSums = checksumsFromPkgbuild(pkgbuild);
     const srcinfoSums = checksumsFromSrcinfo(srcinfo);
-    expect(pkgbuildSums).toHaveLength(2);
+    expect(pkgbuildSums).toHaveLength(4);
     expect(srcinfoSums).toEqual(pkgbuildSums);
     expect(pkgbuildSums).toContain(sha256Hex(readFileSync(join(ROOT, "LICENSE"))));
+  });
+
+  test("PKGBUILD installs a spec-correct hicolor icon set", () => {
+    for (const dir of [
+      "16x16@2",
+      "32x32",
+      "32x32@2",
+      "64x64",
+      "64x64@2",
+      "128x128",
+      "128x128@2",
+      "256x256",
+      "256x256@2",
+      "512x512",
+      "512x512@2",
+    ]) {
+      expect(pkgbuild).toContain(`icons}/${dir}/apps/ellinify-app.png`);
+    }
   });
 
   test("required AUR repo files and 0BSD packaging license are present", () => {

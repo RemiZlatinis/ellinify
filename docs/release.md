@@ -149,15 +149,20 @@ Published `v0.1.2` assets remain on their release page (see `evidence/release-0.
 
 The Arch User Repository package is `ellinify-bin` (`x86_64`), because AUR rules require the
 `-bin` suffix for prebuilt deliverables when sources are available; it provides/conflicts with
-`ellinify`. Published 2026-12-30 as `ellinify-bin 0.1.3-1` at
-<https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`). The canonical
+`ellinify`. Published 2026-12-30 at <https://aur.archlinux.org/packages/ellinify-bin>:
+`0.1.3-1` initial upload (AUR commit `d627801`), then `0.1.3-2` (AUR commit `3588eda`) fixing the
+hicolor icon layout for HiDPI desktops (Tauri 2.13 misplaces `128x128@2x.png` at `256x256@2` and
+omits `128x128@2`/`256x256`; see [`brand.md`](brand.md#linux-hicolor-icon-sizes) and
+[`../evidence/icon-fix.md`](../evidence/icon-fix.md)). The canonical
 package files live in `packaging/aur/ellinify-bin/` and are copied verbatim into the AUR git
 repository (`ssh://aur@aur.archlinux.org/ellinify-bin.git`, branch `master`):
 
-- `PKGBUILD` — downloads the release `.deb` (`Ellinify_<pkgver>_amd64.deb`) and the tag `LICENSE`,
-  verifies `sha256sums`, extracts the `.deb` `data.tar.gz` with `bsdtar`, installs `/usr` (binary
-  `ellinify-app`, desktop entry, hicolor icons, gstreamer asset plugin) and installs the upstream
-  MIT license to `/usr/share/licenses/ellinify-bin/LICENSE`.
+- `PKGBUILD` — downloads the release `.deb` (`Ellinify_<pkgver>_amd64.deb`), the tag `LICENSE`,
+  and (for 0.1.3) the tag `64x64.png` + `icon-1024.png`, verifies `sha256sums`, extracts the `.deb`
+  `data.tar.gz` with `bsdtar`, installs `/usr` (binary `ellinify-app`, desktop entry, hicolor
+  icons, gstreamer asset plugin), installs a spec-correct hicolor icon set (scale-1 sizes plus
+  `16x16@2`/`32x32@2`/`64x64@2`/`128x128@2`/`256x256@2`/`512x512@2` with double-resolution files)
+  and installs the upstream MIT license to `/usr/share/licenses/ellinify-bin/LICENSE`.
 - `.SRCINFO` — generated with `makepkg --printsrcinfo > .SRCINFO`.
 - `LICENSE` (0BSD, Arch packaging license) + `REUSE.toml` + `LICENSES/0BSD.txt` — package
   source licensing per current Arch rules (`pkgctl license check` passes).

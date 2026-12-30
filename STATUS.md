@@ -2,9 +2,12 @@
 
 Date: 2026-12-30 · App version `0.1.3` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
 
-**Distribution (2026-12-30):** AUR package `ellinify-bin 0.1.3-1` published at
-<https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`; Arch container
-build/install/launch/namcap/REUSE evidence in [`evidence/aur-packaging.md`](evidence/aur-packaging.md)).
+**Distribution (2026-12-30):** AUR package `ellinify-bin` published at
+<https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit
+`d627801`), then `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
+bundler layout (`evidence/icon-fix.md`); future bundles ship exact scale-1 PNG sizes via
+`scripts/brand/build_icons.ts`. Arch container build/install/launch/namcap/REUSE evidence in
+[`evidence/aur-packaging.md`](evidence/aur-packaging.md).
 Website now has a `/download/` page and a smart platform selector on the hero/CTA (Windows
 installer, Linux AppImage, Linux `.deb`, Arch AUR) with no-JS fallback; header/footer links,
 sitemap, Vercel redirect, README and tests updated (`evidence/downloads-distribution.md`).
