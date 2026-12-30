@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Button, Dialog } from "@/components/ui";
 import { el } from "@/i18n/el";
 
@@ -26,13 +27,17 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const bodyId = useId();
   return (
     <Dialog
       open={open}
-      onClose={busy ? () => undefined : onCancel}
+      onClose={onCancel}
       title={title}
       size="sm"
+      className="game-confirm"
       dismissible={!busy}
+      busy={busy}
+      describedBy={bodyId}
       footer={
         <>
           <Button variant="secondary" disabled={busy} onClick={onCancel}>
@@ -44,7 +49,14 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="game-confirm__body">{body}</p>
+      <p id={bodyId} className="game-confirm__body">
+        {body}
+      </p>
+      {busy && busyLabel ? (
+        <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+          {busyLabel}
+        </p>
+      ) : null}
     </Dialog>
   );
 }
