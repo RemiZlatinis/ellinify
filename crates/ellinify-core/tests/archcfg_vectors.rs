@@ -466,7 +466,7 @@ fn strip_marker_lines_removes_every_variant_and_preserves_other_bytes() {
             2,
         ),
         (b"..\\el_overlay\r\n", b"", 1),
-        (b"..\\Game\r\n..\\el_overlay", b"..\\Game\r", 1),
+        (b"..\\Game\r\n..\\el_overlay", b"..\\Game\r\n", 1),
         (b"..\\el_overlay\r\n..\\el_overlay", b"", 2),
         (b"a\r\n\r\n..\\Game\r\n", b"a\r\n\r\n..\\Game\r\n", 0),
     ];

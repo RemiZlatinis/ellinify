@@ -217,19 +217,14 @@ pub fn archcfg_state(data: &[u8], strategy: ArchCfgStrategy) -> ArchCfgState {
 }
 
 pub fn strip_marker_lines(data: &[u8]) -> (Vec<u8>, usize) {
-    let lines = split_lines(data);
-    let kept: Vec<&[u8]> = lines
-        .iter()
-        .copied()
-        .filter(|line| !is_marker_line(line))
-        .collect();
-    let removed = lines.len() - kept.len();
     let mut output = Vec::with_capacity(data.len());
-    for (index, line) in kept.iter().enumerate() {
-        if index > 0 {
-            output.push(b'\n');
+    let mut removed = 0;
+    for line in data.split_inclusive(|byte| *byte == b'\n') {
+        if is_marker_line(line) {
+            removed += 1;
+        } else {
+            output.extend_from_slice(line);
         }
-        output.extend_from_slice(line);
     }
     (output, removed)
 }
