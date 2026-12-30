@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -282,10 +282,10 @@ fn persist_cached_payload(
 }
 
 fn cached_payload_is_valid(path: &Path, spec: &PayloadSpec) -> bool {
-    let Ok(metadata) = fs::metadata(path) else {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
         return false;
     };
-    if !metadata.is_file() || metadata.len() != spec.size {
+    if !metadata.file_type().is_file() || metadata.len() != spec.size {
         return false;
     }
     match file_sha256(path) {
@@ -339,7 +339,15 @@ fn extract_payload_with_limits(
         )));
     }
 
+    if spec.files.len() > max_entries {
+        return Err(CoreError::payload_extract_failed(format!(
+            "payload spec lists {} files, more than the limit of {max_entries}",
+            spec.files.len()
+        )));
+    }
+
     let mut expected: HashMap<&str, &PayloadFile> = HashMap::new();
+    let mut expected_folded: HashSet<String> = HashSet::new();
     for file in &spec.files {
         validate_relative_path(&file.name)?;
         if !crate::types::is_sha256_hex(&file.sha256) {
@@ -351,6 +359,12 @@ fn extract_payload_with_limits(
         if expected.insert(file.name.as_str(), file).is_some() {
             return Err(CoreError::payload_extract_failed(format!(
                 "duplicate payload file in spec: {}",
+                file.name
+            )));
+        }
+        if !expected_folded.insert(file.name.to_lowercase()) {
+            return Err(CoreError::payload_extract_failed(format!(
+                "duplicate payload file in spec (case-insensitive): {}",
                 file.name
             )));
         }
@@ -394,6 +408,7 @@ fn extract_payload_with_limits(
     }
 
     let mut seen_entries: HashSet<String> = HashSet::new();
+    let mut seen_entries_folded: HashSet<String> = HashSet::new();
     let mut extracted: HashSet<String> = HashSet::new();
     let mut declared_total: u64 = 0;
     let mut actual_total: u64 = 0;
@@ -410,7 +425,9 @@ fn extract_payload_with_limits(
         let relative = validate_archive_entry_path(raw_name, is_dir)?;
         validate_entry_type(entry.unix_mode(), is_dir, &relative)?;
 
-        if !seen_entries.insert(relative.clone()) {
+        if !seen_entries.insert(relative.clone())
+            || !seen_entries_folded.insert(relative.to_lowercase())
+        {
             return Err(CoreError::payload_extract_failed(format!(
                 "duplicate zip entry: {relative}"
             )));
@@ -454,9 +471,13 @@ fn extract_payload_with_limits(
                 ))
             })?;
         }
-        let mut output = File::create(&output_path).map_err(|error| {
-            CoreError::payload_extract_failed(format!("failed to create {relative}: {error}"))
-        })?;
+        let mut output = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&output_path)
+            .map_err(|error| {
+                CoreError::payload_extract_failed(format!("failed to create {relative}: {error}"))
+            })?;
 
         let mut hasher = Sha256::new();
         let mut buffer = vec![0u8; STREAM_CHUNK_BYTES];
@@ -548,8 +569,6 @@ fn validate_path_components(name: &str, allow_trailing_slash: bool) -> CoreResul
         Some("contains backslash")
     } else if name.starts_with('/') {
         Some("is absolute")
-    } else if has_windows_drive_prefix(name) {
-        Some("has Windows drive prefix")
     } else {
         None
     };
@@ -570,27 +589,13 @@ fn validate_path_components(name: &str, allow_trailing_slash: bool) -> CoreResul
         )));
     }
     for segment in trimmed.split('/') {
-        let reason = if segment.is_empty() {
-            Some("empty path segment")
-        } else if segment == "." || segment == ".." {
-            Some("dot path segment")
-        } else if segment.contains(':') {
-            Some("contains colon")
-        } else {
-            None
-        };
-        if let Some(reason) = reason {
+        if let Some(reason) = crate::fsutil::relative_component_issue(segment) {
             return Err(CoreError::payload_unsafe_path(format!(
                 "unsafe payload path {name:?}: {reason}"
             )));
         }
     }
     Ok(trimmed.to_string())
-}
-
-fn has_windows_drive_prefix(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
 fn validate_entry_type(mode: Option<u32>, is_dir: bool, name: &str) -> CoreResult<()> {
@@ -646,6 +651,13 @@ mod tests {
             "a//b",
             "dir/",
             "a\0b",
+            "dir/file:stream",
+            "dir/CON",
+            "dir/nul.txt",
+            "dir/trailing.",
+            "dir/trailing ",
+            "dir/control\tchar",
+            "dir/bad*name",
         ] {
             let error = validate_path_components(name, false).unwrap_err();
             assert_eq!(error.code(), "PAYLOAD_UNSAFE_PATH", "name={name:?}");

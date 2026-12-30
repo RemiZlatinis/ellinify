@@ -140,6 +140,56 @@ pub fn overlay_dir(game_dir: &Path) -> PathBuf {
 
 type DirResolver = fn(&AppEnv) -> Option<PathBuf>;
 
+fn is_windows_absolute_path(value: &str) -> bool {
+    if value.contains('\0') {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
+    {
+        return true;
+    }
+    if let Some(rest) = value.strip_prefix(r"\\?\") {
+        if let Some(unc) = rest.strip_prefix(r"UNC\") {
+            return unc_has_server_and_share(unc);
+        }
+        return is_windows_absolute_path(rest);
+    }
+    if let Some(rest) = value.strip_prefix(r"\\") {
+        return unc_has_server_and_share(rest);
+    }
+    false
+}
+
+fn unc_has_server_and_share(rest: &str) -> bool {
+    let mut parts = rest.split(['\\', '/']).filter(|part| !part.is_empty());
+    parts.next().is_some() && parts.next().is_some()
+}
+
+fn is_absolute_value_for(platform: Platform, value: &str) -> bool {
+    if value.contains('\0') {
+        return false;
+    }
+    match platform {
+        Platform::Linux => value.starts_with('/'),
+        Platform::Windows => is_windows_absolute_path(value),
+    }
+}
+
+fn is_absolute_path_for(platform: Platform, path: &Path) -> bool {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    if bytes.contains(&0) {
+        return false;
+    }
+    match platform {
+        Platform::Linux => bytes.starts_with(b"/"),
+        Platform::Windows => is_windows_absolute_path(&path.to_string_lossy()),
+    }
+}
+
 fn resolve_dir(
     env: &AppEnv,
     override_key: &str,
@@ -147,6 +197,11 @@ fn resolve_dir(
     label: &str,
 ) -> CoreResult<PathBuf> {
     if let Some(value) = env.var(override_key) {
+        if !is_absolute_value_for(env.platform, value) {
+            return Err(CoreError::io_msg(format!(
+                "{label} directory override {override_key} must be an absolute path without NUL bytes: {value:?}"
+            )));
+        }
         return Ok(PathBuf::from(value));
     }
     default(env).ok_or_else(|| {
@@ -156,28 +211,34 @@ fn resolve_dir(
     })
 }
 
+fn linux_env_absolute<'a>(env: &'a AppEnv, key: &str) -> Option<&'a str> {
+    env.var(key)
+        .filter(|value| is_absolute_value_for(Platform::Linux, value))
+}
+
 fn linux_home(env: &AppEnv) -> Option<PathBuf> {
     env.home_dir
         .clone()
-        .or_else(|| env.var("HOME").map(PathBuf::from))
+        .filter(|path| is_absolute_path_for(Platform::Linux, path))
+        .or_else(|| linux_env_absolute(env, "HOME").map(PathBuf::from))
 }
 
 fn linux_config_dir(env: &AppEnv) -> Option<PathBuf> {
-    if let Some(base) = env.var("XDG_CONFIG_HOME") {
+    if let Some(base) = linux_env_absolute(env, "XDG_CONFIG_HOME") {
         return Some(PathBuf::from(base).join("ellinify"));
     }
     Some(linux_home(env)?.join(".config").join("ellinify"))
 }
 
 fn linux_cache_dir(env: &AppEnv) -> Option<PathBuf> {
-    if let Some(base) = env.var("XDG_CACHE_HOME") {
+    if let Some(base) = linux_env_absolute(env, "XDG_CACHE_HOME") {
         return Some(PathBuf::from(base).join("ellinify"));
     }
     Some(linux_home(env)?.join(".cache").join("ellinify"))
 }
 
 fn linux_log_dir(env: &AppEnv) -> Option<PathBuf> {
-    if let Some(base) = env.var("XDG_STATE_HOME") {
+    if let Some(base) = linux_env_absolute(env, "XDG_STATE_HOME") {
         return Some(PathBuf::from(base).join("ellinify").join("logs"));
     }
     Some(
@@ -189,10 +250,16 @@ fn linux_log_dir(env: &AppEnv) -> Option<PathBuf> {
     )
 }
 
+fn windows_env_absolute<'a>(env: &'a AppEnv, key: &str) -> Option<&'a str> {
+    env.var(key)
+        .filter(|value| is_absolute_value_for(Platform::Windows, value))
+}
+
 fn windows_home(env: &AppEnv) -> Option<PathBuf> {
     env.home_dir
         .clone()
-        .or_else(|| env.var("USERPROFILE").map(PathBuf::from))
+        .filter(|path| is_absolute_path_for(Platform::Windows, path))
+        .or_else(|| windows_env_absolute(env, "USERPROFILE").map(PathBuf::from))
 }
 
 fn windows_join(base: &Path, parts: &[&str]) -> PathBuf {
@@ -206,7 +273,7 @@ fn windows_join(base: &Path, parts: &[&str]) -> PathBuf {
 }
 
 fn windows_config_dir(env: &AppEnv) -> Option<PathBuf> {
-    if let Some(base) = env.var("APPDATA") {
+    if let Some(base) = windows_env_absolute(env, "APPDATA") {
         return Some(windows_join(Path::new(base), &["Ellinify"]));
     }
     let home = windows_home(env)?;
@@ -214,7 +281,7 @@ fn windows_config_dir(env: &AppEnv) -> Option<PathBuf> {
 }
 
 fn windows_local_dir(env: &AppEnv, leaf: &str) -> Option<PathBuf> {
-    if let Some(base) = env.var("LOCALAPPDATA") {
+    if let Some(base) = windows_env_absolute(env, "LOCALAPPDATA") {
         return Some(windows_join(Path::new(base), &["Ellinify", leaf]));
     }
     let home = windows_home(env)?;
