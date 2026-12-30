@@ -1,3 +1,4 @@
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
 
@@ -15,10 +16,40 @@ const OUT_DIR = join(ROOT, "src-tauri", "icons");
  */
 export const HICOLOR_SIZES = [16, 24, 32, 48, 64, 96, 128, 192, 256] as const;
 
+export const MIN_SOURCE_SIZE = 512;
+
+export async function validateIconSource(
+  source: string,
+): Promise<{ width: number; height: number }> {
+  const meta = await sharp(source).metadata();
+  if (meta.format !== "png" || !meta.width || !meta.height) {
+    throw new Error(`Icon source ${source} must be a PNG with known dimensions`);
+  }
+  if (meta.width !== meta.height) {
+    throw new Error(
+      `Icon source ${source} must be square, got ${meta.width}x${meta.height}`,
+    );
+  }
+  if (meta.width < MIN_SOURCE_SIZE) {
+    throw new Error(
+      `Icon source ${source} must be at least ${MIN_SOURCE_SIZE}x${MIN_SOURCE_SIZE}, got ${meta.width}x${meta.height}`,
+    );
+  }
+  return { width: meta.width, height: meta.height };
+}
+
+export async function renderIconPng(source: string, size: number): Promise<Buffer> {
+  return sharp(source).resize(size, size, { kernel: "lanczos3" }).png().toBuffer();
+}
+
 if (import.meta.main) {
+  await validateIconSource(SOURCE);
+  await mkdir(OUT_DIR, { recursive: true });
   for (const size of HICOLOR_SIZES) {
     const out = join(OUT_DIR, `${size}x${size}.png`);
-    await sharp(SOURCE).resize(size, size, { kernel: "lanczos3" }).png().toFile(out);
+    const tmp = `${out}.tmp-${process.pid}`;
+    await writeFile(tmp, await renderIconPng(SOURCE, size));
+    await rename(tmp, out);
     console.log(`wrote ${out}`);
   }
 }

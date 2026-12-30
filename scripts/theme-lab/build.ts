@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 type Hex = `#${string}`;
 
-interface ThemeTokens {
+export interface ThemeTokens {
   bg: Hex;
   surface: Hex;
   surface2: Hex;
@@ -32,7 +32,7 @@ interface ThemeTokens {
   focus: Hex;
 }
 
-interface Theme {
+export interface Theme {
   id: string;
   number: string;
   name: string;
@@ -43,7 +43,7 @@ interface Theme {
   tokens: ThemeTokens;
 }
 
-interface ThemeFile {
+export interface ThemeFile {
   title: string;
   subtitle: string;
   themes: Theme[];
@@ -52,8 +52,6 @@ interface ThemeFile {
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const labDir = join(root, "docs", "theme-lab");
 const themesDir = join(labDir, "themes");
-
-const data = JSON.parse(await readFile(join(labDir, "themes.json"), "utf8")) as ThemeFile;
 
 const tokenOrder: (keyof ThemeTokens)[] = [
   "bg",
@@ -111,6 +109,45 @@ const tokenMeta: Record<keyof ThemeTokens, [string, string]> = {
   focus: ["Focus", "focus"],
 };
 
+/**
+ * Structural checks for themes.json. The contrast audit assumes every token
+ * is a 6-digit hex colour; without this guard a typo'd value (for example
+ * `#fff` or `red`) parses as NaN, every ratio comparison is false, and the
+ * audit silently passes. Theme ids become file names and HTML anchors, so
+ * they must be plain slugs.
+ */
+export function validateThemeData(data: ThemeFile): void {
+  if (!Array.isArray(data?.themes) || data.themes.length === 0) {
+    throw new Error("themes.json: themes must be a non-empty array");
+  }
+  const seen = new Set<string>();
+  for (const theme of data.themes) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(theme.id)) {
+      throw new Error(`themes.json: unsafe theme id "${theme.id}"`);
+    }
+    if (seen.has(theme.id)) {
+      throw new Error(`themes.json: duplicate theme id "${theme.id}"`);
+    }
+    seen.add(theme.id);
+    const tokens = theme.tokens ?? ({} as ThemeTokens);
+    for (const key of Object.keys(tokens)) {
+      if (!(tokenOrder as string[]).includes(key)) {
+        throw new Error(
+          `themes.json: theme "${theme.id}" has unknown token "${key}"`,
+        );
+      }
+    }
+    for (const key of tokenOrder) {
+      const value = tokens[key];
+      if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) {
+        throw new Error(
+          `themes.json: theme "${theme.id}" token "${key}" must be a 6-digit hex colour, got "${String(value)}"`,
+        );
+      }
+    }
+  }
+}
+
 function rgb(hex: string): [number, number, number] {
   const value = hex.replace("#", "");
   return [0, 2, 4].map((offset) => Number.parseInt(value.slice(offset, offset + 2), 16)) as [
@@ -133,7 +170,7 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
 }
@@ -184,7 +221,7 @@ const pairs: Pair[] = [
   { fg: "focus", bg: "surface", min: 3 },
 ];
 
-function validate(): void {
+function validate(data: ThemeFile): void {
   let failed = false;
   for (const theme of data.themes) {
     const results = pairs.map((pair) => ({
@@ -263,7 +300,7 @@ function themeCss(theme: Theme): string {
   ].join("\n");
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -271,7 +308,7 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function galleryHtml(): string {
+function galleryHtml(data: ThemeFile): string {
   const cards = data.themes
     .map((theme) => {
       const t = theme.tokens;
@@ -286,10 +323,10 @@ function galleryHtml(): string {
         )
         .join("");
       return `
-      <article class="theme-card" id="${theme.id}">
+      <article class="theme-card" id="${escapeHtml(theme.id)}">
         <header class="theme-head">
           <div class="theme-title">
-            <span class="theme-number">${theme.number}</span>
+            <span class="theme-number">${escapeHtml(theme.number)}</span>
             <div>
               <h2>${escapeHtml(theme.name)}</h2>
               <p class="theme-greek">${escapeHtml(theme.greek)}</p>
@@ -311,11 +348,11 @@ function galleryHtml(): string {
         </dl>
         <div class="shots">
           <figure>
-            <img src="screenshots/site-${theme.id}.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the ${escapeHtml(theme.name)} palette" />
+            <img src="screenshots/site-${escapeHtml(theme.id)}.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the ${escapeHtml(theme.name)} palette" />
             <figcaption>Website — home</figcaption>
           </figure>
           <figure>
-            <img src="screenshots/app-${theme.id}.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the ${escapeHtml(theme.name)} palette" />
+            <img src="screenshots/app-${escapeHtml(theme.id)}.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the ${escapeHtml(theme.name)} palette" />
             <figcaption>Desktop app — library</figcaption>
           </figure>
         </div>
@@ -324,7 +361,7 @@ function galleryHtml(): string {
           <ul class="token-grid">${swatches}
           </ul>
         </details>
-        <p class="theme-file">CSS override: <a href="themes/${theme.id}.css"><code>themes/${theme.id}.css</code></a></p>
+        <p class="theme-file">CSS override: <a href="themes/${escapeHtml(theme.id)}.css"><code>themes/${escapeHtml(theme.id)}.css</code></a></p>
       </article>`;
     })
     .join("\n");
@@ -468,7 +505,7 @@ function galleryHtml(): string {
           ${data.themes
             .map(
               (theme) =>
-                `<li><a href="#${theme.id}"><i style="background:${theme.tokens.primary}"></i>${theme.number} · ${escapeHtml(theme.name)}</a></li>`,
+                `<li><a href="#${escapeHtml(theme.id)}"><i style="background:${theme.tokens.primary}"></i>${escapeHtml(theme.number)} · ${escapeHtml(theme.name)}</a></li>`,
             )
             .join("\n          ")}
         </ul>
@@ -497,10 +534,16 @@ ${cards}
 `;
 }
 
-validate();
-await mkdir(themesDir, { recursive: true });
-for (const theme of data.themes) {
-  await writeFile(join(themesDir, `${theme.id}.css`), themeCss(theme), "utf8");
+if (import.meta.main) {
+  const data = JSON.parse(
+    await readFile(join(labDir, "themes.json"), "utf8"),
+  ) as ThemeFile;
+  validateThemeData(data);
+  validate(data);
+  await mkdir(themesDir, { recursive: true });
+  for (const theme of data.themes) {
+    await writeFile(join(themesDir, `${theme.id}.css`), themeCss(theme), "utf8");
+  }
+  await writeFile(join(labDir, "index.html"), galleryHtml(data), "utf8");
+  console.log(`Wrote ${data.themes.length} theme CSS files and docs/theme-lab/index.html`);
 }
-await writeFile(join(labDir, "index.html"), galleryHtml(), "utf8");
-console.log(`Wrote ${data.themes.length} theme CSS files and docs/theme-lab/index.html`);
