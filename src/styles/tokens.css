@@ -1,50 +1,50 @@
-/* Ellinify design tokens — "Aegean Night": deep sea-ink, marble ivory, warm bronze gold. */
+/* Ellinify design tokens — "Off-Black · Teal" (theme 06): neutral black, owl logo teal, amber, cream. */
 :root {
   color-scheme: dark;
 
   /* Colors */
-  --color-bg: #081216;
-  --color-surface: #0c1b21;
-  --color-surface-2: #11252c;
-  --color-surface-3: #173139;
-  --color-surface-inset: #08151a;
-  --color-border: #1b333c;
-  --color-border-strong: #2d4b55;
-  --color-text: #f4efe3;
-  --color-text-soft: #d3ddd8;
-  --color-muted: #90a5a5;
+  --color-bg: #141414;
+  --color-surface: #1c1c1c;
+  --color-surface-2: #252525;
+  --color-surface-3: #303030;
+  --color-surface-inset: #0e0e0e;
+  --color-border: #393939;
+  --color-border-strong: #585858;
+  --color-text: #f4ecdb;
+  --color-text-soft: #dad2c1;
+  --color-muted: #b2ab9e;
 
-  --color-primary: #e9b766;
-  --color-primary-hover: #f4c67b;
-  --color-primary-active: #cf9b4a;
-  --color-primary-soft: rgba(233, 183, 102, 0.12);
-  --color-primary-on: #1b1306;
-  --color-primary-line: rgba(233, 183, 102, 0.34);
+  --color-primary: #2cb9d2;
+  --color-primary-hover: #52cce0;
+  --color-primary-active: #1fa3ba;
+  --color-primary-soft: rgba(44, 185, 210, 0.13);
+  --color-primary-on: #031c22;
+  --color-primary-line: rgba(44, 185, 210, 0.36);
 
-  --color-accent: #67c8b9;
-  --color-accent-soft: rgba(103, 200, 185, 0.11);
-  --color-accent-text: #9ce0d5;
-  --color-accent-line: rgba(103, 200, 185, 0.28);
+  --color-accent: #ebb361;
+  --color-accent-soft: rgba(235, 179, 97, 0.12);
+  --color-accent-text: #f4cd96;
+  --color-accent-line: rgba(235, 179, 97, 0.3);
 
-  --color-success: #63d29b;
-  --color-success-soft: rgba(99, 210, 155, 0.11);
-  --color-success-text: #8fe7bc;
-  --color-success-line: rgba(99, 210, 155, 0.28);
+  --color-success: #98b172;
+  --color-success-soft: rgba(152, 177, 114, 0.12);
+  --color-success-text: #bcd49d;
+  --color-success-line: rgba(152, 177, 114, 0.3);
 
-  --color-warning: #f0b45c;
-  --color-warning-soft: rgba(240, 180, 92, 0.12);
-  --color-warning-text: #f6cd92;
-  --color-warning-line: rgba(240, 180, 92, 0.3);
+  --color-warning: #ebb361;
+  --color-warning-soft: rgba(235, 179, 97, 0.13);
+  --color-warning-text: #f4cd96;
+  --color-warning-line: rgba(235, 179, 97, 0.32);
 
-  --color-danger: #ff8575;
-  --color-danger-hover: #ff9f92;
-  --color-danger-soft: rgba(255, 133, 117, 0.11);
-  --color-danger-text: #ffaea3;
-  --color-danger-on: #1b1306;
-  --color-danger-line: rgba(255, 133, 117, 0.28);
+  --color-danger: #e67052;
+  --color-danger-hover: #f78a6e;
+  --color-danger-soft: rgba(230, 112, 82, 0.12);
+  --color-danger-text: #ffa894;
+  --color-danger-on: #260c06;
+  --color-danger-line: rgba(230, 112, 82, 0.3);
 
-  --color-focus: #f2c57a;
-  --color-backdrop: rgba(3, 8, 10, 0.74);
+  --color-focus: #7fe0ee;
+  --color-backdrop: rgba(20, 20, 20, 0.76);
 
   /* Typography */
   --font-display: "GFS Didot", "Noto Serif", Georgia, serif;

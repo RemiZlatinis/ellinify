@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ellinify — Dark theme directions</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #0c0c0e;
+        --panel: #131316;
+        --panel-2: #1a1a1f;
+        --line: #2a2a31;
+        --line-strong: #3e3e48;
+        --paper: #f3f1ec;
+        --soft: #c9c6bf;
+        --muted: #97948e;
+        --radius: 18px;
+        --sans: "Commissioner Variable", "Commissioner", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --serif: "GFS Didot", "Iowan Old Style", Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: var(--sans);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--paper); }
+      .wrap { width: min(1180px, calc(100% - 2.5rem)); margin: 0 auto; }
+      .intro { padding: 4rem 0 2.25rem; }
+      .kicker { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+      h1 {
+        margin: 0 0 1rem;
+        max-width: 16ch;
+        font-family: var(--serif);
+        font-size: clamp(2.6rem, 7vw, 4.6rem);
+        font-weight: 400;
+        line-height: 1.02;
+      }
+      .intro p { max-width: 66ch; color: var(--soft); }
+      .baseline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        margin-top: 1.5rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .baseline strong { color: var(--paper); font-weight: 600; }
+      .baseline .dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #e8b563; box-shadow: 0 0 0 3px rgba(232, 181, 99, 0.16); }
+      .jump { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+      .jump a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--soft);
+        font-size: 0.86rem;
+        text-decoration: none;
+      }
+      .jump a:hover { border-color: var(--line-strong); color: var(--paper); }
+      .jump i { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+      main { padding-bottom: 4rem; }
+      .cards { display: grid; gap: 2rem; }
+      .theme-card {
+        padding: clamp(1.15rem, 3vw, 2rem);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+      }
+      .theme-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+      .theme-title { display: flex; align-items: baseline; gap: 1rem; }
+      .theme-number { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+      h2 { margin: 0; font-family: var(--serif); font-size: clamp(1.9rem, 4vw, 2.7rem); font-weight: 400; line-height: 1.05; }
+      .theme-greek { margin: 0.25rem 0 0; color: var(--soft); font-size: 0.98rem; }
+      .key-swatches { display: flex; gap: 0.35rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+      .key-swatches span { display: block; width: 2rem; height: 2rem; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; }
+      .theme-tagline { margin: 1rem 0 0; color: var(--paper); font-size: 1.05rem; }
+      .theme-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 2rem; margin: 0.85rem 0 0; color: var(--soft); font-size: 0.92rem; }
+      .theme-meta div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      .theme-meta dt { color: var(--muted); }
+      .theme-meta dd { margin: 0; }
+      .shots { display: grid; gap: 1rem; margin-top: 1.35rem; }
+      @media (min-width: 900px) { .shots { grid-template-columns: 1.28fr 1fr; align-items: start; } }
+      figure { margin: 0; }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #000;
+      }
+      figcaption { margin-top: 0.5rem; color: var(--muted); font-size: 0.82rem; }
+      .tokens { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+      .tokens summary { cursor: pointer; color: var(--soft); font-size: 0.9rem; }
+      .token-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 0.55rem 1rem;
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .token { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--soft); }
+      .chip { width: 1rem; height: 1rem; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 4px; }
+      .token-name code { color: var(--muted); }
+      .token code { color: var(--soft); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; }
+      .theme-file { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.82rem; }
+      .current-ref { margin-top: 2rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: clamp(1.15rem, 3vw, 2rem); }
+      .current-ref summary { cursor: pointer; color: var(--soft); font-family: var(--serif); font-size: 1.4rem; }
+      .current-ref p { margin: 0.75rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+      footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <p class="kicker">Ellinify · colour study</p>
+        <h1>Dark theme directions</h1>
+        <p>Neutral black surfaces with the owl logo's real colours: teal, amber, coral, olive and cream. Every variant uses the same layout, type and components; only the colour tokens change. All 7 pass the same WCAG AA contrast checks.</p>
+        <p class="baseline"><span class="dot"></span><span><strong>Option 06 «Off-Black · Teal» is applied</strong> in v0.1.2 across the app and website. The other palettes remain here for comparison.</span></p>
+        <ul class="jump">
+          <li><a href="#black-teal"><i style="background:#2CB9D2"></i>01 · Black · Teal</a></li>
+          <li><a href="#black-amber"><i style="background:#EBB361"></i>02 · Black · Amber</a></li>
+          <li><a href="#soft-black-coral"><i style="background:#F08367"></i>03 · Soft Black · Coral</a></li>
+          <li><a href="#charcoal-teal"><i style="background:#2CB9D2"></i>04 · Charcoal · Teal</a></li>
+          <li><a href="#graphite-olive"><i style="background:#A3BC76"></i>05 · Graphite · Olive</a></li>
+          <li><a href="#off-black-teal"><i style="background:#2CB9D2"></i>06 · Off-Black · Teal</a></li>
+          <li><a href="#off-black-green-teal"><i style="background:#32C7AE"></i>07 · Off-Black · Green Teal</a></li>
+        </ul>
+      </header>
+      <main class="cards">
+
+      <article class="theme-card" id="black-teal">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">01</span>
+            <div>
+              <h2>Black · Teal</h2>
+              <p class="theme-greek">Μαύρο &amp; τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Black · Teal key colours">
+            <li><span style="background:#000000"></span><span class="visually-hidden">bg #000000</span></li><li><span style="background:#0B0B0B"></span><span class="visually-hidden">surface #0B0B0B</span></li><li><span style="background:#2CB9D2"></span><span class="visually-hidden">primary #2CB9D2</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">accent #EBB361</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">True black canvas. Logo teal for actions, logo amber for highlights.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Crisp, high contrast, pure OLED black</dd></div>
+          <div><dt>Best for</dt><dd>If you want completely black with the owl's main colour.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-black-teal.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Black · Teal palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-black-teal.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Black · Teal palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#000000"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#000000</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#0B0B0B"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#0B0B0B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#141414"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#141414</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1D1D1D"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#1D1D1D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#000000"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#000000</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#272727"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#272727</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#454545"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#454545</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#ACA598"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#ACA598</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2CB9D2"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#2CB9D2</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#52CCE0"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#52CCE0</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1FA3BA"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#1FA3BA</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#031C22"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#031C22</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#7FE0EE"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#7FE0EE</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/black-teal.css"><code>themes/black-teal.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="black-amber">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">02</span>
+            <div>
+              <h2>Black · Amber</h2>
+              <p class="theme-greek">Μαύρο &amp; κεχριμπάρι</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Black · Amber key colours">
+            <li><span style="background:#000000"></span><span class="visually-hidden">bg #000000</span></li><li><span style="background:#0B0B0B"></span><span class="visually-hidden">surface #0B0B0B</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">primary #EBB361</span></li><li><span style="background:#3FC1D8"></span><span class="visually-hidden">accent #3FC1D8</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">True black canvas. Logo amber for actions, logo teal for highlights.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Warm, golden, classic owl look</dd></div>
+          <div><dt>Best for</dt><dd>If pure black feels right but you want warmer buttons.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-black-amber.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Black · Amber palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-black-amber.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Black · Amber palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#000000"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#000000</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#0B0B0B"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#0B0B0B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#141414"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#141414</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1D1D1D"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#1D1D1D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#000000"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#000000</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#272727"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#272727</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#454545"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#454545</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#ACA598"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#ACA598</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F5C67E"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#F5C67E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#D59B48"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#D59B48</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#221505"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#221505</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#3FC1D8"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#3FC1D8</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#8ADCEA"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#8ADCEA</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F5C67E"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#F5C67E</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/black-amber.css"><code>themes/black-amber.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="soft-black-coral">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">03</span>
+            <div>
+              <h2>Soft Black · Coral</h2>
+              <p class="theme-greek">Απαλό μαύρο &amp; κοραλί</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Soft Black · Coral key colours">
+            <li><span style="background:#101010"></span><span class="visually-hidden">bg #101010</span></li><li><span style="background:#181818"></span><span class="visually-hidden">surface #181818</span></li><li><span style="background:#F08367"></span><span class="visually-hidden">primary #F08367</span></li><li><span style="background:#4CC6DB"></span><span class="visually-hidden">accent #4CC6DB</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">Off-black surfaces with the logo's coral wing colour and teal accents.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Lively, warm, softer than pure black</dd></div>
+          <div><dt>Best for</dt><dd>If pure black is too harsh but you want the owl's coral.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-soft-black-coral.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Soft Black · Coral palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-soft-black-coral.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Soft Black · Coral palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#101010"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#101010</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#181818"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#181818</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#212121"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#212121</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2B2B2B"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#2B2B2B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#090909"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#090909</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#343434"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#343434</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#525252"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#525252</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#B0A99C"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#B0A99C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F08367"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#F08367</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FF9B82"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#FF9B82</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DB6A4E"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#DB6A4E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#280F08"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#280F08</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#4CC6DB"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#4CC6DB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#97E0EC"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#97E0EC</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FF5C6C"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#FF5C6C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FF7C88"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#FF7C88</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA9B2"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA9B2</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2A060A"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#2A060A</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA38D"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#FFA38D</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/soft-black-coral.css"><code>themes/soft-black-coral.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="charcoal-teal">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">04</span>
+            <div>
+              <h2>Charcoal · Teal</h2>
+              <p class="theme-greek">Κάρβουνο &amp; τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Charcoal · Teal key colours">
+            <li><span style="background:#1A1A1A"></span><span class="visually-hidden">bg #1A1A1A</span></li><li><span style="background:#222222"></span><span class="visually-hidden">surface #222222</span></li><li><span style="background:#2CB9D2"></span><span class="visually-hidden">primary #2CB9D2</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">accent #EBB361</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">Lighter charcoal black with teal actions and amber details.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Calm, balanced, easy on the eyes</dd></div>
+          <div><dt>Best for</dt><dd>If you want raised black surfaces without any colour tint.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-charcoal-teal.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Charcoal · Teal palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-charcoal-teal.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Charcoal · Teal palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#1A1A1A"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#1A1A1A</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#222222"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#222222</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2B2B2B"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#2B2B2B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#363636"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#363636</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#131313"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#131313</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#3F3F3F"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#3F3F3F</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#5E5E5E"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#5E5E5E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#B4ADA0"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#B4ADA0</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2CB9D2"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#2CB9D2</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#52CCE0"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#52CCE0</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1FA3BA"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#1FA3BA</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#031C22"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#031C22</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#7FE0EE"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#7FE0EE</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/charcoal-teal.css"><code>themes/charcoal-teal.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="graphite-olive">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">05</span>
+            <div>
+              <h2>Graphite · Olive</h2>
+              <p class="theme-greek">Γραφίτης &amp; ελιά</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Graphite · Olive key colours">
+            <li><span style="background:#242424"></span><span class="visually-hidden">bg #242424</span></li><li><span style="background:#2C2C2C"></span><span class="visually-hidden">surface #2C2C2C</span></li><li><span style="background:#A3BC76"></span><span class="visually-hidden">primary #A3BC76</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">accent #EBB361</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">The lightest black option, using the logo's leaf olive with amber accents.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Soft, grounded, lowest glare</dd></div>
+          <div><dt>Best for</dt><dd>If dark screens strain your eyes and you want the gentlest black.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-graphite-olive.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Graphite · Olive palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-graphite-olive.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Graphite · Olive palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#242424"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#242424</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2C2C2C"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#2C2C2C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#353535"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#353535</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#414141"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#414141</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1C1C1C"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#1C1C1C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#4B4B4B"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#4B4B4B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#6B6B6B"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#6B6B6B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DDD5C5"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DDD5C5</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BDB6A9"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#BDB6A9</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#A3BC76"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#A3BC76</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#B8CF8F"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#B8CF8F</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#8FA767"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#8FA767</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#131B07"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#131B07</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#D5E6AE"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#D5E6AE</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/graphite-olive.css"><code>themes/graphite-olive.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="off-black-teal">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">06</span>
+            <div>
+              <h2>Off-Black · Teal</h2>
+              <p class="theme-greek">Μισομαύρο &amp; τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Off-Black · Teal key colours">
+            <li><span style="background:#141414"></span><span class="visually-hidden">bg #141414</span></li><li><span style="background:#1C1C1C"></span><span class="visually-hidden">surface #1C1C1C</span></li><li><span style="background:#2CB9D2"></span><span class="visually-hidden">primary #2CB9D2</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">accent #EBB361</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">A lighter step below Charcoal · Teal: neutral #141414, logo teal for actions, amber for highlights.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Close to Charcoal · Teal, just a touch deeper</dd></div>
+          <div><dt>Best for</dt><dd>If 04 is almost right but you want it slightly darker and easy on the eyes.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-off-black-teal.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Off-Black · Teal palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-off-black-teal.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Off-Black · Teal palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#141414"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#141414</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1C1C1C"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#1C1C1C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#252525"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#252525</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#303030"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#303030</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#0E0E0E"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#0E0E0E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#393939"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#393939</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#585858"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#585858</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#B2AB9E"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#B2AB9E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#2CB9D2"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#2CB9D2</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#52CCE0"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#52CCE0</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1FA3BA"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#1FA3BA</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#031C22"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#031C22</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#7FE0EE"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#7FE0EE</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/off-black-teal.css"><code>themes/off-black-teal.css</code></a></p>
+      </article>
+
+      <article class="theme-card" id="off-black-green-teal">
+        <header class="theme-head">
+          <div class="theme-title">
+            <span class="theme-number">07</span>
+            <div>
+              <h2>Off-Black · Green Teal</h2>
+              <p class="theme-greek">Μισομαύρο &amp; πράσινο τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="key-swatches" aria-label="Off-Black · Green Teal key colours">
+            <li><span style="background:#141414"></span><span class="visually-hidden">bg #141414</span></li><li><span style="background:#1C1C1C"></span><span class="visually-hidden">surface #1C1C1C</span></li><li><span style="background:#32C7AE"></span><span class="visually-hidden">primary #32C7AE</span></li><li><span style="background:#EBB361"></span><span class="visually-hidden">accent #EBB361</span></li><li><span style="background:#F4ECDB"></span><span class="visually-hidden">text #F4ECDB</span></li>
+          </ul>
+        </header>
+        <p class="theme-tagline">Same #141414 base as 06, but the owl teal leans greener for a calmer, sea-glass feel.</p>
+        <dl class="theme-meta">
+          <div><dt>Vibe</dt><dd>Green-leaning teal, less blue, softer on the eyes</dd></div>
+          <div><dt>Best for</dt><dd>If 06 feels a bit too blue and you want a greener teal to compare.</dd></div>
+        </dl>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-off-black-green-teal.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the Off-Black · Green Teal palette" />
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-off-black-green-teal.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the Off-Black · Green Teal palette" />
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <details class="tokens">
+          <summary>All colour tokens</summary>
+          <ul class="token-grid">
+              <li class="token">
+                <span class="chip" style="background:#141414"></span>
+                <span class="token-name">Background <code>--color-bg</code></span>
+                <code>#141414</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#1C1C1C"></span>
+                <span class="token-name">Surface <code>--color-surface</code></span>
+                <code>#1C1C1C</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#252525"></span>
+                <span class="token-name">Surface 2 <code>--color-surface-2</code></span>
+                <code>#252525</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#303030"></span>
+                <span class="token-name">Surface 3 <code>--color-surface-3</code></span>
+                <code>#303030</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#0E0E0E"></span>
+                <span class="token-name">Inset <code>--color-inset</code></span>
+                <code>#0E0E0E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#393939"></span>
+                <span class="token-name">Border <code>--color-border</code></span>
+                <code>#393939</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#585858"></span>
+                <span class="token-name">Border strong <code>--color-border-strong</code></span>
+                <code>#585858</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4ECDB"></span>
+                <span class="token-name">Text <code>--color-text</code></span>
+                <code>#F4ECDB</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#DAD2C1"></span>
+                <span class="token-name">Text soft <code>--color-text-soft</code></span>
+                <code>#DAD2C1</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#B2AB9E"></span>
+                <span class="token-name">Muted <code>--color-muted</code></span>
+                <code>#B2AB9E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#32C7AE"></span>
+                <span class="token-name">Primary <code>--color-primary</code></span>
+                <code>#32C7AE</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#57D8C2"></span>
+                <span class="token-name">Primary hover <code>--color-primary-hover</code></span>
+                <code>#57D8C2</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#24AD97"></span>
+                <span class="token-name">Primary active <code>--color-primary-active</code></span>
+                <code>#24AD97</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#05201B"></span>
+                <span class="token-name">Primary on <code>--color-primary-on</code></span>
+                <code>#05201B</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Accent <code>--color-accent</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Accent text <code>--color-accent-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#98B172"></span>
+                <span class="token-name">Success <code>--color-success</code></span>
+                <code>#98B172</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#BCD49D"></span>
+                <span class="token-name">Success text <code>--color-success-text</code></span>
+                <code>#BCD49D</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#EBB361"></span>
+                <span class="token-name">Warning <code>--color-warning</code></span>
+                <code>#EBB361</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F4CD96"></span>
+                <span class="token-name">Warning text <code>--color-warning-text</code></span>
+                <code>#F4CD96</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#E67052"></span>
+                <span class="token-name">Danger <code>--color-danger</code></span>
+                <code>#E67052</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#F78A6E"></span>
+                <span class="token-name">Danger hover <code>--color-danger-hover</code></span>
+                <code>#F78A6E</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#FFA894"></span>
+                <span class="token-name">Danger text <code>--color-danger-text</code></span>
+                <code>#FFA894</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#260C06"></span>
+                <span class="token-name">Danger on <code>--color-danger-on</code></span>
+                <code>#260C06</code>
+              </li>
+              <li class="token">
+                <span class="chip" style="background:#7FE3D2"></span>
+                <span class="token-name">Focus <code>--color-focus</code></span>
+                <code>#7FE3D2</code>
+              </li>
+          </ul>
+        </details>
+        <p class="theme-file">CSS override: <a href="themes/off-black-green-teal.css"><code>themes/off-black-green-teal.css</code></a></p>
+      </article>
+      </main>
+      <details class="current-ref">
+        <summary>For reference: previous «Aegean Night»</summary>
+        <p>Deep sea-ink + bronze gold. This was the palette before option 06 was selected; it is shown only for comparison.</p>
+        <div class="shots">
+          <figure>
+            <img src="screenshots/site-current.png" width="1440" height="960" loading="lazy" alt="Ellinify website home page in the previous Aegean Night palette" />
+            <figcaption>Website — previous</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/app-current.png" width="1280" height="900" loading="lazy" alt="Ellinify desktop app library in the previous Aegean Night palette" />
+            <figcaption>Desktop app — previous</figcaption>
+          </figure>
+        </div>
+      </details>
+      <footer>Generated from <code>docs/theme-lab/themes.json</code> · Open <code>themes/&lt;name&gt;.css</code> for a ready-to-apply token override.</footer>
+    </div>
+  </body>
+</html>

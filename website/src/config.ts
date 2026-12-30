@@ -12,7 +12,7 @@ export const GITHUB_URL = "https://github.com/RemiZlatinis/ellinify";
 export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
 // Windows installer is not published yet; link to the releases page until it exists.
 export const WINDOWS_DOWNLOAD_URL = RELEASES_URL;
-export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.1_amd64.AppImage`;
+export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.2_amd64.AppImage`;
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
 export const OG_IMAGE_PATH = "/brand/og-image.png";

@@ -43,14 +43,14 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.1):**
-  [`Ellinify_0.1.1_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.1/Ellinify_0.1.1_amd64.AppImage)
-  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.1`). Το
-  `v0.1.0` AppImage έχει δοκιμαστεί natively σε Ubuntu 26.04 (glibc έως `GLIBC_2.39`) με Xvfb και
-  ζωντανό κατάλογο· τοπικό αντίγραφο: `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS`
-  (sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, 90,438,136 B).
-- **Windows installer:** δεν έχει κυκλοφορήσει ακόμη· η σελίδα
-  [Releases](https://github.com/RemiZlatinis/ellinify/releases) θα το δείξει όταν δημοσιευτεί.
+- **Linux AppImage (v0.1.2):**
+  [`Ellinify_0.1.2_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.2/Ellinify_0.1.2_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.2`). Στο
+  ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
+  `release/` (gitignored). Το `v0.1.2` είναι η έκδοση με το θέμα «Off-Black · Teal» (option 06).
+- **Windows installer (v0.1.2):**
+  [`Ellinify_0.1.2_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.2/Ellinify_0.1.2_x64-setup.exe)
+  (unsigned NSIS, per-user· SmartScreen μπορεί να προειδοποιήσει).
 - **Κατάλογος (app default):** `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
   (ιστότοπος· καθρέφτης: GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`).
@@ -160,19 +160,19 @@ pieces fit together.
 
 ### Environment limitation (this container)
 
-- The Tauri shell (`src-tauri`) **was compiled locally** in this container for the Linux AppImage
-  build (`bun run tauri build --bundles appimage`), and the AppImage was tested natively under
-  Xvfb with the live GitHub catalog (fake Steam home, `libfuse2t64`). `src-tauri` stays excluded
-  from the root Cargo workspace; CI's `tauri` job still checks `cargo check` on Linux/Windows.
-- No `.deb`/`.rpm` or Windows NSIS bundle was built locally; Windows-only code (registry lookup,
-  Windows paths) is isolated and tested with injected environments on Linux; it is not executed on
-  a real Windows machine here.
+- The Tauri shell (`src-tauri`) was compiled locally in this container for the v0.1.0 AppImage
+  build and tested natively under Xvfb with the live GitHub catalog (fake Steam home,
+  `libfuse2t64`). The v0.1.2 Linux/Windows assets are built by the tag-triggered release workflow
+  (`evidence/release-0.1.2.md`). `src-tauri` stays excluded from the root Cargo workspace; CI's
+  `tauri` job still checks `cargo check` on Linux/Windows.
+- Windows-only code (registry lookup, Windows paths) is isolated and tested with injected
+  environments on Linux; it is not executed on a real Windows machine here.
 - No real Steam/game installation is used. All engine tests use temporary fake game trees and the
   real payload files extracted from the downloaded v0.2.0 zips; the native smoke test used fake
   Steam games under `/tmp/opencode/nativehome`.
 - GitHub Actions/release workflows and code signing are not executed locally; the AppImage is
-  unsigned. The v0.1.1 assets are built by the tag-triggered release workflow for operator review;
-  the v0.1.0 AppImage remains the locally built and smoke-tested artifact.
+  unsigned. The v0.1.2 assets are built by the tag-triggered release workflow; see
+  `evidence/release-0.1.2.md`.
 
 ### Project status
 
@@ -204,10 +204,11 @@ pieces fit together.
   detected, «Ενημέρωση όλων» clicked → both manifests updated to mod `0.2.0`, style `full`,
   status `installed`. Evidence: `evidence/appimage-release.md`, `evidence/appimage/`,
   `docs/screenshots/appimage-*.png`.
-- Release prep v0.1.1: app version bumped across manifests, lockfiles, UI, mock and website
-  download/JSON-LD; local `bun run check` passes (see `evidence/release-prep-0.1.1.md`). The
-  v0.1.1 Linux/Windows assets are built by the tag-triggered release workflow. The previous
-  v0.1.0 AppImage remains the locally built/smoke-tested artifact until the v0.1.1 asset is built.
+- Release v0.1.2 (theme 06 «Off-Black · Teal»): app + website now use neutral black `#141414`
+  surfaces with the owl logo's teal/amber/coral/olive/cream palette; OG image regenerated.
+  Version `0.1.2` across manifests/lockfiles/UI/mock/website link; local `bun run check` passes
+  (`evidence/release-0.1.2.md`). Linux `.deb`/`.rpm`/`.AppImage` and Windows NSIS assets are
+  produced by the tag-triggered release workflow on `v0.1.2`.
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, site) and draft release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
   (14 scenarios, 186 checks, 0 diffs; `docs/parity-report.md`).
@@ -232,12 +233,11 @@ pieces fit together.
   `website/src/config.ts` and catalog build default to it, and `ELLINIFY_SITE_URL` overrides at
   build time. The GitHub Release catalog is a mirror; payload zips stay on the mod repo releases.
 
-**Remaining operator steps:** push tag `v0.1.1` so the release workflow builds the Linux/Windows
-assets and draft release, review `SHA256SUMS.txt` and publish, set `WINDOWS_DOWNLOAD_URL` when the
-Windows asset exists, add code signing, keep the GitHub catalog mirror updated, redeploy Vercel
-after domain/canonical changes, and run CI/release workflows on GitHub. See
-[`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
-[`STATUS.md`](STATUS.md).
+**Remaining operator steps:** add code signing (Windows Authenticode, optional Linux package
+signing), wire the Windows download button (`WINDOWS_DOWNLOAD_URL`) to the published `.exe`
+asset, keep the GitHub catalog mirror updated, and redeploy Vercel after future site changes.
+See [`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md),
+and [`STATUS.md`](STATUS.md).
 
 ### Documentation
 

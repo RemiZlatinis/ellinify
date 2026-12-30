@@ -1,8 +1,9 @@
 # Ellinify app — UX, accessibility & visual audit (A22)
 
-Date: 2026-12-29 (updated 2026-12-30 for the «Aegean Night» dark redesign, D1)
+Date: 2026-12-29 (updated 2026-12-30 for the «Off-Black · Teal» theme 06, replacing the earlier
+«Aegean Night» D1 dark redesign)
 Scope: `src/**` app UI (library, game page, install flow, manage/restore, settings, about) in
-mock mode. Dark theme («Aegean Night»), Greek UI.
+mock mode. Dark theme («Off-Black · Teal», option 06), Greek UI.
 
 Method: manual code review + Testing Library integration/a11y tests + a WCAG contrast test that
 parses `src/styles/tokens.css` + headless Chromium (cached Playwright browser binary, no new npm
@@ -120,3 +121,18 @@ tints. Text/icon use of the bright tokens on dark surfaces is well above 4.5:1; 
 - Theme switched to dark "Aegean Night" (`src/styles/tokens.css`, `website/src/styles/global.css`): canvas #081216, surface #0E1D23, ivory #F4EFE3, bronze gold #E8B563; AA contrast verified in `src/test/integration/audit.test.ts` (lowest tested text pair 5.35:1; icons/focus ≥ 6.08:1).
 - Typography: GFS Didot (display) + Commissioner Variable (UI); Inter removed; credits/notices updated.
 - Uppercase/tracked labels removed; cards flat hairline borders; dark dialogs/focus rings; screenshots refreshed in `docs/screenshots/` (`app-*`, `website-*`, `brand-logo-*`); no light-theme screenshots remain.
+
+## 2026-12-30 — Theme 06 «Off-Black · Teal» applied
+
+- Replaced «Aegean Night» with the user-selected theme 06 from `docs/theme-lab/`: neutral canvas
+  `#141414`, surfaces `#1C1C1C` / `#252525` / `#303030`, inset `#0E0E0E`, borders `#393939` /
+  `#585858`; cream text `#F4ECDB` / `#DAD2C1` / muted `#B2AB9E`.
+- Owl logo colours drive the accents: teal primary `#2CB9D2` (hover `#52CCE0`, active `#1FA3BA`,
+  on `#031C22`), amber accent/warning `#EBB361` (`#F4CD96` text), olive success `#98B172`
+  (`#BCD49D` text), coral danger `#E67052` (`#F78A6E` hover, `#FFA894` text, `#260C06` on), focus
+  `#7FE0EE`, selection `rgba(44, 185, 210, 0.28)`, backdrop `rgba(20, 20, 20, 0.76)`.
+- Website tokens + `<meta name="theme-color">` + header backdrop token (`--color-header`) updated;
+  OG image (`website/public/brand/og-image.png`, source `assets/brand/og-image.svg`) regenerated
+  with the new palette.
+- `src/test/integration/audit.test.ts` (104 tests) and `website/tests/foundation.test.ts` updated
+  to the new palette; all 37 theme-lab contrast pairs pass (lowest AA pair 5.79:1).

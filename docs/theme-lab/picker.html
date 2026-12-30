@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellinify — pick a dark direction</title>
+<style>
+  :root { --lab-fg: #f3f1ec;
+      --lab-muted: #a7a49d;
+      --lab-border: #2c2c34;
+      --lab-card: #151518;
+      --lab-bg: #0b0b0e;
+      --lab-radius: 16px;
+      --lab-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --lab-mono: ui-monospace, SFMono-Regular, Menlo, monospace;; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--lab-bg); color: var(--lab-fg); font-family: var(--lab-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .lab { max-width: 1120px; margin: 0 auto; padding: 28px 20px 36px; }
+  .lead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 0 12px; }
+  .lead p { margin: 0; color: var(--lab-muted); font-size: 14px; }
+  .lead strong { color: var(--lab-fg); font-weight: 600; }
+  .lab > input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .tabs label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--lab-border); border-radius: 999px; background: var(--lab-card); color: var(--lab-muted); font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; user-select: none; transition: background-color .14s ease, color .14s ease, border-color .14s ease; }
+  .tabs label:hover { color: var(--lab-fg); border-color: var(--lab-muted); }
+  .tabs label i { display: block; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+  .tabs label .n { opacity: .65; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .panel { display: none; padding: 20px; border: 1px solid; border-radius: var(--lab-radius); }
+  .p-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+  .p-title { display: flex; align-items: baseline; gap: 12px; }
+  .p-num { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+  h3 { margin: 0; font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 400; line-height: 1.05; }
+  .p-gr { margin: 3px 0 0; color: var(--p-soft); font-size: 14px; }
+  .swatches { display: flex; gap: 5px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .swatches li { width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(255,255,255,.2); }
+  .p-tag { margin: 12px 0 0; font-size: 15.5px; }
+  .p-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 0; color: var(--p-soft); font-size: 13px; }
+  .p-meta b { color: var(--p-muted); font-weight: 500; margin-right: 4px; }
+  .shots { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 14px; }
+  figure { margin: 0; min-width: 0; }
+  .shots img { display: block; width: 100%; height: auto; border: 1px solid var(--p-border-strong); border-radius: 10px; background: #000; }
+  figcaption { margin-top: 5px; color: var(--p-muted); font-size: 12px; }
+  .p-foot { margin: 12px 0 0; color: var(--p-muted); font-size: 12px; }
+  .p-foot code { color: var(--p-soft); font-family: var(--lab-mono); font-size: 11.5px; }
+  @media (max-width: 620px) {
+    .panel { padding: 14px; }
+    .shots { grid-template-columns: 1fr; }
+    h3 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+  <div class="lab">
+    <p class="lead"><strong>Seven dark directions, same bones.</strong><span>New: 07 Off-Black · Green Teal — same #141414 base as 06, greener teal. Tap a tab to compare.</span></p>
+    <input type="radio" name="theme" id="t1" aria-label="Black · Teal">
+    <input type="radio" name="theme" id="t2" aria-label="Black · Amber">
+    <input type="radio" name="theme" id="t3" aria-label="Soft Black · Coral">
+    <input type="radio" name="theme" id="t4" aria-label="Charcoal · Teal">
+    <input type="radio" name="theme" id="t5" aria-label="Graphite · Olive">
+    <input type="radio" name="theme" id="t6" aria-label="Off-Black · Teal">
+    <input type="radio" name="theme" id="t7" checked aria-label="Off-Black · Green Teal">
+    <div class="tabs" role="tablist" aria-label="Dark theme variants">
+      <label for="t1"><i style="background:#2CB9D2"></i><span class="n">01</span> Black · Teal</label>
+      <label for="t2"><i style="background:#EBB361"></i><span class="n">02</span> Black · Amber</label>
+      <label for="t3"><i style="background:#F08367"></i><span class="n">03</span> Soft Black · Coral</label>
+      <label for="t4"><i style="background:#2CB9D2"></i><span class="n">04</span> Charcoal · Teal</label>
+      <label for="t5"><i style="background:#A3BC76"></i><span class="n">05</span> Graphite · Olive</label>
+      <label for="t6"><i style="background:#2CB9D2"></i><span class="n">06</span> Off-Black · Teal</label>
+      <label for="t7"><i style="background:#32C7AE"></i><span class="n">07</span> Off-Black · Green Teal</label>
+    </div>
+    <div class="panels">
+
+      <section class="panel" id="p1" style="--p-bg:#000000;--p-surface:#0B0B0B;--p-surface-2:#141414;--p-border:#272727;--p-border-strong:#454545;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#ACA598;--p-primary:#2CB9D2;--p-accent:#EBB361;background:#000000;border-color:#272727;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#2CB9D2">01</span>
+            <div>
+              <h3>Black · Teal</h3>
+              <p class="p-gr">Μαύρο & τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Black · Teal key colours"><li style="background:#000000" title="bg: #000000"></li><li style="background:#0B0B0B" title="surface: #0B0B0B"></li><li style="background:#141414" title="surface2: #141414"></li><li style="background:#2CB9D2" title="primary: #2CB9D2"></li><li style="background:#52CCE0" title="primaryHover: #52CCE0"></li><li style="background:#EBB361" title="accent: #EBB361"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">True black canvas. Logo teal for actions, logo amber for highlights.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Crisp, high contrast, pure OLED black</span>
+          <span><b>Best for</b> If you want completely black with the owl's main colour.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-black-teal.png" width="1000" height="667" alt="Ellinify website in the Black · Teal palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-black-teal.png" width="760" height="534" alt="Ellinify desktop app in the Black · Teal palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/black-teal.css</code></p>
+      </section>
+
+      <section class="panel" id="p2" style="--p-bg:#000000;--p-surface:#0B0B0B;--p-surface-2:#141414;--p-border:#272727;--p-border-strong:#454545;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#ACA598;--p-primary:#EBB361;--p-accent:#3FC1D8;background:#000000;border-color:#272727;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#EBB361">02</span>
+            <div>
+              <h3>Black · Amber</h3>
+              <p class="p-gr">Μαύρο & κεχριμπάρι</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Black · Amber key colours"><li style="background:#000000" title="bg: #000000"></li><li style="background:#0B0B0B" title="surface: #0B0B0B"></li><li style="background:#141414" title="surface2: #141414"></li><li style="background:#EBB361" title="primary: #EBB361"></li><li style="background:#F5C67E" title="primaryHover: #F5C67E"></li><li style="background:#3FC1D8" title="accent: #3FC1D8"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">True black canvas. Logo amber for actions, logo teal for highlights.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Warm, golden, classic owl look</span>
+          <span><b>Best for</b> If pure black feels right but you want warmer buttons.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-black-amber.png" width="1000" height="667" alt="Ellinify website in the Black · Amber palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-black-amber.png" width="760" height="534" alt="Ellinify desktop app in the Black · Amber palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/black-amber.css</code></p>
+      </section>
+
+      <section class="panel" id="p3" style="--p-bg:#101010;--p-surface:#181818;--p-surface-2:#212121;--p-border:#343434;--p-border-strong:#525252;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#B0A99C;--p-primary:#F08367;--p-accent:#4CC6DB;background:#101010;border-color:#343434;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#F08367">03</span>
+            <div>
+              <h3>Soft Black · Coral</h3>
+              <p class="p-gr">Απαλό μαύρο & κοραλί</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Soft Black · Coral key colours"><li style="background:#101010" title="bg: #101010"></li><li style="background:#181818" title="surface: #181818"></li><li style="background:#212121" title="surface2: #212121"></li><li style="background:#F08367" title="primary: #F08367"></li><li style="background:#FF9B82" title="primaryHover: #FF9B82"></li><li style="background:#4CC6DB" title="accent: #4CC6DB"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">Off-black surfaces with the logo's coral wing colour and teal accents.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Lively, warm, softer than pure black</span>
+          <span><b>Best for</b> If pure black is too harsh but you want the owl's coral.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-soft-black-coral.png" width="1000" height="667" alt="Ellinify website in the Soft Black · Coral palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-soft-black-coral.png" width="760" height="534" alt="Ellinify desktop app in the Soft Black · Coral palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/soft-black-coral.css</code></p>
+      </section>
+
+      <section class="panel" id="p4" style="--p-bg:#1A1A1A;--p-surface:#222222;--p-surface-2:#2B2B2B;--p-border:#3F3F3F;--p-border-strong:#5E5E5E;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#B4ADA0;--p-primary:#2CB9D2;--p-accent:#EBB361;background:#1A1A1A;border-color:#3F3F3F;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#2CB9D2">04</span>
+            <div>
+              <h3>Charcoal · Teal</h3>
+              <p class="p-gr">Κάρβουνο & τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Charcoal · Teal key colours"><li style="background:#1A1A1A" title="bg: #1A1A1A"></li><li style="background:#222222" title="surface: #222222"></li><li style="background:#2B2B2B" title="surface2: #2B2B2B"></li><li style="background:#2CB9D2" title="primary: #2CB9D2"></li><li style="background:#52CCE0" title="primaryHover: #52CCE0"></li><li style="background:#EBB361" title="accent: #EBB361"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">Lighter charcoal black with teal actions and amber details.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Calm, balanced, easy on the eyes</span>
+          <span><b>Best for</b> If you want raised black surfaces without any colour tint.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-charcoal-teal.png" width="1000" height="667" alt="Ellinify website in the Charcoal · Teal palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-charcoal-teal.png" width="760" height="534" alt="Ellinify desktop app in the Charcoal · Teal palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/charcoal-teal.css</code></p>
+      </section>
+
+      <section class="panel" id="p5" style="--p-bg:#242424;--p-surface:#2C2C2C;--p-surface-2:#353535;--p-border:#4B4B4B;--p-border-strong:#6B6B6B;--p-text:#F4ECDB;--p-soft:#DDD5C5;--p-muted:#BDB6A9;--p-primary:#A3BC76;--p-accent:#EBB361;background:#242424;border-color:#4B4B4B;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#A3BC76">05</span>
+            <div>
+              <h3>Graphite · Olive</h3>
+              <p class="p-gr">Γραφίτης & ελιά</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Graphite · Olive key colours"><li style="background:#242424" title="bg: #242424"></li><li style="background:#2C2C2C" title="surface: #2C2C2C"></li><li style="background:#353535" title="surface2: #353535"></li><li style="background:#A3BC76" title="primary: #A3BC76"></li><li style="background:#B8CF8F" title="primaryHover: #B8CF8F"></li><li style="background:#EBB361" title="accent: #EBB361"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">The lightest black option, using the logo's leaf olive with amber accents.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Soft, grounded, lowest glare</span>
+          <span><b>Best for</b> If dark screens strain your eyes and you want the gentlest black.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-graphite-olive.png" width="1000" height="667" alt="Ellinify website in the Graphite · Olive palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-graphite-olive.png" width="760" height="534" alt="Ellinify desktop app in the Graphite · Olive palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/graphite-olive.css</code></p>
+      </section>
+
+      <section class="panel" id="p6" style="--p-bg:#141414;--p-surface:#1C1C1C;--p-surface-2:#252525;--p-border:#393939;--p-border-strong:#585858;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#B2AB9E;--p-primary:#2CB9D2;--p-accent:#EBB361;background:#141414;border-color:#393939;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#2CB9D2">06</span>
+            <div>
+              <h3>Off-Black · Teal</h3>
+              <p class="p-gr">Μισομαύρο & τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Off-Black · Teal key colours"><li style="background:#141414" title="bg: #141414"></li><li style="background:#1C1C1C" title="surface: #1C1C1C"></li><li style="background:#252525" title="surface2: #252525"></li><li style="background:#2CB9D2" title="primary: #2CB9D2"></li><li style="background:#52CCE0" title="primaryHover: #52CCE0"></li><li style="background:#EBB361" title="accent: #EBB361"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">A lighter step below Charcoal · Teal: neutral #141414, logo teal for actions, amber for highlights.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Close to Charcoal · Teal, just a touch deeper</span>
+          <span><b>Best for</b> If 04 is almost right but you want it slightly darker and easy on the eyes.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-off-black-teal.png" width="1000" height="667" alt="Ellinify website in the Off-Black · Teal palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-off-black-teal.png" width="760" height="534" alt="Ellinify desktop app in the Off-Black · Teal palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/off-black-teal.css</code></p>
+      </section>
+
+      <section class="panel" id="p7" style="--p-bg:#141414;--p-surface:#1C1C1C;--p-surface-2:#252525;--p-border:#393939;--p-border-strong:#585858;--p-text:#F4ECDB;--p-soft:#DAD2C1;--p-muted:#B2AB9E;--p-primary:#32C7AE;--p-accent:#EBB361;background:#141414;border-color:#393939;color:#F4ECDB">
+        <div class="p-head">
+          <div class="p-title">
+            <span class="p-num" style="color:#32C7AE">07</span>
+            <div>
+              <h3>Off-Black · Green Teal</h3>
+              <p class="p-gr">Μισομαύρο & πράσινο τιρκουάζ</p>
+            </div>
+          </div>
+          <ul class="swatches" aria-label="Off-Black · Green Teal key colours"><li style="background:#141414" title="bg: #141414"></li><li style="background:#1C1C1C" title="surface: #1C1C1C"></li><li style="background:#252525" title="surface2: #252525"></li><li style="background:#32C7AE" title="primary: #32C7AE"></li><li style="background:#57D8C2" title="primaryHover: #57D8C2"></li><li style="background:#EBB361" title="accent: #EBB361"></li><li style="background:#F4ECDB" title="text: #F4ECDB"></li></ul>
+        </div>
+        <p class="p-tag">Same #141414 base as 06, but the owl teal leans greener for a calmer, sea-glass feel.</p>
+        <div class="p-meta">
+          <span><b>Vibe</b> Green-leaning teal, less blue, softer on the eyes</span>
+          <span><b>Best for</b> If 06 feels a bit too blue and you want a greener teal to compare.</span>
+        </div>
+        <div class="shots">
+          <figure class="site">
+            <img src="screenshots/site-off-black-green-teal.png" width="1000" height="667" alt="Ellinify website in the Off-Black · Green Teal palette">
+            <figcaption>Website — home</figcaption>
+          </figure>
+          <figure class="app">
+            <img src="screenshots/app-off-black-green-teal.png" width="760" height="534" alt="Ellinify desktop app in the Off-Black · Green Teal palette">
+            <figcaption>Desktop app — library</figcaption>
+          </figure>
+        </div>
+        <p class="p-foot"><span>Ready-to-apply CSS override:</span> <code>docs/theme-lab/themes/off-black-green-teal.css</code></p>
+      </section>
+    </div>
+  </div>
+  <style>
+    #t1:checked ~ .panels #p1 { display: block; }
+    #t1:checked ~ .tabs label[for="t1"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t1:focus-visible ~ .tabs label[for="t1"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t2:checked ~ .panels #p2 { display: block; }
+    #t2:checked ~ .tabs label[for="t2"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t2:focus-visible ~ .tabs label[for="t2"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t3:checked ~ .panels #p3 { display: block; }
+    #t3:checked ~ .tabs label[for="t3"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t3:focus-visible ~ .tabs label[for="t3"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t4:checked ~ .panels #p4 { display: block; }
+    #t4:checked ~ .tabs label[for="t4"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t4:focus-visible ~ .tabs label[for="t4"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t5:checked ~ .panels #p5 { display: block; }
+    #t5:checked ~ .tabs label[for="t5"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t5:focus-visible ~ .tabs label[for="t5"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t6:checked ~ .panels #p6 { display: block; }
+    #t6:checked ~ .tabs label[for="t6"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t6:focus-visible ~ .tabs label[for="t6"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+    #t7:checked ~ .panels #p7 { display: block; }
+    #t7:checked ~ .tabs label[for="t7"] { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+    #t7:focus-visible ~ .tabs label[for="t7"] { outline: 2px solid var(--lab-fg); outline-offset: 2px; }
+  </style>
+</body>
+</html>

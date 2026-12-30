@@ -1,0 +1,659 @@
+$ bun run payloads:fetch && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test
+$ bun run scripts/payloads/fetch.ts
+cached (verified) shadow-of-mordor-greek-0.2.0.zip
+cached (verified) shadow-of-war-greek-0.2.0.zip
+payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/build/ellinify-api/185e1e447b3025dd/out/ellinify_api-185e1e447b3025dd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dto_contract.rs (target/debug/build/ellinify-api/2cb703ed2ee57976/out/dto_contract-2cb703ed2ee57976)
+
+running 5 tests
+test api_error_null_detail_serializes_as_null ... ok
+test dto_nested_json_uses_camel_case_and_nullable_fields ... ok
+test enum_serialization_matches_contract_unions ... ok
+test dto_json_field_names_match_contracts_ts ... ok
+test progress_install_and_restore_views_match_contracts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/errors_greek.rs (target/debug/build/ellinify-api/8ea6a34926d62e74/out/errors_greek-8ea6a34926d62e74)
+
+running 3 tests
+test error_messages_and_retryability_are_sensible ... ok
+test greek_progress_status_check_and_restore_messages_exist ... ok
+test every_core_error_maps_to_greek_api_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qa_api.rs (target/debug/build/ellinify-api/c12b614053136abe/out/qa_api-c12b614053136abe)
+
+running 9 tests
+test corrupt_settings_are_quarantined_and_corrupt_cache_is_ignored ... ok
+test catalog_failure_modes_and_remote_file_payload_rejection_via_service ... ok
+test manual_game_dir_is_stored_as_normalized_absolute_path ... ok
+test unknown_game_and_api_error_serialization_and_manual_path_validation ... ok
+test cached_catalog_from_a_different_url_is_not_served ... ok
+test unsupported_platform_game_is_reported_and_refused ... ok
+test restore_reports_kept_modified_overlay_files_in_view_and_message ... ok
+test install_flow_progress_contracts_and_restore_via_api ... ok
+test both_legacy_and_app_backup_agree_in_service_state_install_and_restore ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.45s
+
+     Running tests/service_archive_legacy.rs (target/debug/build/ellinify-api/863d955822bd2de1/out/service_archive_legacy-863d955822bd2de1)
+
+running 3 tests
+test legacy_archive_mode_restore_is_refused_with_code ... ok
+test legacy_overlay_detect_and_restore_both_games ... ok
+test archive_mode_install_check_restore_som ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+
+     Running tests/service_catalog.rs (target/debug/build/ellinify-api/60d91ad7767a83e1/out/service_catalog-60d91ad7767a83e1)
+
+running 6 tests
+test missing_cache_and_failed_fetch_reports_none_with_error ... ok
+test settings_catalog_override_is_used ... ok
+test remote_catalog_rejects_file_payload_urls ... ok
+test cached_catalog_is_used_and_refresh_failure_keeps_cache ... ok
+test http_catalog_fetch_succeeds_and_writes_cache ... ok
+test invalid_and_unsupported_local_catalogs_are_reported ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/service_state.rs (target/debug/build/ellinify-api/56b05264e718256e/out/service_state-56b05264e718256e)
+
+running 6 tests
+test app_service_is_send_and_sync ... ok
+test local_catalog_state_manual_override_and_open_paths ... ok
+test install_errors_map_to_codes_and_emit_failed_progress ... ok
+test partial_restore_maps_outcome_keeps_backup_and_preserves_other_edits ... ok
+test install_style_selection_switch_and_unknown_style_error ... ok
+test overlay_install_check_reinstall_restore_both_games ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.01s
+
+     Running unittests src/main.rs (target/debug/build/ellinify-cli/9b0c74f21a64e1ae/out/ellinify_cli-9b0c74f21a64e1ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/ellinify-cli/5c09dcebfeb99003/out/cli-5c09dcebfeb99003)
+
+running 7 tests
+test catalog_validate_ok_and_invalid_exit_2 ... ok
+test detect_and_status_json_with_fake_steam_home ... ok
+test error_exit_codes_and_stdout_hygiene ... ok
+test legacy_restore_cli_both_games ... ok
+test install_style_flag_selects_style_and_help_lists_it ... ok
+test archive_mode_cli_flow_som ... ok
+test overlay_cli_flow_both_games ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.47s
+
+     Running tests/qa_cli.rs (target/debug/build/ellinify-cli/fb86d67b2bc83af0/out/qa_cli-fb86d67b2bc83af0)
+
+running 4 tests
+test cli_read_only_game_dir_refused_without_changes ... ok
+test cli_relative_game_dir_is_resolved_to_absolute_path ... ok
+test cli_error_exit_codes_and_stdout_hygiene ... ok
+test install_check_restore_json_stdout_is_clean_and_progress_on_stderr ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running unittests src/lib.rs (target/debug/build/ellinify-core/00f9eef06c30b400/out/ellinify_core-00f9eef06c30b400)
+
+running 37 tests
+test archcfg::tests::marker_and_hotchunk_matching_trims_and_ignores_case ... ok
+test archcfg::tests::crlf_counting_matches_legacy_lines_slice ... ok
+test archcfg::tests::state_reports_markers_anchor_and_boundaries ... ok
+test archcfg::tests::strip_removes_only_marker_lines_and_preserves_other_bytes ... ok
+test backup::tests::unsafe_manifest_paths_are_rejected ... ok
+test error::tests::every_code_is_listed_once_and_detail_is_preserved ... ok
+test fsutil::tests::safe_join_accepts_clean_relative_paths ... ok
+test fsutil::tests::safe_join_rejects_unsafe_relative_paths ... ok
+test fsutil::tests::uniqued_temp_suffix_changes_every_call ... ok
+test legacy::tests::parse_mode_accepts_known_modes ... ok
+test backup::tests::missing_and_corrupt_manifest_codes ... ok
+test ltar05::tests::decode_rejects_malformed_chunks ... ok
+test fsutil::tests::writable_probe_reports_read_only_directory_as_not_writable ... ok
+test fsutil::tests::sha256_helpers_match_known_vectors ... ok
+test ltar05::tests::find_entries_matches_case_insensitively_and_by_basename ... ok
+test ltar05::tests::header_and_tables_roundtrip ... ok
+test fsutil::tests::writable_probe_creates_and_removes_file ... ok
+test fsutil::tests::remove_empty_dirs_removes_bottom_up_and_keeps_non_empty ... ok
+test fsutil::tests::path_within_checks_lexical_and_symlink_escape ... ok
+test payload::tests::entry_type_rejects_symlinks_and_special_files ... ok
+test ltar05::tests::read_archive_rejects_bad_inputs ... ok
+test payload::tests::path_validation_accepts_safe_relative_paths ... ok
+test payload::tests::path_validation_rejects_unsafe_forms ... ok
+test types::tests::check_report_is_ok_unless_a_fail_item_exists ... ok
+test types::tests::enums_serialize_to_contract_strings ... ok
+test types::tests::safe_relative_path_rejects_escapes_and_bad_characters ... ok
+test types::tests::sha256_and_id_helpers_match_contract ... ok
+test ltar05::tests::replace_rejects_missing_and_ambiguous_targets ... ok
+test ltar05::tests::replace_entries_preserves_untouched_raw_streams ... ok
+test ltar05::tests::canonical_rewrite_is_byte_identical ... ok
+test ltar05::tests::encode_decode_chunks_roundtrip_and_padding ... ok
+test fsutil::tests::atomic_write_cleans_up_temp_on_rename_failure ... ok
+test ltar05::tests::streaming_patch_replaces_targets_and_keeps_other_entries_verbatim ... ok
+test backup::tests::backup_file_write_and_verify ... ok
+test fsutil::tests::atomic_write_preserves_existing_permissions ... ok
+test backup::tests::manifest_roundtrip_and_updated_at ... ok
+test fsutil::tests::atomic_write_creates_parents_and_replaces_bytes ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/archcfg_vectors.rs (target/debug/build/ellinify-core/775273f0190d6fb5/out/archcfg_vectors-775273f0190d6fb5)
+
+running 8 tests
+test crlf_counting_matches_legacy_for_both_strategies ... ok
+test marker_and_hotchunk_predicates_accept_case_whitespace_and_slashes ... ok
+test sow_state_anchor_and_expected_index_match_legacy ... ok
+test strip_marker_lines_removes_every_variant_and_preserves_other_bytes ... ok
+test testkit_stock_and_installed_configs_roundtrip ... ok
+test som_state_anchor_and_expected_index_are_consistent ... ok
+test som_install_and_state_vectors_match_legacy_python ... ok
+test sow_install_and_state_vectors_match_legacy_python ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/archive_ltar05.rs (target/debug/build/ellinify-core/f094edbe9567fbe3/out/archive_ltar05-f094edbe9567fbe3)
+
+running 5 tests
+test malformed_archives_are_rejected ... ok
+test built_archive_layout_matches_format_constants ... ok
+test reads_legacy_python_fixture_and_patches_it ... ok
+test full_model_replace_roundtrip_preserves_untouched_raw_streams ... ok
+test streaming_patch_handles_multi_chunk_and_raw_fallback_chunks ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/archive_mode.rs (target/debug/build/ellinify-core/6c71b509a893deae/out/archive_mode-6c71b509a893deae)
+
+running 13 tests
+test payload_and_layout_preflight_errors_leave_game_untouched ... ok
+test overlay_backup_and_legacy_install_are_refused ... ok
+test reinstall_is_idempotent_and_version_bump_updates_manifest_only ... ok
+test unreadable_archive_is_skipped_with_warning ... ok
+test tampered_archive_with_invalid_structure_is_detected_and_restored ... ok
+test write_failure_rolls_back_archives_and_removes_fresh_backup ... ok
+test loose_only_layout_install_check_restore ... ok
+test corrupt_backup_and_missing_manifest_are_refused ... ok
+test interrupted_manifest_reports_interrupted_and_restores ... ok
+test archive_install_check_restore_roundtrip ... ok
+test update_with_new_payloads_reuses_pristine_backup_and_restores_original ... ok
+test archive_style_switch_full_subtitles_preserves_backup_and_restores ... ok
+test tampered_archive_and_loose_file_detected_refused_reinstall_and_restorable ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+     Running tests/catalog_loader.rs (target/debug/build/ellinify-core/ee21a0124d015fd2/out/catalog_loader-ee21a0124d015fd2)
+
+running 12 tests
+test internal_error_code_is_not_confused_with_catalog_errors ... ok
+test catalog_loads_from_file_and_reports_io_and_utf8_errors ... ok
+test valid_remote_catalog_parses_with_typed_models ... ok
+test local_origin_allows_file_urls_while_remote_rejects_them ... ok
+test source_helpers_parse_and_validate_source_documents ... ok
+test duplicate_game_and_mod_ids_and_mod_ownership_are_rejected ... ok
+test malformed_json_and_root_schema_errors_are_reported ... ok
+test app_min_version_must_be_semver_and_not_newer_than_app ... ok
+test recipe_styles_are_validated ... ok
+test payload_hashes_sizes_files_and_urls_are_validated ... ok
+test game_fields_platforms_validation_markers_and_metadata_are_validated ... ok
+test recipe_paths_config_line_and_backup_are_validated ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/catalog_repo.rs (target/debug/build/ellinify-core/805c8f26e4836ca0/out/catalog_repo-805c8f26e4836ca0)
+
+running 5 tests
+test real_source_games_match_the_contract ... ok
+test source_files_are_valid_json_for_external_schema_validation ... ok
+test credits_files_cover_required_attributions_and_license_notice ... ok
+test real_source_entries_compile_to_a_valid_remote_catalog ... ok
+test real_source_mods_match_the_contract_and_payload_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/contracts_schema.rs (target/debug/build/ellinify-core/2bb316cd7456925e/out/contracts_schema-2bb316cd7456925e)
+
+running 4 tests
+test payloads_schema_covers_payload_index_contract ... ok
+test source_schema_covers_game_and_mod_contracts ... ok
+test built_catalog_schema_replaces_source_payload_with_resolved_payload ... ok
+test schemas_are_draft_2020_12_and_strict ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/contracts_serde.rs (target/debug/build/ellinify-core/50978c5884917cd6/out/contracts_serde-50978c5884917cd6)
+
+running 8 tests
+test payload_index_example_deserializes_and_roundtrips ... ok
+test backup_manifest_examples_deserialize_and_roundtrip ... ok
+test built_catalog_example_deserializes_and_roundtrips ... ok
+test report_and_progress_types_serialize_contract_strings ... ok
+test settings_example_roundtrips_and_defaults_are_valid ... ok
+test source_mod_examples_deserialize_and_roundtrip ... ok
+test source_game_examples_deserialize_and_roundtrip ... ok
+test strict_models_reject_unknown_fields_and_invalid_values ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/contracts_testkit.rs (target/debug/build/ellinify-core/0fce68c4d63ef4f5/out/contracts_testkit-0fce68c4d63ef4f5)
+
+running 6 tests
+test som_game_fixture_has_stock_config_and_markers ... ok
+test sow_game_fixture_inserts_after_hotchunk_and_other_mod_variant ... ok
+test metadata_builders_produce_contract_shaped_models ... ok
+test fixture_payload_dir_and_zip_are_deterministic ... ok
+test legacy_som_fixture_manifest_and_backup_are_consistent ... ok
+test legacy_sow_fixture_manifest_and_backup_are_consistent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/coordinator_archive_manifest.rs (target/debug/build/ellinify-core/771fe5520f6ed30f/out/coordinator_archive_manifest-771fe5520f6ed30f)
+
+running 2 tests
+test archive_manifest_accepts_backslash_entry_paths ... ok
+test archive_manifest_rejects_traversal_entry_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/detect_steam.rs (target/debug/build/ellinify-core/8c5668343a7a9839/out/detect_steam-8c5668343a7a9839)
+
+running 11 tests
+test no_registry_reader_returns_none ... ok
+test empty_environment_returns_no_detections ... ok
+test detects_game_in_standard_linux_steam_root ... ok
+test dedupes_libraries_and_candidates ... ok
+test detects_without_libraryfolders_file_by_using_root_library ... ok
+test windows_registry_reader_is_injected_without_winreg_on_linux ... ok
+test detects_game_in_secondary_library_and_ignores_missing_libraries ... ok
+test discovers_standard_linux_roots_and_dedupes ... ok
+test invalid_marker_folder_is_returned_with_problems ... ok
+test parses_legacy_libraryfolders_format_for_detection ... ok
+test falls_back_to_hints_when_appmanifest_is_missing_or_malformed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/detect_validation.rs (target/debug/build/ellinify-core/2cadaf774eefaf0a/out/detect_validation-2cadaf774eefaf0a)
+
+running 5 tests
+test nested_markers_and_globs_do_not_escape_game_dir ... ok
+test wrong_or_empty_folders_are_invalid_with_problems ... ok
+test strong_marker_or_loose_glob_is_enough ... ok
+test manual_override_uses_same_validation_and_keeps_source ... ok
+test valid_game_fixtures_pass_for_both_games ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/detect_vdf.rs (target/debug/build/ellinify-core/891132f1b82fa65d/out/detect_vdf-891132f1b82fa65d)
+
+running 8 tests
+test malformed_vdf_returns_error_instead_of_panicking ... ok
+test parses_appmanifest_installdir ... ok
+test parses_appmanifest_with_spaces_and_empty_or_missing_installdir ... ok
+test parses_bare_tokens_comments_and_bom ... ok
+test parses_linux_libraryfolders_with_nested_braces ... ok
+test parses_legacy_numeric_libraryfolders_entries ... ok
+test vdf_keys_are_case_insensitive_but_values_preserve_case ... ok
+test parses_windows_escaped_paths_and_quotes ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edition_compat.rs (target/debug/build/ellinify-core/69d5e8f571067b3b/out/edition_compat-69d5e8f571067b3b)
+
+running 3 tests
+test steam_detection_accepts_every_edition_folder_name ... ok
+test standard_and_complete_edition_layouts_validate_for_both_games ... ok
+test every_mod_and_style_installs_and_restores_on_every_edition_layout ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/install_backup.rs (target/debug/build/ellinify-core/f109b1ca9392855b/out/install_backup-f109b1ca9392855b)
+
+running 4 tests
+test missing_and_corrupt_manifest_map_to_contract_codes ... ok
+test verify_backup_files_detects_missing_hash_and_size_problems ... ok
+test unsafe_manifest_paths_are_rejected_on_load_and_restore ... ok
+test manifest_roundtrip_refreshes_updated_at ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/install_overlay.rs (target/debug/build/ellinify-core/a285deeda95e18b3/out/install_overlay-a285deeda95e18b3)
+
+running 15 tests
+test preflight_read_only_game_dir_is_refused ... ok
+test rollback_failure_leaves_interrupted_manifest ... ok
+test fresh_install_som_writes_files_config_and_backup ... ok
+test reinstall_is_idempotent ... ok
+test preflight_failures_leave_game_tree_untouched ... ok
+test fresh_install_sow_matches_installed_layout ... ok
+test update_preserves_installed_style_unless_explicitly_changed ... ok
+test update_preserves_pristine_backup_and_updates_files ... ok
+test repair_after_config_reverted_and_after_overlay_damage ... ok
+test update_removes_unmodified_stale_files_and_reports_modified_ones ... ok
+test installs_with_crlf_config_missing_final_newline ... ok
+test fresh_install_supports_both_styles_for_both_games ... ok
+test rollback_after_injected_failure_at_each_fresh_install_stage ... ok
+test style_switch_full_subtitles_restores_byte_identical_for_both_games ... ok
+test rollback_after_injected_failure_during_update_restores_old_install ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+     Running tests/install_restore.rs (target/debug/build/ellinify-core/c5654cc08a78ab63/out/install_restore-c5654cc08a78ab63)
+
+running 10 tests
+test restore_nothing_to_restore_is_noop ... ok
+test legacy_archive_mode_detected_and_refused_by_overlay_restore ... ok
+test legacy_damaged_backup_is_refused ... ok
+test legacy_partial_restore_keeps_backup_and_modified_files ... ok
+test legacy_detection_and_restore_for_both_games ... ok
+test restore_leaves_modified_overlay_file_in_place ... ok
+test restore_partial_keeps_other_config_edits_and_backup ... ok
+test restore_refuses_damaged_backup ... ok
+test restore_handles_config_already_original_and_interrupted_manifest ... ok
+test restore_returns_byte_identical_original_for_both_games ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/install_state.rs (target/debug/build/ellinify-core/8d65337b763531c6/out/install_state-8d65337b763531c6)
+
+running 4 tests
+test detect_state_foreign_overlay_and_legacy ... ok
+test legacy_manifest_style_is_optional_and_exposed ... ok
+test check_items_ids_labels_and_failure_modes ... ok
+test detect_state_classifies_all_overlay_statuses ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/payload_download.rs (target/debug/build/ellinify-core/4c962e9b2e1216fe/out/payload_download-4c962e9b2e1216fe)
+
+running 9 tests
+test unsupported_scheme_and_invalid_sha_are_rejected ... ok
+test http_truncated_body_is_rejected ... ok
+test file_url_downloads_and_missing_file_fails ... ok
+test http_404_fails_with_download_failed_and_cleans_temp ... ok
+test http_hash_mismatch_is_rejected ... ok
+test http_oversized_body_is_rejected ... ok
+test http_download_succeeds_reports_progress_and_reuses_cache ... ok
+test corrupt_cache_entry_is_replaced_by_fresh_download ... ok
+test http_timeout_fails_and_cleans_temp ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/payload_extract.rs (target/debug/build/ellinify-core/f2a0fdb1413e304c/out/payload_extract-f2a0fdb1413e304c)
+
+running 13 tests
+test rejects_invalid_zip_bytes ... ok
+test explicit_cleanup_removes_staging_dir ... ok
+test rejects_duplicate_normalized_names ... ok
+test rejects_per_file_size_mismatch ... ok
+test rejects_symlink_entry ... ok
+test rejects_extra_file ... ok
+test rejects_per_file_hash_mismatch ... ok
+test nested_files_listed_in_spec_and_directory_entries_are_allowed ... ok
+test rejects_missing_file ... ok
+test extracts_valid_payload_and_drop_cleans_staging_dir ... ok
+test rejects_zip_bomb_declared_size_over_limit ... ok
+test rejects_unsafe_entry_paths_and_cleans_up ... ok
+test rejects_too_many_entries ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/qa_archive.rs (target/debug/build/ellinify-core/e6c7e3c4213b6e66/out/qa_archive-e6c7e3c4213b6e66)
+
+running 7 tests
+test payload_bytes_are_real_and_archive_targets_are_required ... ok
+test archive_rejects_symlinked_backup_dir_without_touching_outside_files ... ok
+test archive_manifest_strict_validation_rejects_tampered_entries ... ok
+test tampered_archive_backup_refuses_restore_without_touching_archives ... ok
+test overlay_installed_then_archive_install_is_refused_and_config_kept ... ok
+test archive_installed_then_overlay_install_is_refused_and_preserves_files ... ok
+test archive_restore_rejects_symlinked_loose_parent_without_touching_outside ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/qa_catalog.rs (target/debug/build/ellinify-core/c9dcafa53e2506ff/out/qa_catalog-c9dcafa53e2506ff)
+
+running 6 tests
+test catalog_rejects_app_min_version_newer_than_app_and_malformed_semver ... ok
+test remote_catalog_accepts_http_and_loopback_payload_urls_contract_residual_risk ... ok
+test catalog_rejects_invalid_payload_hashes_sizes_and_file_lists ... ok
+test catalog_rejects_malformed_json_unknown_fields_and_bad_root_values ... ok
+test remote_catalog_rejects_local_and_non_http_payload_urls ... ok
+test catalog_rejects_unsafe_recipe_paths_and_bad_config_line ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/qa_engine.rs (target/debug/build/ellinify-core/0d470bab210a4595/out/qa_engine-0d470bab210a4595)
+
+running 11 tests
+test read_only_game_dir_is_refused_without_changes ... ok
+test legacy_archive_manifest_is_detected_and_restore_is_refused_safely ... ok
+test missing_archcfg_and_lf_only_config_are_refused_without_changes ... ok
+test backup_dir_without_manifest_and_foreign_overlay_without_manifest ... ok
+test tampered_manifest_paths_and_hashes_are_rejected_without_modification ... ok
+test tampered_backup_file_refuses_restore_without_touching_anything ... ok
+test interrupted_manifest_is_classified_and_restorable ... ok
+test both_legacy_and_app_backup_state_agrees_with_restore_target ... ok
+test duplicate_and_case_variant_markers_are_normalized_and_restore_is_byte_identical ... ok
+test both_legacy_and_app_backup_allows_repair_and_preserves_legacy_dir ... ok
+test injected_failure_rolls_back_exact_tree ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/qa_security.rs (target/debug/build/ellinify-core/53a10054ea54bde4/out/qa_security-53a10054ea54bde4)
+
+running 9 tests
+test safe_join_rejects_drive_prefix_in_any_component ... ok
+test path_is_within_rejects_symlinked_parent_escape ... ok
+test install_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... ok
+test install_archive_must_not_write_outside_game_dir_via_symlinked_loose_parent ... ok
+test install_overlay_rejects_symlinked_config_file_and_overlay_dir ... ok
+test legacy_restore_must_not_write_or_delete_outside_via_symlinked_paths ... ok
+test restore_overlay_must_not_delete_outside_game_dir_via_symlinked_overlay_dir ... ok
+test restore_overlay_must_not_write_outside_game_dir_via_symlinked_parent ... ok
+test symlinked_paths_return_unsafe_errors_and_leave_outside_untouched ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/settings_cache.rs (target/debug/build/ellinify-core/88170ed60d9f67b1/out/settings_cache-88170ed60d9f67b1)
+
+running 7 tests
+test missing_cache_returns_none ... ok
+test write_rejects_invalid_catalog_and_metadata ... ok
+test corrupt_cache_is_ignored_safely ... ok
+test cache_round_trip_preserves_meta_and_catalog ... ok
+test write_creates_cache_dir_when_missing ... ok
+test cache_lookup_can_require_matching_url ... ok
+test cache_write_overwrites_existing_cache ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/settings_paths.rs (target/debug/build/ellinify-core/bf7a0414b87ca8d7/out/settings_paths-bf7a0414b87ca8d7)
+
+running 6 tests
+test linux_respects_xdg_and_explicit_overrides ... ok
+test linux_defaults_without_xdg ... ok
+test missing_home_errors_unless_overridden ... ok
+test windows_defaults_use_appdata_and_localappdata ... ok
+test windows_fallbacks_to_home_and_honors_overrides ... ok
+test ensure_dirs_creates_all_dirs_and_helpers_resolve ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/settings_store.rs (target/debug/build/ellinify-core/74340750a6069443/out/settings_store-74340750a6069443)
+
+running 8 tests
+test missing_settings_file_returns_defaults_without_warning ... ok
+test save_rejects_unsupported_schema_and_empty_values ... ok
+test invalid_json_is_renamed_to_corrupt_and_returns_defaults_with_warning ... ok
+test repeated_corrupt_loads_do_not_overwrite_earlier_quarantine_files ... ok
+test wrong_version_and_invalid_shape_are_quarantined ... ok
+test manual_dir_methods_set_get_and_clear ... ok
+test settings_round_trip_uses_schema_field_names_and_leaves_no_temp_files ... ok
+test save_creates_config_dir_and_replaces_existing_file ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests ellinify_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ellinify_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ tsc --noEmit
+$ vitest run
+
+ RUN  v5.1.2 /home/remi/.t3/projects/ellinify
+
+
+ Test Files  19 passed (19)
+      Tests  338 passed (338)
+   Start at  11:32:01
+   Duration  14.67s (tests 55%, transform 15%, environment 14%, import 9%, setup 6%)
+
+$ bun test scripts
+bun test v1.4.3 (c6da4a4d3)
+
+ 65 pass
+ 0 fail
+ 609 expect() calls
+Ran 65 tests across 7 files. [13.15s]
+$ vite build
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2308 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     0.80 kB │ gzip:   0.46 kB
+dist/assets/gfs-didot-greek-400-normal-DLezdRMk.woff2               6.70 kB
+dist/assets/commissioner-vietnamese-wght-normal-Bsk7v8tr.woff2      9.89 kB
+dist/assets/commissioner-extra-wght-normal-BOiIAQEM.woff2          11.24 kB
+dist/assets/wordmark-light-CXQ78Eau.png                            12.12 kB
+dist/assets/commissioner-greek-wght-normal-ChCfE5BI.woff2          14.83 kB
+dist/assets/gfs-didot-latin-400-normal-ue2fCosV.woff2              15.64 kB
+dist/assets/commissioner-cyrillic-wght-normal-BAy0V4fZ.woff2       25.07 kB
+dist/assets/commissioner-cyrillic-ext-wght-normal-CCvYwXLa.woff2   27.42 kB
+dist/assets/commissioner-latin-ext-wght-normal-CZFQ7eSy.woff2      29.10 kB
+dist/assets/commissioner-latin-wght-normal-C4fdoRG2.woff2          39.05 kB
+dist/assets/logo-mark-256-ChgHTUSF.png                             53.50 kB
+dist/assets/index-CtVbiKAS.css                                     48.86 kB │ gzip:   9.08 kB
+dist/assets/index-C4mtOT1c.js                                     364.80 kB │ gzip: 107.37 kB
+
+✓ built in 864ms
+$ bun run scripts/catalog/validate.ts
+catalog:validate ok: 2 games, 2 mods, 2 payloads (11 payload files)
+$ bun run scripts/catalog/build.ts
+catalog:build ok: 2 games, 2 mods, site_url=https://ellinify.remiservices.uk, generated_at=2026-12-30T09:32:32Z
+$ bun run scripts/payloads/verify.ts
+payloads:verify ok: 2 payloads (11 files), zips verified
+$ cd website && bun run typecheck
+$ astro check
+11:32:34 [types] Generated 48ms
+11:32:34 [check] Getting diagnostics for Astro files in /home/remi/.t3/projects/ellinify/website...
+[96msrc/components/RequestForm.astro[0m:[93m216[0m:[93m73[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(commandId: string, showUI?: boolean | undefined, value?: string | undefined): boolean' of 'document.execCommand' is deprecated.
+
+[7m216[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+[7m   [0m [93m                                                                        ~~~~~~~~~~~[0m
+[96msrc/components/RequestForm.astro[0m:[93m216[0m:[93m34[0m - [93mwarning[0m[90m ts(6385): [0m'execCommand' is deprecated.
+
+[7m216[0m           return typeof document.execCommand === "function" && document.execCommand("copy");
+[7m   [0m [93m                                 ~~~~~~~~~~~[0m
+
+Result (38 files): 
+- 0 errors
+- 0 warnings
+- 2 hints
+
+$ bun run payloads:fetch && bun run catalog:build && cd website && bun run build
+$ bun run scripts/payloads/fetch.ts
+cached (verified) shadow-of-mordor-greek-0.2.0.zip
+cached (verified) shadow-of-war-greek-0.2.0.zip
+payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
+$ bun run scripts/catalog/build.ts
+catalog:build ok: 2 games, 2 mods, site_url=https://ellinify.remiservices.uk, generated_at=2026-12-30T09:32:39Z
+$ astro build
+11:32:40 [types] Generated 50ms
+11:32:40 [build] output: "static"
+11:32:40 [build] mode: "static"
+11:32:40 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+11:32:40 [build] Collecting build info...
+11:32:40 [build] ✓ Completed in 67ms.
+11:32:40 [build] Building static entrypoints...
+11:32:42 [vite] ✓ built in 1.62s
+11:32:42 [vite] ✓ built in 21ms
+11:32:42 [build] Rearranging server assets...
+
+ generating static routes 
+11:32:42   ├─ /404.html (+11ms) 
+11:32:42   ├─ /credits/index.html (+4ms) 
+11:32:42   ├─ /games/index.html (+5ms) 
+11:32:42   ├─ /requests/index.html (+3ms) 
+11:32:42   ├─ /robots.txt (+1ms) 
+11:32:42   ├─ /safety/index.html (+3ms) 
+11:32:42   ├─ /sitemap.xml (+1ms) 
+11:32:42   ├─ /index.html (+3ms) 
+11:32:42 ✓ Completed in 44ms.
+
+11:32:42 [build] ✓ Completed in 1.92s.
+11:32:42 [build] 6 page(s) built in 1.99s
+11:32:42 [build] Complete!
+$ bun run site:build && cd website && bun test && bun run scripts/verify_site.ts
+$ bun run payloads:fetch && bun run catalog:build && cd website && bun run build
+$ bun run scripts/payloads/fetch.ts
+cached (verified) shadow-of-mordor-greek-0.2.0.zip
+cached (verified) shadow-of-war-greek-0.2.0.zip
+payloads:fetch ok (0 downloaded, 0 cached, 2 already verified)
+$ bun run scripts/catalog/build.ts
+catalog:build ok: 2 games, 2 mods, site_url=https://ellinify.remiservices.uk, generated_at=2026-12-30T09:32:44Z
+$ astro build
+11:32:45 [types] Generated 49ms
+11:32:45 [build] output: "static"
+11:32:45 [build] mode: "static"
+11:32:45 [build] directory: /home/remi/.t3/projects/ellinify/website/dist/
+11:32:45 [build] Collecting build info...
+11:32:45 [build] ✓ Completed in 67ms.
+11:32:45 [build] Building static entrypoints...
+11:32:45 [vite] ✓ built in 512ms
+11:32:46 [vite] ✓ built in 448ms
+11:32:46 [build] Rearranging server assets...
+
+ generating static routes 
+11:32:46   ├─ /404.html (+12ms) 
+11:32:46   ├─ /credits/index.html (+4ms) 
+11:32:46   ├─ /games/index.html (+6ms) 
+11:32:46   ├─ /requests/index.html (+3ms) 
+11:32:46   ├─ /robots.txt (+1ms) 
+11:32:46   ├─ /safety/index.html (+3ms) 
+11:32:46   ├─ /sitemap.xml (+1ms) 
+11:32:46   ├─ /index.html (+4ms) 
+11:32:46 ✓ Completed in 45ms.
+
+11:32:46 [build] ✓ Completed in 1.18s.
+11:32:46 [build] 6 page(s) built in 1.25s
+11:32:46 [build] Complete!
+bun test v1.4.3 (c6da4a4d3)
+
+ 73 pass
+ 0 fail
+ 1133 expect() calls
+Ran 73 tests across 5 files. [172.00ms]
+verify_site ok: 6 pages, 80 internal links, 59 local resources, 9 assets, 2 games / 2 mods, 2 payloads verified (sha256 + size)
+EXIT:0

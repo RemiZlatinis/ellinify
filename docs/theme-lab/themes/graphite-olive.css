@@ -1,0 +1,44 @@
+/* Ellinify theme — Graphite · Olive (Γραφίτης & ελιά)
+   Generated from docs/theme-lab/themes.json. Preview candidates; not wired into the app yet. */
+:root {
+  color-scheme: dark;
+  --color-bg: #242424;
+  --color-header: rgba(36, 36, 36, 0.86);
+  --color-surface: #2C2C2C;
+  --color-surface-2: #353535;
+  --color-surface-3: #414141;
+  --color-surface-inset: #1C1C1C;
+  --color-inset: #1C1C1C;
+  --color-border: #4B4B4B;
+  --color-border-strong: #6B6B6B;
+  --color-text: #F4ECDB;
+  --color-text-soft: #DDD5C5;
+  --color-muted: #BDB6A9;
+  --color-primary: #A3BC76;
+  --color-primary-hover: #B8CF8F;
+  --color-primary-active: #8FA767;
+  --color-primary-soft: rgba(163, 188, 118, 0.13);
+  --color-primary-on: #131B07;
+  --color-primary-line: rgba(163, 188, 118, 0.36);
+  --color-accent: #EBB361;
+  --color-accent-soft: rgba(235, 179, 97, 0.12);
+  --color-accent-text: #F4CD96;
+  --color-accent-line: rgba(235, 179, 97, 0.3);
+  --color-success: #98B172;
+  --color-success-soft: rgba(152, 177, 114, 0.12);
+  --color-success-text: #BCD49D;
+  --color-success-line: rgba(152, 177, 114, 0.3);
+  --color-warning: #EBB361;
+  --color-warning-soft: rgba(235, 179, 97, 0.13);
+  --color-warning-text: #F4CD96;
+  --color-warning-line: rgba(235, 179, 97, 0.32);
+  --color-danger: #E67052;
+  --color-danger-hover: #F78A6E;
+  --color-danger-soft: rgba(230, 112, 82, 0.12);
+  --color-danger-text: #FFA894;
+  --color-danger-on: #260C06;
+  --color-danger-line: rgba(230, 112, 82, 0.3);
+  --color-focus: #D5E6AE;
+  --color-selection: rgba(163, 188, 118, 0.28);
+  --color-backdrop: rgba(36, 36, 36, 0.76);
+}

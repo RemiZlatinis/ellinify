@@ -217,9 +217,9 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
 
 describe("WCAG AA contrast for design token pairs", () => {
   it("computes the expected contrast ratios from the parsed tokens", () => {
-    expect(rawHex("bg")).toBe("#081216");
-    expect(rawHex("text")).toBe("#f4efe3");
-    expect(contrastRatio(rawHex("text"), rawHex("bg"))).toBeCloseTo(16.51, 1);
+    expect(rawHex("bg")).toBe("#141414");
+    expect(rawHex("text")).toBe("#f4ecdb");
+    expect(contrastRatio(rawHex("text"), rawHex("bg"))).toBeCloseTo(15.67, 1);
   });
 
   it.each(TEXT_PAIRS)(
@@ -251,7 +251,7 @@ describe("WCAG AA contrast for design token pairs", () => {
 
 // --- Source and copy audits -------------------------------------------------
 
-describe("Aegean Night design tokens", () => {
+describe("Off-Black · Teal design tokens", () => {
   it("uses the dark color scheme and the display/sans typefaces", () => {
     const tokensCss = readSource("src/styles/tokens.css");
     expect(tokensCss).toMatch(/color-scheme:\s*dark/);

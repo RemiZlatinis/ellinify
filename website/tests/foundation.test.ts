@@ -139,33 +139,32 @@ describe("site helpers", () => {
 });
 
 describe("design tokens and shared files", () => {
-  test("global CSS defines the Aegean Night palette and motion preferences", () => {
+  test("global CSS defines the Off-Black · Teal palette and motion preferences", () => {
     const css = read("src/styles/global.css").toLowerCase();
     for (const token of [
-      "#081216",
-      "#0e1d23",
-      "#13272f",
-      "#1a323b",
-      "#1e3942",
-      "#2e505a",
-      "#f4efe3",
-      "#d5ded9",
-      "#93a8a8",
-      "#e8b563",
-      "#f4c67b",
-      "#1b1306",
-      "#66c9ba",
-      "#9ce0d5",
-      "#63d29b",
-      "#f0b45c",
-      "#ff8575",
-      "#f2c57a",
+      "#141414",
+      "#1c1c1c",
+      "#252525",
+      "#303030",
+      "#393939",
+      "#585858",
+      "#f4ecdb",
+      "#dad2c1",
+      "#b2ab9e",
+      "#2cb9d2",
+      "#52cce0",
+      "#031c22",
+      "#ebb361",
+      "#f4cd96",
+      "#98b172",
+      "#e67052",
+      "#7fe0ee",
     ]) {
       expect(css).toContain(token);
     }
     expect(css).toContain("color-scheme: dark");
-    expect(css).toContain("rgba(232, 181, 99, 0.13)");
-    expect(css).toContain("rgba(102, 201, 186, 0.12)");
+    expect(css).toContain("rgba(44, 185, 210, 0.13)");
+    expect(css).toContain("rgba(235, 179, 97, 0.12)");
     expect(css).toContain("--radius-card: 16px");
     expect(css).toContain("--radius-control: 10px");
     expect(css).toContain("scrollbar-color");
@@ -207,7 +206,7 @@ describe("design tokens and shared files", () => {
     expect(layout).toContain("@fontsource-variable/commissioner/wght.css");
     expect(layout).not.toContain("@fontsource-variable/inter");
     expect(layout).toContain('name="color-scheme" content="dark"');
-    expect(layout).toContain('name="theme-color" content="#081216"');
+    expect(layout).toContain('name="theme-color" content="#141414"');
     expect(layout).toContain('charset="utf-8"');
     expect(layout).toContain('name="viewport"');
     expect(layout).toContain("<title>");

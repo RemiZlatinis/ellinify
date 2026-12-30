@@ -304,12 +304,12 @@ fn malformed_json_and_root_schema_errors_are_reported() {
 
 #[test]
 fn app_min_version_must_be_semver_and_not_newer_than_app() {
-    for accepted in ["0.1.0", "0.1.1", "0.0.9", "0.0.1-alpha.1"] {
+    for accepted in ["0.1.0", "0.1.1", "0.1.2", "0.0.9", "0.0.1-alpha.1"] {
         let mut value = valid_catalog();
         value["app_min_version"] = json!(accepted);
         remote(&value).unwrap_or_else(|error| panic!("{accepted} should be accepted: {error}"));
     }
-    for rejected in ["0.1.2", "0.2.0", "1.0.0"] {
+    for rejected in ["0.1.3", "0.2.0", "1.0.0"] {
         let mut value = valid_catalog();
         value["app_min_version"] = json!(rejected);
         expect_error(remote(&value), "CATALOG_UNSUPPORTED_VERSION");

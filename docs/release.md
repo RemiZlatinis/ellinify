@@ -14,9 +14,9 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.1` (catalog mods are version `0.2.0`,
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.2` (catalog mods are version `0.2.0`,
   maintained in their independent mod repositories).
-- The git tag is `vX.Y.Z` (for example `v0.1.1`) and must match the app version. There is no
+- The git tag is `vX.Y.Z` (for example `v0.1.2`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
   - `package.json` and `website/package.json`
   - `src-tauri/tauri.conf.json`
@@ -52,8 +52,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
    ```bash
-   git tag -a v0.1.1 -m "v0.1.1"
-   git push origin v0.1.1
+   git tag -a v0.1.2 -m "v0.1.2"
+   git push origin v0.1.2
    ```
 
 5. The release workflow runs:
@@ -75,7 +75,7 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
    (`sha256sum -c SHA256SUMS.txt` after downloading all assets into one directory).
 7. Publish the draft manually when satisfied. There is no auto-publish step.
 
-Manual dispatch: `gh workflow run release.yml --ref v0.1.1`. Re-running on a tag whose draft
+Manual dispatch: `gh workflow run release.yml --ref v0.1.2`. Re-running on a tag whose draft
 release already exists will fail at `gh release create`; delete the draft release first (or
 re-run assets upload manually) before retrying.
 
@@ -101,7 +101,7 @@ for broader glibc compatibility.
 ### Local AppImage build
 
 The v0.1.0 Linux AppImage was built locally in the Ubuntu 26.04 container and tested natively
-under Xvfb with the live catalog; the same steps produce the v0.1.1 asset after the version bump:
+under Xvfb with the live catalog; the same steps produce the v0.1.2 asset after the version bump:
 
 ```bash
 PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
@@ -122,10 +122,10 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
 and drafts them. Website download URLs live in `website/src/config.ts` (`LINUX_DOWNLOAD_URL`
-points at the `v0.1.1` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
-page until a Windows asset exists). The v0.1.1 AppImage has not been built locally yet; the
-tag-triggered workflow (or a repeat of the local build above) produces it, and the size/SHA-256
-and evidence need updating once built.
+points at the `v0.1.2` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
+page until its download button is wired). The tag-triggered release workflow builds and uploads
+all v0.1.2 assets (Linux `.deb`/`.rpm`/`.AppImage` + Windows NSIS `.exe` + `SHA256SUMS.txt`);
+the published release is verified in [`../evidence/release-0.1.2.md`](../evidence/release-0.1.2.md).
 
 ## Unsigned builds (important)
 
@@ -156,10 +156,9 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 ## Operator TODOs before public release
 
-- **Release v0.1.1:** push tag `v0.1.1` (or dispatch `release.yml` on it) to build the Linux
-  `.deb`/`.rpm`/`.AppImage` and Windows NSIS bundles and create the draft GitHub Release; review
-  `SHA256SUMS.txt` and publish. The website link already points at
-  `Ellinify_0.1.1_amd64.AppImage`. The catalog release asset is already published live; update
+- **Release v0.1.2:** tag `v0.1.2` triggers the release workflow (Linux `.deb`/`.rpm`/`.AppImage`,
+  Windows NSIS, `SHA256SUMS.txt`). Publish the verified draft and keep the website download link
+  at `Ellinify_0.1.2_amd64.AppImage`. The catalog release asset is already published live; update
   it after catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 - **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows
   machine), run it, and update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when a real

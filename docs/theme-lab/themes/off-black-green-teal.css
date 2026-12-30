@@ -1,0 +1,44 @@
+/* Ellinify theme — Off-Black · Green Teal (Μισομαύρο & πράσινο τιρκουάζ)
+   Generated from docs/theme-lab/themes.json. Preview candidates; not wired into the app yet. */
+:root {
+  color-scheme: dark;
+  --color-bg: #141414;
+  --color-header: rgba(20, 20, 20, 0.86);
+  --color-surface: #1C1C1C;
+  --color-surface-2: #252525;
+  --color-surface-3: #303030;
+  --color-surface-inset: #0E0E0E;
+  --color-inset: #0E0E0E;
+  --color-border: #393939;
+  --color-border-strong: #585858;
+  --color-text: #F4ECDB;
+  --color-text-soft: #DAD2C1;
+  --color-muted: #B2AB9E;
+  --color-primary: #32C7AE;
+  --color-primary-hover: #57D8C2;
+  --color-primary-active: #24AD97;
+  --color-primary-soft: rgba(50, 199, 174, 0.13);
+  --color-primary-on: #05201B;
+  --color-primary-line: rgba(50, 199, 174, 0.36);
+  --color-accent: #EBB361;
+  --color-accent-soft: rgba(235, 179, 97, 0.12);
+  --color-accent-text: #F4CD96;
+  --color-accent-line: rgba(235, 179, 97, 0.3);
+  --color-success: #98B172;
+  --color-success-soft: rgba(152, 177, 114, 0.12);
+  --color-success-text: #BCD49D;
+  --color-success-line: rgba(152, 177, 114, 0.3);
+  --color-warning: #EBB361;
+  --color-warning-soft: rgba(235, 179, 97, 0.13);
+  --color-warning-text: #F4CD96;
+  --color-warning-line: rgba(235, 179, 97, 0.32);
+  --color-danger: #E67052;
+  --color-danger-hover: #F78A6E;
+  --color-danger-soft: rgba(230, 112, 82, 0.12);
+  --color-danger-text: #FFA894;
+  --color-danger-on: #260C06;
+  --color-danger-line: rgba(230, 112, 82, 0.3);
+  --color-focus: #7FE3D2;
+  --color-selection: rgba(50, 199, 174, 0.28);
+  --color-backdrop: rgba(20, 20, 20, 0.76);
+}

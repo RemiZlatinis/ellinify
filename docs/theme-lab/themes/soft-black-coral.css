@@ -1,0 +1,44 @@
+/* Ellinify theme — Soft Black · Coral (Απαλό μαύρο & κοραλί)
+   Generated from docs/theme-lab/themes.json. Preview candidates; not wired into the app yet. */
+:root {
+  color-scheme: dark;
+  --color-bg: #101010;
+  --color-header: rgba(16, 16, 16, 0.86);
+  --color-surface: #181818;
+  --color-surface-2: #212121;
+  --color-surface-3: #2B2B2B;
+  --color-surface-inset: #090909;
+  --color-inset: #090909;
+  --color-border: #343434;
+  --color-border-strong: #525252;
+  --color-text: #F4ECDB;
+  --color-text-soft: #DAD2C1;
+  --color-muted: #B0A99C;
+  --color-primary: #F08367;
+  --color-primary-hover: #FF9B82;
+  --color-primary-active: #DB6A4E;
+  --color-primary-soft: rgba(240, 131, 103, 0.13);
+  --color-primary-on: #280F08;
+  --color-primary-line: rgba(240, 131, 103, 0.36);
+  --color-accent: #4CC6DB;
+  --color-accent-soft: rgba(76, 198, 219, 0.12);
+  --color-accent-text: #97E0EC;
+  --color-accent-line: rgba(76, 198, 219, 0.3);
+  --color-success: #98B172;
+  --color-success-soft: rgba(152, 177, 114, 0.12);
+  --color-success-text: #BCD49D;
+  --color-success-line: rgba(152, 177, 114, 0.3);
+  --color-warning: #EBB361;
+  --color-warning-soft: rgba(235, 179, 97, 0.13);
+  --color-warning-text: #F4CD96;
+  --color-warning-line: rgba(235, 179, 97, 0.32);
+  --color-danger: #FF5C6C;
+  --color-danger-hover: #FF7C88;
+  --color-danger-soft: rgba(255, 92, 108, 0.12);
+  --color-danger-text: #FFA9B2;
+  --color-danger-on: #2A060A;
+  --color-danger-line: rgba(255, 92, 108, 0.3);
+  --color-focus: #FFA38D;
+  --color-selection: rgba(240, 131, 103, 0.28);
+  --color-backdrop: rgba(16, 16, 16, 0.76);
+}
