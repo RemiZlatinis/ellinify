@@ -40,10 +40,10 @@ const pageDescription =
                 ))}
                 <span class="tag tag--store">
                   {game.storeLabel}
-                  {game.storeAppId && ` · ${game.storeAppId}`}
+                  {game.storeAppId && ` (${game.storeAppId})`}
                 </span>
                 <span class="tag tag--version">
-                  {game.modName} · v{game.modVersion}
+                  {game.modName} v{game.modVersion}
                 </span>
               </div>
               <h2 id={`${game.id}-title`}>{game.titleEl}</h2>
@@ -99,10 +99,7 @@ const pageDescription =
                     <code>{game.configLine}</code> — {game.configStrategyLabel}
                   </p>
                   <p class="game-inline-link">
-                    <a href={ROUTES.safety}>
-                      {copy.labels.detailsLink}
-                      <Icon name="arrow-right" size={16} />
-                    </a>
+                    <a href={ROUTES.safety}>{copy.labels.detailsLink}</a>
                   </p>
                 </section>
 
@@ -193,7 +190,6 @@ const pageDescription =
       </div>
       <Button href={ROUTES.requests} variant="primary">
         {copy.requestLink}
-        <Icon name="arrow-right" size={17} />
       </Button>
     </div>
   </Section>
@@ -202,11 +198,12 @@ const pageDescription =
 <style>
   .games-notice {
     display: flex;
-    gap: 0.9rem;
-    padding: 1.25rem 1.35rem;
-    margin-bottom: clamp(2rem, 4vw, 3rem);
-    background: var(--color-primary-soft);
-    border: 1px solid #c9dfee;
+    gap: 1rem;
+    padding: 1.3rem 1.45rem;
+    margin-bottom: clamp(2rem, 4vw, 3.25rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 2px solid var(--color-accent);
     border-radius: var(--radius-card);
   }
 
@@ -215,11 +212,11 @@ const pageDescription =
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 10px;
-    background: var(--color-surface);
-    color: var(--color-primary);
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
   }
 
   .games-notice p {
@@ -228,25 +225,26 @@ const pageDescription =
 
   .games-notice-heading {
     margin-bottom: 0.3rem;
+    color: var(--color-text);
     font-weight: 650;
   }
 
   .games-notice-body {
-    color: var(--color-text);
-    line-height: 1.6;
+    color: var(--color-text-soft);
+    line-height: 1.65;
   }
 
   .games-notice-honest {
-    margin-top: 0.5rem;
-    color: var(--color-primary-hover);
-    font-size: 0.925rem;
-    line-height: 1.55;
+    margin-top: 0.55rem;
+    color: var(--color-accent-text);
+    font-size: 0.91rem;
+    line-height: 1.6;
   }
 
   .games-list {
     display: flex;
     flex-direction: column;
-    gap: clamp(2rem, 4vw, 3rem);
+    gap: clamp(2rem, 4vw, 3.25rem);
   }
 
   .game {
@@ -254,39 +252,38 @@ const pageDescription =
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
     overflow: hidden;
   }
 
   .game-head {
-    padding: clamp(1.35rem, 3vw, 2rem);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
     border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
   }
 
   .game-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 0.9rem;
+    margin-bottom: 1rem;
   }
 
   .tag {
     display: inline-flex;
     align-items: center;
-    padding: 0.2rem 0.65rem;
-    border: 1px solid var(--color-border);
+    padding: 0.22rem 0.65rem;
+    border: 1px solid var(--color-border-strong);
     border-radius: 999px;
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-size: 0.8rem;
-    font-weight: 600;
+    background: transparent;
+    color: var(--color-text-soft);
+    font-size: 0.79rem;
+    font-weight: 500;
   }
 
   .tag--store {
     background: var(--color-primary-soft);
     border-color: transparent;
     color: var(--color-primary);
+    font-weight: 600;
   }
 
   .tag--version {
@@ -296,13 +293,15 @@ const pageDescription =
   }
 
   .game-head h2 {
-    margin-bottom: 0.65rem;
-    font-size: clamp(1.5rem, 3vw, 2rem);
+    margin-bottom: 0.7rem;
+    font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+    line-height: 1.08;
   }
 
   .game-lead {
     margin: 0;
-    font-size: 1.05rem;
+    color: var(--color-text-soft);
+    font-size: 1.04rem;
   }
 
   .game-body {
@@ -313,19 +312,28 @@ const pageDescription =
   .game-main {
     display: flex;
     flex-direction: column;
-    gap: 1.75rem;
-    padding: clamp(1.35rem, 3vw, 2rem);
+    gap: 2rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    min-width: 0;
+  }
+
+  .game-aside {
     min-width: 0;
   }
 
   .game-block h3 {
-    margin-bottom: 0.75rem;
-    font-size: 1.15rem;
+    margin-bottom: 0.7rem;
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: 0;
+    line-height: 1.4;
   }
 
   .game-block p {
-    color: var(--color-muted);
-    line-height: 1.65;
+    color: var(--color-text-soft);
+    font-size: 0.97rem;
+    line-height: 1.68;
   }
 
   .check-list,
@@ -333,17 +341,23 @@ const pageDescription =
   .file-list {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.6rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .check-list {
+    margin-top: 1rem;
+  }
+
   .check-list li {
     display: flex;
     align-items: flex-start;
-    gap: 0.6rem;
-    line-height: 1.55;
+    gap: 0.65rem;
+    color: var(--color-text-soft);
+    font-size: 0.96rem;
+    line-height: 1.6;
   }
 
   .check-dot {
@@ -353,10 +367,10 @@ const pageDescription =
     flex: none;
     width: 1.4rem;
     height: 1.4rem;
-    margin-top: 0.1rem;
+    margin-top: 0.12rem;
     border-radius: 999px;
-    background: #e3f1e8;
-    color: var(--color-success);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
   }
 
   .style-list {
@@ -368,16 +382,17 @@ const pageDescription =
   }
 
   .style-item {
-    padding: 0.9rem 1rem;
+    padding: 1rem 1.15rem;
     background: var(--color-bg);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
+    border-radius: 12px;
   }
 
   .style-item p {
     margin: 0;
     color: var(--color-muted);
-    line-height: 1.55;
+    font-size: 0.94rem;
+    line-height: 1.62;
   }
 
   .style-item .style-name {
@@ -387,11 +402,12 @@ const pageDescription =
   }
 
   .plain-list {
-    gap: 0.45rem;
+    gap: 0.5rem;
     padding-left: 1.2rem;
     list-style: disc;
-    color: var(--color-muted);
-    line-height: 1.6;
+    color: var(--color-text-soft);
+    font-size: 0.96rem;
+    line-height: 1.65;
   }
 
   .plain-list li::marker {
@@ -399,28 +415,29 @@ const pageDescription =
   }
 
   .game-sublabel {
-    margin: 1.1rem 0 0.5rem;
+    margin: 1.35rem 0 0.6rem;
     color: var(--color-text);
     font-size: 0.9rem;
     font-weight: 600;
   }
 
   .file-list {
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
   .file-list code {
     display: inline-block;
     max-width: 100%;
-    padding: 0.25rem 0.5rem;
-    background: var(--color-bg);
+    padding: 0.28rem 0.55rem;
+    background: var(--color-inset);
     border: 1px solid var(--color-border);
+    color: var(--color-text-soft);
     overflow-wrap: anywhere;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
   }
 
   .config-line {
-    margin: 1rem 0 0;
+    margin: 1.15rem 0 0;
     font-size: 0.93rem;
   }
 
@@ -430,13 +447,14 @@ const pageDescription =
   }
 
   .game-inline-link {
-    margin: 0.85rem 0 0;
+    margin: 1rem 0 0;
   }
 
   .game-inline-link a {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    font-size: 0.93rem;
     font-weight: 600;
     text-decoration: none;
   }
@@ -446,7 +464,7 @@ const pageDescription =
   }
 
   .game-changelog {
-    padding-top: 1.25rem;
+    padding-top: 1.35rem;
     border-top: 1px solid var(--color-border);
   }
 
@@ -454,13 +472,14 @@ const pageDescription =
     cursor: pointer;
     color: var(--color-primary);
     font-weight: 600;
+    font-size: 0.95rem;
   }
 
   .changelog-entry {
-    margin-top: 0.85rem;
+    margin-top: 1rem;
     color: var(--color-muted);
-    font-size: 0.93rem;
-    line-height: 1.6;
+    font-size: 0.92rem;
+    line-height: 1.65;
   }
 
   .changelog-version {
@@ -474,11 +493,15 @@ const pageDescription =
     padding-left: 1.2rem;
   }
 
+  .changelog-entry li::marker {
+    color: var(--color-primary);
+  }
+
   .game-aside {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    padding: clamp(1.35rem, 3vw, 2rem);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
     background: var(--color-bg);
     border-top: 1px solid var(--color-border);
   }
@@ -495,48 +518,57 @@ const pageDescription =
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.25rem 1rem;
-    padding-bottom: 0.65rem;
+    padding-bottom: 0.7rem;
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .game-facts div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 
   .game-facts dt {
     color: var(--color-muted);
-    font-size: 0.88rem;
+    font-size: 0.87rem;
   }
 
   .game-facts dd {
     margin: 0;
-    font-size: 0.92rem;
+    color: var(--color-text);
+    font-size: 0.9rem;
     font-weight: 600;
     text-align: right;
   }
 
   .game-cta {
-    padding: 1.25rem;
+    padding: 1.35rem;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    border-radius: 14px;
   }
 
   .game-cta h3 {
     margin-bottom: 0.45rem;
-    font-size: 1.05rem;
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    font-weight: 650;
+    line-height: 1.4;
   }
 
   .game-cta p {
-    margin-bottom: 1rem;
+    margin-bottom: 1.1rem;
     color: var(--color-muted);
     font-size: 0.9rem;
-    line-height: 1.55;
+    line-height: 1.6;
   }
 
   .game-cta-note {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin: 0.9rem 0 0 !important;
+    margin: 1rem 0 0 !important;
     color: var(--color-muted);
-    font-size: 0.83rem !important;
+    font-size: 0.82rem !important;
   }
 
   .request-card {
@@ -544,10 +576,11 @@ const pageDescription =
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
-    padding: clamp(1.5rem, 4vw, 2.25rem);
-    background: var(--color-primary);
-    color: #ffffff;
+    gap: 1.5rem 2.25rem;
+    padding: clamp(1.6rem, 4vw, 2.5rem);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-left: 2px solid var(--color-primary);
     border-radius: var(--radius-card);
   }
 
@@ -556,27 +589,14 @@ const pageDescription =
   }
 
   .request-card h2 {
-    margin-bottom: 0.5rem;
-    color: #ffffff;
-    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    margin-bottom: 0.55rem;
+    font-size: clamp(1.65rem, 3vw, 2.15rem);
   }
 
   .request-card p {
     margin: 0;
-    color: rgba(255, 255, 255, 0.88);
-    line-height: 1.6;
-  }
-
-  .request-card :global(.btn--primary) {
-    background: #ffffff;
-    border-color: #ffffff;
-    color: var(--color-primary);
-  }
-
-  .request-card :global(.btn--primary:hover) {
-    background: var(--color-surface-2);
-    border-color: var(--color-surface-2);
-    color: var(--color-primary-hover);
+    color: var(--color-muted);
+    line-height: 1.68;
   }
 
   @media (min-width: 900px) {

@@ -10,7 +10,7 @@ const { eyebrow, title, lead } = Astro.props;
 
 <header class="page-intro">
   <div class="container">
-    {eyebrow && <p class="eyebrow page-intro-eyebrow">{eyebrow}</p>}
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
     <h1>{title}</h1>
     <p class="lead page-intro-lead">{lead}</p>
   </div>
@@ -18,30 +18,13 @@ const { eyebrow, title, lead } = Astro.props;
 
 <style>
   .page-intro {
-    padding-block: clamp(2.75rem, 6vw, 4.5rem) clamp(2.25rem, 4.5vw, 3.25rem);
-    background: var(--color-surface);
+    padding-block: clamp(3rem, 7vw, 5rem) clamp(2.25rem, 4.5vw, 3.25rem);
     border-bottom: 1px solid var(--color-border);
   }
 
-  .page-intro-eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  .page-intro-eyebrow::before {
-    content: "";
-    width: 1.75rem;
-    height: 3px;
-    border-radius: 999px;
-    background: var(--color-accent);
-  }
-
   h1 {
-    max-width: 24ch;
-    margin-bottom: 0.85rem;
-    font-size: clamp(2.3rem, 5.5vw, 3.6rem);
-    letter-spacing: -0.03em;
+    max-width: 22ch;
+    margin-bottom: 1rem;
   }
 
   .page-intro-lead {

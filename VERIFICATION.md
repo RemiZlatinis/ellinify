@@ -103,9 +103,9 @@ re-run passed 21/21.
 
 - **Linux AppImage built and tested natively** (after the 21-step gate):
   `release/Ellinify_0.1.0_amd64.AppImage` (gitignored delivery copy of
-  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,327,544` B
-  (~86.14 MiB), SHA-256
-  `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`, max glibc symbol
+  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,188,280` B
+  (~86.01 MiB), SHA-256
+  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`, max glibc symbol
   `GLIBC_2.39`. `release/SHA256SUMS` holds the checksum. Build commands:
   `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
   `bun run tauri build --bundles appimage`. Unsigned.
@@ -221,3 +221,8 @@ built site + catalog, tests real GitHub Release URLs and local mirror downloads,
 real-payload E2E (downloading the GitHub Release zips into temp cache), runs the full parity
 harness, then the aggregate `bun run check`; it stops the server and cleans `target/rc-work` (set
 `ELLINIFY_RC_KEEP_WORK=1` to keep fixtures/caches).
+
+
+## Redesign addendum (2026-12-30)
+
+Dark "Aegean Night" redesign applied to app and website with new Nano Banana 3 logo (see `evidence/appimage-release.md` addendum, `evidence/D1.md`, `evidence/D2.md`, `evidence/logo-banana3.md`, `docs/logo-banana3.md`). Final AppImage: 90,188,280 B, sha256 `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`; uploaded to v0.1.0 release. Gates after redesign: app typecheck/build pass, UI 338 tests pass, website typecheck/build/verify_site/69 tests pass, scripts 61 tests pass; cargo suite unchanged (275 tests pass). Native Xvfb smoke + «Ενημέρωση όλων» re-verified on the rebuilt AppImage.

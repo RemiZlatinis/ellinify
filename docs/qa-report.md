@@ -181,7 +181,7 @@ Evidence logs: [`../evidence/A28.md`](../evidence/A28.md), `evidence/qa/`.
   request form markup + noscript fallback + local script; GitHub issue URL uses `URLSearchParams`
   (hostile title/notes fully percent-encoded, no raw `< > " ' #`), non-Steam/javascript/userinfo/
   spoofed-host links rejected; issue template YAML parses with required fields/checkboxes and no
-  placeholder domain; credits/notices mention DejaVu/Bitstream Vera/Inter OFL/Monolith/Warner/Valve
+  placeholder domain; credits/notices mention DejaVu/Bitstream Vera/Commissioner/GFS Didot OFL/Monolith/Warner/Valve
   and match `THIRD_PARTY_NOTICES.md`; no secrets/keys in sources or workflows (release workflow
   uses no repository secrets).
 - **Docs spot-check:** README/architecture/CLI/security/testing/tauri/parity claims match code

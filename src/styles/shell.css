@@ -10,8 +10,10 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  background: var(--color-bg);
+  background: rgba(8, 18, 22, 0.9);
   border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .app-header__inner {
@@ -29,15 +31,22 @@
 .app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   border-radius: var(--radius-control);
   color: var(--color-text);
 }
 
 .app-brand__wordmark {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  transition: color var(--transition-fast);
+}
+
+.app-brand:hover .app-brand__wordmark {
+  color: var(--color-primary-hover);
 }
 
 .app-nav {
@@ -52,8 +61,8 @@
   align-items: center;
   gap: 8px;
   min-height: 38px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 550;
@@ -69,8 +78,8 @@
 
 .app-nav__item--active {
   background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
-  font-weight: 650;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .app-nav__badge {
@@ -82,16 +91,16 @@
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-primary-on);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .app-main {
   flex: 1 0 auto;
-  padding: 36px 24px 56px;
+  padding: 40px 24px 64px;
 }
 
 .app-main:focus {
@@ -118,7 +127,7 @@
   gap: 8px 24px;
   max-width: calc(var(--container-max) + 48px);
   margin: 0 auto;
-  padding: 18px 24px;
+  padding: 20px 24px;
 }
 
 .app-footer__meta {
@@ -144,9 +153,10 @@
 }
 
 .page-header > p {
-  max-width: 62ch;
+  max-width: 58ch;
   color: var(--color-muted);
   font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
 }
 
 .page-back {
@@ -174,7 +184,7 @@
   }
 
   .app-brand__wordmark {
-    font-size: 1.1rem;
+    font-size: 1.35rem;
   }
 
   .app-nav__item {
@@ -182,7 +192,7 @@
   }
 
   .app-main {
-    padding: 24px 16px 40px;
+    padding: 24px 16px 44px;
   }
 
   .app-footer__inner {

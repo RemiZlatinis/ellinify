@@ -27,7 +27,8 @@
     "check": "bun run payloads:fetch && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && bun run typecheck && bun run test:ui && bun run test:scripts && bun run build:web && bun run catalog:validate && bun run catalog:build && bun run payloads:verify && bun run site:typecheck && bun run site:build && bun run site:test"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/commissioner": "^6.0.1",
+    "@fontsource/gfs-didot": "^6.0.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2.7.3",

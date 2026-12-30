@@ -86,7 +86,8 @@ describe("AboutPage", () => {
     expect(within(creditsSection).getByText(/hieutran018\/MiddleEarthShadowofWar_VIETHOA/)).toBeInTheDocument();
     expect(within(creditsSection).getByText(/DejaVu/)).toBeInTheDocument();
     expect(within(creditsSection).getByText(/Bitstream Vera Fonts License/)).toBeInTheDocument();
-    expect(within(creditsSection).getByText(/Inter \(SIL Open Font License 1\.1\)/)).toBeInTheDocument();
+    expect(within(creditsSection).getByText(/GFS Didot \(τίτλοι\) και Commissioner/)).toBeInTheDocument();
+    expect(within(creditsSection).getByText(/SIL Open Font License 1\.1/)).toBeInTheDocument();
 
     const disclaimerSection = screen.getByRole("region", {
       name: aboutCopy.disclaimerHeading,
@@ -105,6 +106,12 @@ describe("AboutPage", () => {
     for (const line of thirdPartyLines) {
       expect(within(thirdPartySection).getByText(line)).toBeInTheDocument();
     }
+    expect(
+      within(thirdPartySection).getByText("Commissioner — SIL Open Font License 1.1"),
+    ).toBeInTheDocument();
+    expect(
+      within(thirdPartySection).getByText("GFS Didot — SIL Open Font License 1.1"),
+    ).toBeInTheDocument();
     expect(within(thirdPartySection).getByText(aboutCopy.fullNoticesSummary)).toBeInTheDocument();
     expect(within(thirdPartySection).getByText(/Bitstream Vera is a trademark/)).toBeInTheDocument();
 

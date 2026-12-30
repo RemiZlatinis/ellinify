@@ -31,6 +31,10 @@ function walkFiles(dir: string, extension: RegExp): string[] {
 
 // --- WCAG contrast ---------------------------------------------------------
 
+type ColorToken =
+  | { kind: "hex"; hex: string }
+  | { kind: "rgba"; r: number; g: number; b: number; a: number };
+
 function relativeLuminance(hex: string): number {
   const value = hex.replace("#", "");
   const channels = [0, 2, 4].map((offset) => {
@@ -49,71 +53,148 @@ function contrastRatio(foreground: string, background: string): number {
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
 }
 
-function readColorTokens(): Record<string, string> {
+function readColorTokens(): Record<string, ColorToken> {
   const css = readSource("src/styles/tokens.css");
-  const tokens: Record<string, string> = {};
-  for (const match of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+  const tokens: Record<string, ColorToken> = {};
+  for (const match of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6}|rgba\([^)]+\))\s*;/g)) {
     const name = match[1];
-    const value = match[2];
-    if (name && value) tokens[name] = value.toLowerCase();
+    const raw = match[2];
+    if (!name || !raw) continue;
+    if (raw.startsWith("#")) {
+      tokens[name] = { kind: "hex", hex: raw.toLowerCase() };
+    } else {
+      const inner = raw.slice(raw.indexOf("(") + 1, raw.lastIndexOf(")"));
+      const parts = inner.split(",").map((part) => Number(part.trim()));
+      const [r = 0, g = 0, b = 0, a = 1] = parts;
+      tokens[name] = { kind: "rgba", r, g, b, a };
+    }
   }
   return tokens;
 }
 
 const tokens = readColorTokens();
-// Not a design token, used as text on primary/danger buttons.
-const colors: Record<string, string> = { ...tokens, white: "#ffffff" };
 
-function color(name: string): string {
-  const value = colors[name];
-  if (!value) throw new Error(`Unknown color token: ${name}`);
-  return value;
+function compositeRgba(token: Extract<ColorToken, { kind: "rgba" }>, backgroundHex: string): string {
+  const value = backgroundHex.replace("#", "");
+  const channels = [0, 2, 4].map((offset, index) => {
+    const base = Number.parseInt(value.slice(offset, offset + 2), 16);
+    const overlay = [token.r, token.g, token.b][index] ?? 0;
+    return Math.round(token.a * overlay + (1 - token.a) * base);
+  });
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
-const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
+function rawHex(name: string): string {
+  const token = tokens[name];
+  if (!token || token.kind !== "hex") {
+    throw new Error(`Unknown hex color token: ${name}`);
+  }
+  return token.hex;
+}
+
+/** Resolve a token to a solid hex, compositing rgba tokens over `underlay` (default: bg). */
+function resolveColor(name: string, underlay = "bg"): string {
+  const token = tokens[name];
+  if (!token) throw new Error(`Unknown color token: ${name}`);
+  if (token.kind === "hex") return token.hex;
+  return compositeRgba(token, resolveColor(underlay));
+}
+
+function pairContrast(
+  foreground: string,
+  background: string,
+  underlay = "bg",
+): { ratio: number; fg: string; bg: string } {
+  const bg = resolveColor(background, underlay);
+  const token = tokens[foreground];
+  if (!token) throw new Error(`Unknown color token: ${foreground}`);
+  const fg = token.kind === "hex" ? token.hex : compositeRgba(token, bg);
+  return { ratio: contrastRatio(fg, bg), fg, bg };
+}
+
+type Pair = readonly [foreground: string, background: string, underlay?: string];
+
+const TEXT_PAIRS: readonly Pair[] = [
   ["text", "bg"],
   ["text", "surface"],
   ["text", "surface-2"],
-  ["text", "primary-soft"],
-  ["text", "warning-soft"],
-  ["text", "success-soft"],
-  ["text", "danger-soft"],
+  ["text", "surface-inset"],
+  ["text", "primary-soft", "bg"],
+  ["text", "primary-soft", "surface"],
+  ["text", "warning-soft", "bg"],
+  ["text", "warning-soft", "surface"],
+  ["text", "success-soft", "bg"],
+  ["text", "success-soft", "surface"],
+  ["text", "danger-soft", "bg"],
+  ["text", "danger-soft", "surface"],
   ["text-soft", "bg"],
   ["text-soft", "surface"],
   ["text-soft", "surface-2"],
-  ["text-soft", "primary-soft"],
-  ["text-soft", "warning-soft"],
-  ["text-soft", "success-soft"],
-  ["text-soft", "danger-soft"],
+  ["text-soft", "surface-inset"],
+  ["text-soft", "primary-soft", "bg"],
+  ["text-soft", "primary-soft", "surface"],
+  ["text-soft", "warning-soft", "bg"],
+  ["text-soft", "warning-soft", "surface"],
+  ["text-soft", "success-soft", "bg"],
+  ["text-soft", "success-soft", "surface"],
+  ["text-soft", "danger-soft", "bg"],
+  ["text-soft", "danger-soft", "surface"],
   ["muted", "bg"],
   ["muted", "surface"],
   ["muted", "surface-2"],
-  ["muted", "primary-soft"],
-  ["white", "primary"],
-  ["white", "primary-hover"],
-  ["white", "danger"],
-  ["white", "danger-hover"],
+  ["muted", "surface-inset"],
+  ["muted", "primary-soft", "bg"],
+  ["muted", "primary-soft", "surface"],
+  ["primary-on", "primary"],
+  ["primary-on", "primary-hover"],
+  ["primary-on", "primary-active"],
+  ["danger-on", "danger"],
+  ["danger-on", "danger-hover"],
   ["primary", "surface"],
   ["primary", "bg"],
-  ["primary", "primary-soft"],
-  ["primary-hover", "primary-soft"],
-  ["focus", "surface"],
-  ["focus", "bg"],
-  ["danger", "surface"],
-  ["danger", "bg"],
-  ["danger", "danger-soft"],
+  ["primary", "primary-soft", "bg"],
+  ["primary", "primary-soft", "surface"],
+  ["primary-hover", "bg"],
+  ["primary-hover", "surface"],
+  ["primary-hover", "primary-soft", "surface"],
+  ["accent", "surface"],
+  ["accent", "bg"],
+  ["accent", "accent-soft", "bg"],
+  ["accent", "accent-soft", "surface"],
+  ["accent-text", "accent-soft", "bg"],
+  ["accent-text", "accent-soft", "surface"],
   ["success", "surface"],
   ["success", "bg"],
-  ["success-text", "success-soft"],
-  ["warning-text", "warning-soft"],
+  ["success", "success-soft", "bg"],
+  ["success", "success-soft", "surface"],
+  ["success-text", "success-soft", "bg"],
+  ["success-text", "success-soft", "surface"],
+  ["success-text", "surface"],
+  ["success-text", "bg"],
+  ["warning", "surface"],
+  ["warning", "bg"],
+  ["warning", "warning-soft", "bg"],
+  ["warning", "warning-soft", "surface"],
+  ["warning-text", "warning-soft", "bg"],
+  ["warning-text", "warning-soft", "surface"],
   ["warning-text", "surface"],
   ["warning-text", "bg"],
   ["warning-text", "surface-2"],
-  ["danger-text", "danger-soft"],
-  ["accent-text", "accent-soft"],
+  ["warning-text", "surface-inset"],
+  ["danger", "surface"],
+  ["danger", "bg"],
+  ["danger", "danger-soft", "bg"],
+  ["danger", "danger-soft", "surface"],
+  ["danger-text", "danger-soft", "bg"],
+  ["danger-text", "danger-soft", "surface"],
+  ["danger-text", "surface"],
+  ["danger-text", "bg"],
+  ["focus", "surface"],
+  ["focus", "bg"],
+  ["focus", "surface-2"],
 ];
 
-const NON_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
+const NON_TEXT_PAIRS: readonly Pair[] = [
   ["warning", "warning-soft"],
   ["warning", "surface"],
   ["warning", "bg"],
@@ -122,36 +203,85 @@ const NON_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["success", "bg"],
   ["danger", "surface"],
   ["danger", "danger-soft"],
+  ["danger", "bg"],
+  ["accent", "accent-soft"],
+  ["accent", "surface"],
+  ["accent", "bg"],
+  ["focus", "surface"],
+  ["focus", "bg"],
+  ["focus", "surface-2"],
+  ["primary", "surface"],
+  ["primary", "bg"],
+  ["primary", "primary-soft"],
 ];
 
 describe("WCAG AA contrast for design token pairs", () => {
   it("computes the expected contrast ratios from the parsed tokens", () => {
-    expect(color("bg")).toBe("#f6f5f1");
-    expect(color("text")).toBe("#1b1f23");
-    expect(contrastRatio(color("text"), color("bg"))).toBeCloseTo(15.19, 1);
+    expect(rawHex("bg")).toBe("#081216");
+    expect(rawHex("text")).toBe("#f4efe3");
+    expect(contrastRatio(rawHex("text"), rawHex("bg"))).toBeCloseTo(16.51, 1);
   });
 
-  it.each(TEXT_PAIRS)("text pair %s on %s meets 4.5:1", (foreground, background) => {
-    const ratio = contrastRatio(color(foreground), color(background));
-    expect(
-      ratio,
-      `${foreground} (${color(foreground)}) on ${background} (${color(background)}) = ${ratio.toFixed(2)}:1`,
-    ).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(TEXT_PAIRS)(
+    "text pair %s on %s meets 4.5:1",
+    (foreground: string | undefined, background: string | undefined, underlay?: string) => {
+      expect(foreground).toBeTruthy();
+      expect(background).toBeTruthy();
+      const { ratio, fg, bg } = pairContrast(foreground ?? "", background ?? "", underlay ?? "bg");
+      expect(
+        ratio,
+        `${foreground} (${fg}) on ${background} (${bg}) = ${ratio.toFixed(2)}:1`,
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it.each(NON_TEXT_PAIRS)(
     "UI icon/control pair %s on %s meets 3:1",
-    (foreground, background) => {
-      const ratio = contrastRatio(color(foreground), color(background));
+    (foreground: string | undefined, background: string | undefined, underlay?: string) => {
+      expect(foreground).toBeTruthy();
+      expect(background).toBeTruthy();
+      const { ratio, fg, bg } = pairContrast(foreground ?? "", background ?? "", underlay ?? "bg");
       expect(
         ratio,
-        `${foreground} (${color(foreground)}) on ${background} (${color(background)}) = ${ratio.toFixed(2)}:1`,
+        `${foreground} (${fg}) on ${background} (${bg}) = ${ratio.toFixed(2)}:1`,
       ).toBeGreaterThanOrEqual(3);
     },
   );
 });
 
 // --- Source and copy audits -------------------------------------------------
+
+describe("Aegean Night design tokens", () => {
+  it("uses the dark color scheme and the display/sans typefaces", () => {
+    const tokensCss = readSource("src/styles/tokens.css");
+    expect(tokensCss).toMatch(/color-scheme:\s*dark/);
+    expect(tokensCss).toMatch(/--font-display:\s*"GFS Didot"/);
+    expect(tokensCss).toMatch(/--font-sans:\s*"Commissioner Variable"/);
+    expect(tokensCss).not.toMatch(/"Inter Variable"/);
+    const mainTsx = readSource("src/main.tsx");
+    expect(mainTsx).toContain("@fontsource/gfs-didot/greek-400.css");
+    expect(mainTsx).toContain("@fontsource/gfs-didot/latin-400.css");
+    expect(mainTsx).toContain("@fontsource-variable/commissioner/wght.css");
+    expect(mainTsx).not.toMatch(/fontsource-variable\/inter/);
+  });
+
+  it("avoids tracked uppercase labels in app styles", () => {
+    const files = walkFiles(resolve(process.cwd(), "src"), /\.css$/);
+    expect(files.length).toBeGreaterThan(5);
+    for (const file of files) {
+      const css = readFileSync(file, "utf8");
+      expect(css, file).not.toMatch(/text-transform:\s*uppercase/);
+    }
+  });
+
+  it("keeps light-theme palette values out of app styles", () => {
+    const files = walkFiles(resolve(process.cwd(), "src"), /\.(css|ts|tsx)$/);
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(/#f6f5f1|#135a8a|#ffffff/i);
+    }
+  });
+});
 
 describe("static accessibility and safety checks", () => {
   it("never uses dangerouslySetInnerHTML in src", () => {

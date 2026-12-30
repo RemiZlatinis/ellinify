@@ -107,8 +107,8 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 
 - Built artifact: `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`
 - Delivery copy (gitignored): `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS`
-- Size / SHA-256: `90,327,544` B /
-  `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`
+- Size / SHA-256: `90,188,280` B /
+  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`
 - Max glibc symbol: `GLIBC_2.39` (Ubuntu 26.04 build; older distros would need the
   `ubuntu-22.04` CI build)
 - GitHub Release asset (published by coordinator after the final commit):
@@ -152,7 +152,7 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 - **Publish the v0.1.0 AppImage asset:** coordinator uploads
   `Ellinify_0.1.0_amd64.AppImage` (from `release/`, sha256
-  `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`) to the `v0.1.0` GitHub
+  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`) to the `v0.1.0` GitHub
   Release. The catalog release asset is already published live; update it after catalog changes
   with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 - **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows

@@ -355,7 +355,9 @@ describe("credits content", () => {
 
   test("third-party software and fonts are attributed", () => {
     const fontText = FONT_CREDITS.map((font) => `${font.name} ${font.license}`).join(" ");
-    expect(fontText).toContain("Inter");
+    expect(fontText).toContain("Commissioner");
+    expect(fontText).toContain("GFS Didot");
+    expect(fontText).not.toContain("Inter");
     expect(fontText).toContain("SIL Open Font License 1.1");
     expect(fontText).toContain("DejaVu");
     expect(fontText).toContain("Bitstream Vera");
@@ -604,7 +606,8 @@ describe("built pages", () => {
       "MIT",
       "DejaVu",
       "Bitstream Vera",
-      "Inter",
+      "Commissioner",
+      "GFS Didot",
       "Tauri",
       "Astro",
       "Monolith Productions",

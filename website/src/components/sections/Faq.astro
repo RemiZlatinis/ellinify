@@ -23,13 +23,10 @@ const { items } = Astro.props;
   .faq {
     display: flex;
     flex-direction: column;
-  }
-
-  .faq-item {
     border-top: 1px solid var(--color-border);
   }
 
-  .faq-item:last-child {
+  .faq-item {
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -38,13 +35,19 @@ const { items } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    min-height: 3.25rem;
-    padding: 0.85rem 0;
-    font-size: 1.025rem;
-    font-weight: 600;
-    line-height: 1.4;
+    min-height: 3.5rem;
+    padding: 1.05rem 0;
+    color: var(--color-text);
+    font-size: 1.02rem;
+    font-weight: 550;
+    line-height: 1.45;
     cursor: pointer;
     list-style: none;
+    transition: color 0.14s ease;
+  }
+
+  .faq-question:hover {
+    color: var(--color-primary-hover);
   }
 
   .faq-question::-webkit-details-marker {
@@ -57,14 +60,11 @@ const { items } = Astro.props;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-surface);
+    width: 1.5rem;
+    height: 1.5rem;
     color: var(--color-primary);
-    font-size: 1.15rem;
-    font-weight: 500;
+    font-size: 1.35rem;
+    font-weight: 400;
     line-height: 1;
   }
 
@@ -74,16 +74,15 @@ const { items } = Astro.props;
 
   .faq-item[open] .faq-question::after {
     content: "−";
-    background: var(--color-primary-soft);
-    border-color: var(--color-primary-soft);
   }
 
   .faq-answer {
-    max-width: 68ch;
+    max-width: 66ch;
     margin: 0;
-    padding: 0 2.5rem 1.15rem 0;
+    padding: 0 2.25rem 1.3rem 0;
     color: var(--color-muted);
-    line-height: 1.65;
+    font-size: 0.97rem;
+    line-height: 1.7;
   }
 
   @media (max-width: 520px) {

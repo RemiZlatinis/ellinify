@@ -13,7 +13,7 @@ const description = "Η διεύθυνση που άνοιξες δεν υπάρ
   <section class="not-found" aria-labelledby="not-found-title">
     <div class="container not-found-inner">
       <div class="not-found-mark">
-        <Logo size={72} />
+        <Logo size={56} />
       </div>
       <p class="not-found-code" aria-hidden="true">404</p>
       <h1 id="not-found-title">Η σελίδα δεν βρέθηκε</h1>
@@ -31,7 +31,7 @@ const description = "Η διεύθυνση που άνοιξες δεν υπάρ
   .not-found {
     display: flex;
     align-items: center;
-    padding-block: clamp(3rem, 10vw, 7rem);
+    padding-block: clamp(3.5rem, 10vw, 7rem);
   }
 
   .not-found-inner {
@@ -45,28 +45,28 @@ const description = "Η διεύθυνση που άνοιξες δεν υπάρ
   .not-found-mark {
     display: inline-flex;
     padding: 0.5rem;
-    margin-bottom: 1rem;
+    margin-bottom: 1.35rem;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: 20px;
-    box-shadow: var(--shadow-sm);
+    border-radius: 18px;
   }
 
   .not-found-code {
     margin: 0 0 0.35rem;
-    color: var(--color-accent);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
+    color: var(--color-primary);
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 9vw, 5.25rem);
+    line-height: 1;
   }
 
   .not-found h1 {
-    margin-bottom: 0.85rem;
-    font-size: clamp(2.1rem, 5.5vw, 3.2rem);
+    margin-bottom: 0.9rem;
+    font-size: clamp(2.1rem, 5.2vw, 3.1rem);
   }
 
   .not-found-lead {
-    margin: 0 0 1.75rem;
+    margin: 0 0 1.85rem;
+    color: var(--color-muted);
   }
 
   .not-found-actions {

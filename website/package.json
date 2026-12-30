@@ -11,7 +11,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/commissioner": "^6.0.1",
+    "@fontsource/gfs-didot": "^6.0.1",
     "astro": "^7.5.4"
   },
   "devDependencies": {

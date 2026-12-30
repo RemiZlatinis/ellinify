@@ -5,7 +5,8 @@
     "": {
       "name": "ellinify",
       "dependencies": {
-        "@fontsource-variable/inter": "^6.0.1",
+        "@fontsource-variable/commissioner": "^6.0.1",
+        "@fontsource/gfs-didot": "^6.0.1",
         "@tauri-apps/api": "^2.13.0",
         "@tauri-apps/plugin-dialog": "^2.9.0",
         "@tauri-apps/plugin-opener": "^2.7.3",
@@ -38,7 +39,8 @@
       "name": "ellinify-website",
       "version": "0.1.0",
       "dependencies": {
-        "@fontsource-variable/inter": "^6.0.1",
+        "@fontsource-variable/commissioner": "^6.0.1",
+        "@fontsource/gfs-didot": "^6.0.1",
         "astro": "^7.5.4",
       },
       "devDependencies": {
@@ -157,7 +159,9 @@
 
     "@exodus/bytes": ["@exodus/bytes@1.16.0", "", { "peerDependencies": { "@noble/hashes": "^1.8.0 || ^2.0.0" }, "optionalPeers": ["@noble/hashes"] }, "sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA=="],
 
-    "@fontsource-variable/inter": ["@fontsource-variable/inter@6.0.1", "", {}, "sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw=="],
+    "@fontsource-variable/commissioner": ["@fontsource-variable/commissioner@6.0.1", "", {}, "sha512-LYe7UY1g1UJ/oi25oN+fHmvcLeM/18v8rqrYVHDxOXDz0q0oey0WXW5F2WU+wGWNxFse4/y+yUIx3fXtb6OrTw=="],
+
+    "@fontsource/gfs-didot": ["@fontsource/gfs-didot@6.0.1", "", {}, "sha512-MXnQ/gNKUUBMxbtCAbGmxgfM6XpbLpKVaaDyunHQnt9eAueo9U15TotX/G3z2G9su6QYrhAgsAInHzCOnmi8Eg=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

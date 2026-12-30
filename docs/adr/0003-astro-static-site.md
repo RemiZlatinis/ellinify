@@ -21,7 +21,7 @@ payloads are already generated from repo sources, so the site can be fully stati
   builds, optional custom domain; `GITHUB_URL = https://github.com/RemiZlatinis/ellinify`;
   `WINDOWS_DOWNLOAD_URL`/`LINUX_DOWNLOAD_URL` pointing at GitHub Releases). Game content reads
   `recipe.styles` (v0.2.0 full/subtitles) and links mod credits to the two independent mod repos.
-  Inter variable font is self-hosted via `@fontsource-variable/inter`; brand assets are local. No
+  Commissioner Variable and GFS Didot fonts are self-hosted via `@fontsource-variable/commissioner` and `@fontsource/gfs-didot`; brand assets are local. No
   external scripts, fonts, analytics, cookies, or secrets.
 - `site:build` runs `payloads:fetch` (downloads v0.2.0 zips from the mod repos' GitHub Releases)
   and `catalog:build` first, which copies the built catalog to

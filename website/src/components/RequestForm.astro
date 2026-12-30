@@ -272,41 +272,56 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
+    padding: clamp(1.35rem, 3vw, 2rem);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
   .field label {
+    color: var(--color-text);
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
   }
 
   .field input,
   .field textarea {
     width: 100%;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid var(--color-border);
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
-    font-size: 0.975rem;
+    font-size: 0.96rem;
     line-height: 1.5;
+    transition:
+      border-color 0.14s ease,
+      background-color 0.14s ease;
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder {
+    color: var(--color-muted);
+    opacity: 0.72;
+  }
+
+  .field input:hover,
+  .field textarea:hover {
+    border-color: var(--color-primary);
   }
 
   .field input:focus-visible,
   .field textarea:focus-visible {
     border-color: var(--color-primary);
-    background: var(--color-surface);
+    background: var(--color-surface-2);
+    outline-offset: 2px;
   }
 
   .field input[aria-invalid="true"],
@@ -317,21 +332,22 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .field-hint {
     margin: 0;
     color: var(--color-muted);
-    font-size: 0.875rem;
+    font-size: 0.86rem;
   }
 
   .field-error {
     margin: 0;
     color: var(--color-danger);
-    font-size: 0.875rem;
+    font-size: 0.86rem;
     font-weight: 500;
   }
 
   .request-preview {
     resize: vertical;
     font-family: var(--font-mono);
-    font-size: 0.85rem !important;
-    background: var(--color-surface-2) !important;
+    font-size: 0.84rem !important;
+    background: var(--color-inset) !important;
+    color: var(--color-text-soft);
   }
 
   .request-actions {
@@ -343,8 +359,8 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .request-status {
     min-height: 1.4rem;
     margin: 0;
-    color: var(--color-primary);
-    font-size: 0.925rem;
+    color: var(--color-accent-text);
+    font-size: 0.92rem;
     font-weight: 500;
   }
 
@@ -355,11 +371,11 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   }
 
   .request-noscript {
-    padding: 1rem;
+    padding: 1rem 1.1rem;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
+    border-radius: 12px;
     background: var(--color-surface-2);
-    font-size: 0.925rem;
+    font-size: 0.92rem;
   }
 
   .request-noscript p:last-child {

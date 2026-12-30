@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Ellinify — mark, wordmark and Greek tagline on dark background">
+  <title>Ellinify — dark lockup</title>
+  <!-- Aegean night / black-figure ink preview: #0B1418 ground, marble ivory, bronze amber. -->
+  <rect width="1600" height="900" fill="#0B1418"/>
+
+  <!-- Mark (same geometry as mark.svg), scaled to 260 x 225, centred at (392, 450) -->
+  <g transform="translate(392 450) scale(0.44) translate(-511 -511.5)">
+    <g fill="none">
+      <g transform="translate(-81 0)">
+        <path d="M 585 334
+                 C 558 302, 520 288, 466 288
+                 C 383 288, 328 342, 328 410
+                 C 328 468, 368 511, 430 511
+                 L 511 511
+                 M 430 511
+                 C 360 511, 326 560, 326 630
+                 C 326 700, 382 735, 466 735
+                 C 520 735, 558 721, 585 689"
+              stroke="#F2EDE2" stroke-width="59" stroke-linecap="butt" stroke-linejoin="round"/>
+      </g>
+      <path d="M 515 556 L 599 640 L 784 455"
+            stroke="#E6AE5C" stroke-width="66" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
+    </g>
+  </g>
+
+  <!-- Editorial divider -->
+  <line x1="592" y1="312" x2="592" y2="588" stroke="#24383F" stroke-width="2"/>
+
+  <!-- Wordmark: GFS Didot (OFL) -->
+  <text x="646" y="490" font-family="GFS Didot" font-size="198" letter-spacing="1.5" fill="#F2EDE2">Ellinify</text>
+  <!-- Greek tagline: Commissioner (OFL) -->
+  <text x="650" y="586" font-family="Commissioner" font-weight="500" font-size="29" letter-spacing="0.5" fill="#9DB0B3">Ελληνικές μεταφράσεις για παιχνίδια PC</text>
+  <rect x="650" y="612" width="54" height="4" rx="2" fill="#E6AE5C"/>
+
+  <!-- Board captions -->
+  <text x="76" y="846" font-family="Commissioner" font-weight="600" font-size="15" letter-spacing="2.4" fill="#52686E">ELLINIFY — BRAND PREVIEW</text>
+  <text x="1524" y="846" text-anchor="end" font-family="Commissioner" font-weight="600" font-size="15" letter-spacing="2.4" fill="#52686E">AEGEAN NIGHT / BLACK-FIGURE INK</text>
+</svg>

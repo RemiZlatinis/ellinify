@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Ellinify app icon">
+  <title>Ellinify</title>
+  <!-- Rounded-square dark tile (fill #112026, edge #2A454E) on transparent corners.
+       Mark = ivory epsilon + amber check, centred at 95% of the mark grid. -->
+  <rect x="64" y="64" width="896" height="896" rx="216" fill="#112026"/>
+  <rect x="69" y="69" width="886" height="886" rx="211" fill="none" stroke="#2A454E" stroke-width="10"/>
+  <g transform="translate(512 512) scale(0.95) translate(-512 -512)">
+    <g fill="none">
+      <g transform="translate(-81 0)">
+        <path d="M 585 334
+                 C 558 302, 520 288, 466 288
+                 C 383 288, 328 342, 328 410
+                 C 328 468, 368 511, 430 511
+                 L 511 511
+                 M 430 511
+                 C 360 511, 326 560, 326 630
+                 C 326 700, 382 735, 466 735
+                 C 520 735, 558 721, 585 689"
+              stroke="#F2EDE2" stroke-width="59" stroke-linecap="butt" stroke-linejoin="round"/>
+      </g>
+      <path d="M 515 556 L 599 640 L 784 455"
+            stroke="#E6AE5C" stroke-width="66" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"/>
+    </g>
+  </g>
+</svg>

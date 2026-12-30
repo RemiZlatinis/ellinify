@@ -33,7 +33,7 @@ accessible without adding a large UI framework.
   `ellinify-api`, not shipped).
 - Build the UI with **React 19 + strict TypeScript + Vite**, plain CSS design tokens (no UI/CSS
   library), `lucide-react` icons,
-  self-hosted Inter variable font (Greek subset, OFL), Vitest + Testing Library. `src/lib/api.ts`
+  self-hosted Commissioner variable + GFS Didot fonts (Greek subsets, OFL), Vitest + Testing Library. `src/lib/api.ts`
   is the typed adapter over Tauri `invoke`/`listen`/dialog `open`; outside Tauri (and with
   `?mock=1`) it uses the stateful in-memory mock adapter so the full UI is testable in the browser.
 - Use a single source of truth for contracts: Rust types (`types.rs`/`dto.rs`) and TS

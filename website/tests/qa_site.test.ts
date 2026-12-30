@@ -211,7 +211,8 @@ describe("QA: built site independent checks", () => {
       "Monolith",
       "Warner Bros",
       "Valve",
-      "Inter",
+      "Commissioner",
+      "GFS Didot",
       "MIT",
     ]) {
       expect(html, needle).toContain(needle);

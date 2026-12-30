@@ -112,31 +112,43 @@ describe("site helpers", () => {
 });
 
 describe("design tokens and shared files", () => {
-  test("global CSS defines the brand palette and motion preferences", () => {
+  test("global CSS defines the Aegean Night palette and motion preferences", () => {
     const css = read("src/styles/global.css").toLowerCase();
     for (const token of [
-      "#f6f5f1",
-      "#ffffff",
-      "#efeee8",
-      "#e2e0d8",
-      "#1b1f23",
-      "#5f6b73",
-      "#135a8a",
-      "#0e466c",
-      "#e3eef6",
-      "#d9a441",
-      "#2e7d4f",
-      "#b26a00",
-      "#b3261e",
+      "#081216",
+      "#0e1d23",
+      "#13272f",
+      "#1a323b",
+      "#1e3942",
+      "#2e505a",
+      "#f4efe3",
+      "#d5ded9",
+      "#93a8a8",
+      "#e8b563",
+      "#f4c67b",
+      "#1b1306",
+      "#66c9ba",
+      "#9ce0d5",
+      "#63d29b",
+      "#f0b45c",
+      "#ff8575",
+      "#f2c57a",
     ]) {
       expect(css).toContain(token);
     }
-    expect(css).toContain("--radius-card: 12px");
-    expect(css).toContain("--radius-control: 8px");
+    expect(css).toContain("color-scheme: dark");
+    expect(css).toContain("rgba(232, 181, 99, 0.13)");
+    expect(css).toContain("rgba(102, 201, 186, 0.12)");
+    expect(css).toContain("--radius-card: 16px");
+    expect(css).toContain("--radius-control: 10px");
+    expect(css).toContain("scrollbar-color");
+    expect(css).toContain("::selection");
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain(":focus-visible");
     expect(css).not.toContain("linear-gradient");
     expect(css).not.toContain("radial-gradient");
+    expect(css).not.toContain("#f6f5f1");
+    expect(css).not.toContain("#135a8a");
   });
 
   test("brand assets and robots.txt exist", () => {
@@ -157,7 +169,12 @@ describe("design tokens and shared files", () => {
   test("BaseLayout contains required SEO, landmarks and font setup", () => {
     const layout = read("src/layouts/BaseLayout.astro");
     expect(layout).toContain('lang="el"');
-    expect(layout).toContain("@fontsource-variable/inter");
+    expect(layout).toContain("@fontsource/gfs-didot/greek-400.css");
+    expect(layout).toContain("@fontsource/gfs-didot/latin-400.css");
+    expect(layout).toContain("@fontsource-variable/commissioner/wght.css");
+    expect(layout).not.toContain("@fontsource-variable/inter");
+    expect(layout).toContain('name="color-scheme" content="dark"');
+    expect(layout).toContain('name="theme-color" content="#081216"');
     expect(layout).toContain('charset="utf-8"');
     expect(layout).toContain('name="viewport"');
     expect(layout).toContain("<title>");
@@ -206,8 +223,9 @@ describe("design tokens and shared files", () => {
     }
 
     const logo = read("src/components/Logo.astro");
-    expect(logo).toContain("viewBox=\"0 0 128 128\"");
-    expect(logo).toContain("#135A8A");
+    expect(logo).toContain("viewBox=\"0 0 1024 1024\"");
+    expect(logo).toContain("#F2EDE2");
+    expect(logo).toContain("#E6AE5C");
 
     expect(read("src/components/Section.astro")).toContain("<section");
     expect(read("src/components/Prose.astro")).toContain("prose");
@@ -236,8 +254,11 @@ maybeTest("built index.html has layout metadata and landmarks", () => {
   const astroAssets = readdirSync(join(websiteRoot, "dist/_astro"));
   const cssFile = astroAssets.find((file) => file.endsWith(".css"));
   expect(cssFile).toBeDefined();
-  expect(readFileSync(join(websiteRoot, "dist/_astro", cssFile!), "utf8")).toContain(
-    "Inter Variable",
-  );
-  expect(astroAssets.some((file) => file.includes("inter-greek-wght"))).toBe(true);
+  const builtCss = readFileSync(join(websiteRoot, "dist/_astro", cssFile!), "utf8");
+  expect(builtCss).toContain("GFS Didot");
+  expect(builtCss).toContain("Commissioner Variable");
+  expect(builtCss).not.toContain("Inter Variable");
+  expect(astroAssets.some((file) => file.includes("gfs-didot-greek-400"))).toBe(true);
+  expect(astroAssets.some((file) => file.includes("gfs-didot-latin-400"))).toBe(true);
+  expect(astroAssets.some((file) => file.includes("commissioner-greek-wght"))).toBe(true);
 });

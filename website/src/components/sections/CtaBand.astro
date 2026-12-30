@@ -33,18 +33,30 @@ const headingId = id ? `${id}-title` : undefined;
     display: flex;
     flex-direction: column;
     align-items: center;
-    max-width: 640px;
+    max-width: 660px;
     margin-inline: auto;
     text-align: center;
   }
 
+  .cta-band-inner::before {
+    content: "";
+    width: 2.25rem;
+    height: 1px;
+    margin-bottom: 1.35rem;
+    background: var(--color-primary);
+  }
+
+  .cta-band h2 {
+    margin-bottom: 0.85rem;
+  }
+
   .cta-band-lead {
-    margin-bottom: 1.75rem;
+    margin-bottom: 2rem;
   }
 
   .cta-band-note {
-    margin: 1.15rem 0 0;
+    margin: 1.35rem 0 0;
     color: var(--color-muted);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
   }
 </style>

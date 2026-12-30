@@ -1,13 +1,41 @@
 # Ellinify app — UX, accessibility & visual audit (A22)
 
-Date: 2026-12-29
+Date: 2026-12-29 (updated 2026-12-30 for the «Aegean Night» dark redesign, D1)
 Scope: `src/**` app UI (library, game page, install flow, manage/restore, settings, about) in
-mock mode. Light theme only, Greek UI.
+mock mode. Dark theme («Aegean Night»), Greek UI.
 
 Method: manual code review + Testing Library integration/a11y tests + a WCAG contrast test that
 parses `src/styles/tokens.css` + headless Chromium (cached Playwright browser binary, no new npm
 dependency) for screenshots and overflow measurements. `axe-core` is not a dependency and was not
 added; the checks below are explicit assertions in `src/test/integration/`.
+
+## «Aegean Night» dark redesign (D1, 2026-12-30)
+
+The light theme was rejected by the operator. The app now uses a dark, editorial palette grounded
+in the Aegean: deep sea-ink canvas (`#081216`), layered ink surfaces (`#0E1D23`, `#13272F`,
+`#1A323B`, inset `#0A171C`), marble ivory text (`#F4EFE3` / `#D5DED9` / muted `#93A8A8`) and warm
+bronze-gold as the single accent (`#E8B563`; dark ink `#1B1306` on gold). Sea-glass, success,
+warning and danger have soft tints and readable text variants. `color-scheme: dark` is set.
+
+- **Typography:** GFS Didot (400) for the brand wordmark, page `h1` titles, game/mod card titles,
+  dialog titles and the About/Settings wordmark; Commissioner Variable for all UI text (400 body,
+  550 labels/navigation, 600–650 buttons/headings). Inter removed from `main.tsx` and credits.
+- **Cleanup, not just recolor:** removed every `text-transform: uppercase` tracked eyebrow
+  (library source label, manage meta labels, settings labels); labels are now sentence-case muted
+  Commissioner. Cards use flat 1px borders and 16px radius with no drop shadow; nested panels
+  (path row, chooser, style options, installed info, settings game rows, safety panel) sit on the
+  darker inset `#0A171C` with 12px radius. Dialogs are the only deep-shadow surface. The sticky
+  header is translucent ink with a 12px backdrop blur; active nav is gold text on a soft gold pill;
+  the update badge is gold with ink text. Gold is reserved for primary actions, focus rings,
+  selected state and links so the warm accent stays an event, not wallpaper.
+- **Controls:** primary button is solid gold with ink text at weight 650 (radius 10); secondary is
+  surface + `border-strong`; ghost is muted → ivory on hover; danger is coral with ink text.
+  Style/candidate radios use a custom gold check indicator so selected state reads as
+  gold border + gold-soft tint + check. Focus-visible ring is gold 2px with 2px offset everywhere;
+  scrollbars are dark; motion is limited to 140–160ms colour/border transitions plus existing
+  spinner/progress feedback, disabled under `prefers-reduced-motion`.
+- **Brand mark:** inline mark recolored to gold tile, sea-ink epsilon, ivory dot (API unchanged;
+  logo agent may replace it later).
 
 ## Checklist findings and fixes
 
@@ -29,30 +57,39 @@ added; the checks below are explicit assertions in `src/test/integration/`.
 | Unsafe HTML | No `dangerouslySetInnerHTML` / `innerHTML` in `src`. | Verified by source scan test. |
 | Reduced motion | Global `prefers-reduced-motion` rule in `base.css`; game phase spinner disabled in `game.css`. | Verified by source test; progress fill transition is covered by the global rule. |
 | Layout / overflow | No horizontal overflow at 900px or 1120px viewports in library, game+manage, settings, about. Header/footer inner width was inset 24px more than main content above 1088px. | **Fixed** shell content width alignment (`max-width: calc(var(--container-max) + 48px)` with 24px padding). Added `overflow-wrap: anywhere` for long card/page titles and `min-width: 0` on game header. Long paths ellipsis in library card and wrap in details/settings. |
-| Screenshots | Playwright is not a dependency. | Captured with cached Chromium headless via CDP (no new dependency): `docs/screenshots/{library-installed-1120,library-installed-900,game-manage-1120,game-manage-900,settings-1120,about-1120}.png`. |
+| Screenshots | Playwright is not a dependency. | Captured with cached Chromium headless via CDP (no new dependency): `docs/screenshots/{app-library-update-all,app-library-installed,app-native-update-banner,app-native-update-done,app-native-game,app-native-game-manage,website-home,website-games,website-safety,website-requests,website-credits,brand-logo-preview}.png`. |
 
-## Contrast measurements (WCAG 2.x)
+## Contrast measurements (WCAG 2.x) — Aegean Night
 
-Text pairs (AA requires ≥ 4.5:1 for normal text):
+`src/test/integration/audit.test.ts` parses `tokens.css` (hex and rgba), alpha-composites soft
+tints over `bg`/`surface`, and asserts every pair below. Text pairs (AA ≥ 4.5:1):
 
 | Pair | Ratio |
 |---|---|
-| text / bg, surface, surface-2 | 15.19, 16.58, 14.26 |
-| text-soft / bg, surface, surface-2 | 9.09, 9.92, 8.53 |
-| muted / bg, surface, surface-2, primary-soft | 5.02, 5.47, 4.71, 4.65 |
-| white / primary, primary-hover, danger, danger-hover | 7.35, 9.95, 6.54, 8.91 |
-| primary / surface, bg, primary-soft | 7.35, 6.74, 6.24 |
-| primary-hover / primary-soft | 8.44 |
-| danger / surface, danger-soft | 6.54, 5.48 |
-| success / surface | 5.05 |
-| success-text / success-soft (pill) | 6.85 |
-| warning-text / surface, bg, warning-soft, surface-2 | 7.70, 7.05, 6.76, 6.62 |
-| danger-text / danger-soft (pill) | 7.67 |
-| accent-text / accent-soft (pill) | 6.85 |
+| text / bg, surface, surface-2, surface-inset | 16.51, 15.02, 13.47, 15.88 |
+| text-soft / bg, surface, surface-2, surface-inset | 13.78, 12.54, 11.24, 13.26 |
+| muted / bg, surface, surface-2, surface-inset | 7.58, 6.90, 6.19, 7.30 |
+| muted / primary-soft over surface | 5.35 |
+| text-soft / primary-soft, warning-soft, success-soft, danger-soft (over surface) | 9.72, 9.51, 9.82, 10.48 |
+| primary-on / primary, primary-hover, primary-active | 9.82, 11.56, 7.39 |
+| danger-on / danger, danger-hover | 7.76, 9.30 |
+| primary / surface, bg, primary-soft over surface | 9.21, 10.12, 7.13 |
+| primary-hover / primary-soft over surface | 8.40 |
+| accent / surface, bg, accent-soft over surface | 8.72, 9.59, 6.86 |
+| accent-text / accent-soft over surface | 9.06 |
+| success / surface, bg, success-soft over surface | 9.21, 10.12, 7.21 |
+| success-text / success-soft over surface | 9.20 |
+| warning / surface, bg, warning-soft over surface | 9.34, 10.27, 7.09 |
+| warning-text / surface, bg, warning-soft over surface, surface-2 | 11.54, 12.69, 8.75, 10.35 |
+| danger / surface, bg, danger-soft over surface | 7.27, 8.00, 6.08 |
+| danger-text / danger-soft over surface | 8.12 |
+| focus / surface, bg, surface-2 | 10.70, 11.77, 9.60 |
 
-Non-text UI icons/controls (≥ 3:1): warning on surface/bg/warning-soft = 4.24 / 3.89 / 3.72;
-success on surface/success-soft = 5.05 / 4.36; danger on surface/danger-soft = 6.54 / 5.48.
-`--color-accent` is only used for the decorative logo dot (exempt).
+Non-text icons/controls (≥ 3:1): warning 7.09–10.27, success 7.21–10.12, danger 6.08–8.00,
+accent 6.86–9.59, primary 7.13–10.12, focus 9.60–11.77 across their respective surfaces and soft
+tints. Text/icon use of the bright tokens on dark surfaces is well above 4.5:1; the darker
+`*-text` variants are used on soft alert/pill fills. Light-theme leftovers (`#f6f5f1`, `#135a8a`,
+`#ffffff`, Inter, uppercase labels) are guarded by source-scan tests in `audit.test.ts`.
 
 ## Visual / responsive review
 
@@ -63,7 +100,9 @@ success on surface/success-soft = 5.05 / 4.36; danger on surface/danger-soft = 6
   column at ≥ 280px and wraps its buttons/labels cleanly.
 - Settings sections stack cards; long catalog URL wraps; folder rows wrap path/buttons.
 - Dialog is scrollable (`max-height: calc(100vh - 48px)`) and footer buttons wrap.
-- Header nav wraps on narrow widths; no gradients; light theme tokens only.
+- Header nav wraps on narrow widths; no gradients; dark theme tokens only. Re-checked in headless
+  Chromium after the redesign at 1120×900 and 900×900: library, game page (below), settings and
+  about all have `scrollWidth === clientWidth`; GFS Didot headings wrap cleanly at 900px.
 
 ## Known limitations / future polish
 
@@ -74,3 +113,10 @@ success on surface/success-soft = 5.05 / 4.36; danger on surface/danger-soft = 6
 - `axe-core` automated rules and real Tauri/WebKit rendering were not run in this container
   (Tauri native build unavailable here); visual screenshots are from mock-mode Chromium.
 - Mock progress uses real timers; tests use generous `findBy` timeouts.
+
+
+## 2026-12-30 — Dark redesign audit (D1/D2)
+
+- Theme switched to dark "Aegean Night" (`src/styles/tokens.css`, `website/src/styles/global.css`): canvas #081216, surface #0E1D23, ivory #F4EFE3, bronze gold #E8B563; AA contrast verified in `src/test/integration/audit.test.ts` (lowest tested text pair 5.35:1; icons/focus ≥ 6.08:1).
+- Typography: GFS Didot (display) + Commissioner Variable (UI); Inter removed; credits/notices updated.
+- Uppercase/tracked labels removed; cards flat hairline borders; dark dialogs/focus rings; screenshots refreshed in `docs/screenshots/` (`app-*`, `website-*`, `brand-logo-*`); no light-theme screenshots remain.

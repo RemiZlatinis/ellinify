@@ -1,12 +1,12 @@
 .about-page {
-  gap: 20px;
+  gap: 24px;
 }
 
 .about-hero {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 20px;
+  gap: 18px 22px;
 }
 
 .about-hero__copy {
@@ -16,7 +16,11 @@
 }
 
 .about-hero__name {
-  font-size: var(--text-2xl);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
 }
 
 .about-hero__subtitle {
@@ -31,14 +35,14 @@
 
 .about-hero__version {
   margin-top: 4px;
-  color: var(--color-text-soft);
+  color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .about-intro {
   max-width: 68ch;
-  margin-top: 16px;
+  margin-top: 18px;
   color: var(--color-text-soft);
   line-height: var(--leading-relaxed);
 }
@@ -46,8 +50,8 @@
 .about-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 14px;
+  margin-top: 14px;
 }
 
 .about-links a {
@@ -55,7 +59,7 @@
   align-items: center;
   gap: 6px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 550;
   text-decoration-thickness: 1px;
 }
 
@@ -82,7 +86,7 @@
 
 .about-details {
   margin-top: 4px;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--color-border);
 }
 
@@ -90,7 +94,11 @@
   cursor: pointer;
   color: var(--color-primary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 550;
+}
+
+.about-details summary:hover {
+  color: var(--color-primary-hover);
 }
 
 .about-details__body {
@@ -101,6 +109,7 @@
 
 .about-details__body h3 {
   font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .about-details__body p {
@@ -111,14 +120,14 @@
 
 .about-license-text {
   margin: 0;
-  padding: 12px;
+  padding: 14px;
   overflow-x: auto;
-  background: var(--color-surface-2);
+  background: var(--color-surface-inset);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-inset);
   color: var(--color-text-soft);
   font-size: var(--text-xs);
-  line-height: 1.55;
+  line-height: 1.6;
   white-space: pre-wrap;
 }
 

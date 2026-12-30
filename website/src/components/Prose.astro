@@ -13,19 +13,19 @@ const { class: className } = Astro.props;
 <style>
   .prose {
     max-width: 68ch;
-    color: var(--color-text);
-    font-size: 1.025rem;
-    line-height: 1.7;
+    color: var(--color-text-soft);
+    font-size: 1.02rem;
+    line-height: 1.72;
   }
 
   .prose :global(h2) {
-    margin: 2.25rem 0 0.75rem;
-    font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+    margin: 2.5rem 0 0.85rem;
+    font-size: clamp(1.65rem, 2.8vw, 2.1rem);
   }
 
   .prose :global(h3) {
-    margin: 1.75rem 0 0.5rem;
-    font-size: 1.2rem;
+    margin: 1.9rem 0 0.55rem;
+    font-size: clamp(1.3rem, 2vw, 1.5rem);
   }
 
   .prose :global(> :first-child) {
@@ -40,11 +40,11 @@ const { class: className } = Astro.props;
 
   .prose :global(ul),
   .prose :global(ol) {
-    padding-left: 1.35rem;
+    padding-left: 1.3rem;
   }
 
   .prose :global(li) {
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.45rem;
   }
 
   .prose :global(li::marker) {
@@ -56,18 +56,20 @@ const { class: className } = Astro.props;
   }
 
   .prose :global(strong) {
+    color: var(--color-text);
     font-weight: 650;
   }
 
   .prose :global(blockquote) {
-    margin: 1.5rem 0;
-    padding: 0.75rem 1.25rem;
-    border-left: 3px solid var(--color-accent);
-    background: var(--color-surface);
-    color: var(--color-muted);
+    margin: 1.75rem 0;
+    padding: 0.9rem 1.25rem;
+    border-left: 2px solid var(--color-primary);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    background: var(--color-surface-2);
+    color: var(--color-text-soft);
   }
 
   .prose :global(hr) {
-    margin: 2rem 0;
+    margin: 2.25rem 0;
   }
 </style>

@@ -1,10 +1,10 @@
 .settings-page {
-  gap: 20px;
+  gap: 24px;
 }
 
 .settings-section {
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
 
 .settings-section__head {
@@ -26,7 +26,7 @@
 
 .settings-games {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -36,9 +36,9 @@
   display: grid;
   gap: 10px;
   padding: 16px;
-  background: var(--color-bg);
+  background: var(--color-surface-inset);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inset);
 }
 
 .settings-game__head {
@@ -51,6 +51,7 @@
 
 .settings-game__head h3 {
   font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .settings-game__path,
@@ -65,9 +66,7 @@
 .settings-game__label {
   color: var(--color-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 550;
 }
 
 .settings-game__missing {
@@ -83,9 +82,10 @@
 .settings-game__manual {
   display: grid;
   gap: 8px;
-  padding: 12px;
+  padding: 12px 14px;
   background: var(--color-primary-soft);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--color-primary-line);
+  border-radius: var(--radius-inset);
   color: var(--color-text-soft);
   font-size: var(--text-sm);
 }
@@ -97,7 +97,7 @@
 .settings-dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px 24px;
+  gap: 14px 24px;
   margin: 0;
 }
 
@@ -110,9 +110,7 @@
 .settings-dl__item dt {
   color: var(--color-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 550;
 }
 
 .settings-dl__item dd {
@@ -126,16 +124,20 @@
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .settings-about {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .settings-about__name {
-  font-size: var(--text-xl);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0;
 }
 
 .settings-about__note {
@@ -152,17 +154,17 @@
 .settings-error__details summary {
   cursor: pointer;
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .settings-error__detail-text {
   margin: 8px 0 0;
-  padding: 10px;
+  padding: 12px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  background: var(--color-surface);
+  background: var(--color-surface-inset);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-inset);
   color: var(--color-text-soft);
   font-size: var(--text-xs);
 }

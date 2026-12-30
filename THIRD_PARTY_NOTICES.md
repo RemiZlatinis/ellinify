@@ -122,13 +122,28 @@ Inc., respectively. For further information, contact: fonts at gnome dot
 org.
 ```
 
-### Inter font — SIL Open Font License 1.1
+### Commissioner Variable font — SIL Open Font License 1.1
 
-Inter is bundled in the app and website via `@fontsource-variable/inter` (Greek subset WOFF2
-files) and used in brand assets. Package metadata declares `OFL-1.1`.
+Commissioner is bundled in the app and website via `@fontsource-variable/commissioner` (Latin +
+Greek subset WOFF2 files) as the interface/body typeface. Package metadata declares `OFL-1.1`.
 
 ```
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2019 The Commissioner Project Authors (https://github.com/kosbarts/Commissioner)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+```
+
+### GFS Didot font — SIL Open Font License 1.1
+
+GFS Didot is bundled in the app and website via `@fontsource/gfs-didot` (Greek + Latin subset
+WOFF2 files) as the display typeface (brand wordmark, page titles, game titles). Package metadata
+declares `OFL-1.1`. Reserved Font Name: GFS Didot.
+
+```
+Copyright (c) 17/12/07, GREEK FONT SOCIETY (http://www.greekfontsociety.org, gfs@greekfontsociety.org),
+with Reserved Font Name GFS Didot.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -274,7 +289,8 @@ shipped in the desktop app bundle.
 | `@tauri-apps/api` | 2.13.0 | app | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-dialog` | 2.9.0 | app | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-opener` | 2.7.3 | app | MIT OR Apache-2.0 |
-| `@fontsource-variable/inter` | 6.0.1 | app, website | OFL-1.1 (Inter font) |
+| `@fontsource-variable/commissioner` | 6.0.1 | app, website | OFL-1.1 (Commissioner font) |
+| `@fontsource/gfs-didot` | 6.0.1 | app, website | OFL-1.1 (GFS Didot font) |
 | `vite` | 8.4.6 | dev | MIT |
 | `typescript` | 6.0.3 | dev | Apache-2.0 |
 | `vitest` | 5.1.2 | dev | MIT |

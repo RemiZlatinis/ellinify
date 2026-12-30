@@ -18,7 +18,7 @@ contains:
 | `catalog/v1/catalog.json` | Built catalog, identical to `dist/catalog/v1/catalog.json` (mods v0.2.0, styles full/subtitles) |
 | `downloads/shadow-of-mordor-greek-0.2.0.zip`, `downloads/shadow-of-war-greek-0.2.0.zip` | Local mirror of the v0.2.0 payload archives (same bytes as `catalog/payloads/`); catalog `payload.url` points at the GitHub Releases assets of the mod repos |
 | `brand/*` | Logo, favicons, `og-image.png` (local only, no CDN) |
-| `_astro/*` | Hashed CSS/JS and Inter (Greek subset) WOFF2 fonts |
+| `_astro/*` | Hashed CSS/JS and Commissioner / GFS Didot (Greek subsets) WOFF2 fonts |
 | `robots.txt` | Crawler policy |
 
 `website/public/catalog/`, `website/public/downloads/`, `website/src/generated/`,

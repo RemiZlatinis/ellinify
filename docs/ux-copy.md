@@ -524,7 +524,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   - `Shadow of Mordor — βάση πίνακα κειμένου και γραμματοσειράς: το κορεάτικο fan patch (Team Waldo / MordorPacker). Χρησιμοποιήθηκε μόνο ως βάση ευθυγράμμισης· δεν διανέμεται κορεατικό κείμενο.`
   - `Shadow of War — βάση γραμματοσειράς: το βιετναμέζικο fan patch (hieutran018/MiddleEarthShadowofWar_VIETHOA). Δημόσιος αγγλικός πίνακας κειμένου: Shadow-of-War-Modding-Community / ImHex-Patterns. Αναφορές μελέτης: Thai 2025 (NoØnetranslator), Persian (Poormaz), οδηγοί awgs Foundry.`
   - `Μορφότυπα αρχείων: MordorFormats (WarpZephyr) και έρευνα της κοινότητας Sow-CE / ImHex-Patterns.`
-  - `Γραμματοσειρά διεπαφής: Inter (SIL Open Font License 1.1).`
+  - `Γραμματοσειρές: Commissioner (SIL Open Font License 1.1) και GFS Didot (SIL Open Font License 1.1).`
   - `Εργαλεία: Tauri, React, Lucide, Rust και οι βιβλιοθήκες τους, με τις άδειές τους ανοιχτού κώδικα.`
 
 **Disclaimer**
@@ -536,7 +536,8 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Heading: `Άδειες τρίτων`
 - Intro: `Το Ellinify χρησιμοποιεί λογισμικό και γραμματοσειρές άλλων. Εδώ είναι οι άδειες και οι σημειώσεις τους.`
 - Lines:
-  - `Inter — SIL Open Font License 1.1`
+  - `Commissioner — SIL Open Font License 1.1
+  - `GFS Didot — SIL Open Font License 1.1``
   - `DejaVu / Bitstream Vera — Bitstream Vera Fonts License`
   - `Tauri, React, Lucide, Rust και οι βιβλιοθήκες τους — άδειες ανοιχτού κώδικα (MIT, Apache-2.0, ISC κ.ά.)`
   - `Πλήρη κείμενα αδειών: βλ. αρχεία LICENSE και THIRD_PARTY_NOTICES του αποθετηρίου.`

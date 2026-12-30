@@ -214,8 +214,8 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
   `bun run build:web`. The tag-triggered release workflow runs `bun run tauri build` on Ubuntu
   22.04 (deb/rpm/AppImage) and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a
   **draft** GitHub Release (not executed on GitHub here). Bundles are unsigned. Local artifact:
-  `release/Ellinify_0.1.0_amd64.AppImage` (90,327,544 B, sha256
-  `02a5dfbff04a529ac7cf152037a7c83bd4aab93309213e1845d17b69daf0a4fa`, max glibc `GLIBC_2.39`,
+  `release/Ellinify_0.1.0_amd64.AppImage` (90,188,280 B, sha256
+  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`, max glibc `GLIBC_2.39`,
   tested natively under Xvfb with the live catalog); GitHub release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
   (coordinator upload). Windows NSIS and `.deb`/`.rpm` bundles were not built locally.
