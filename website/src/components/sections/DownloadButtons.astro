@@ -1,33 +1,71 @@
 ---
 import Button from "../Button.astro";
 import Icon from "../Icon.astro";
-import { LINUX_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../../config";
+import { LINUX_DOWNLOAD_URL } from "../../config";
 
 interface Props {
   size?: "md" | "sm";
   align?: "start" | "center";
   class?: string;
+  note?: boolean;
 }
 
-const { size = "md", align = "start", class: className } = Astro.props;
+const { size = "md", align = "start", class: className, note = false } = Astro.props;
 ---
 
-<div class:list={["download-buttons", `download-buttons--${align}`, className]}>
-  <Button href={WINDOWS_DOWNLOAD_URL} variant="primary" size={size}>
-    <Icon name="download" size={17} />
-    Λήψη για Windows
-  </Button>
-  <Button href={LINUX_DOWNLOAD_URL} variant="secondary" size={size}>
-    <Icon name="download" size={17} />
-    Λήψη για Linux
-  </Button>
+<div class:list={["download-wrap", className]}>
+  <div class:list={["download-buttons", `download-buttons--${align}`]}>
+    <Button href={LINUX_DOWNLOAD_URL} variant="primary" size={size}>
+      <Icon name="download" size={17} />
+      Λήψη για Linux
+    </Button>
+    <span class="download-soon" title="Ο installer για Windows έρχεται σύντομα">
+      <Icon name="windows" size={16} />
+      Windows — σύντομα
+    </span>
+  </div>
+  {
+    note && (
+      <p class="download-note">
+        Διαθέσιμο τώρα: Linux AppImage (glibc ≥ 2.39). Ο Windows installer έρχεται σύντομα.
+      </p>
+    )
+  }
 </div>
 
 <style>
+  .download-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
   .download-buttons {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.75rem;
+  }
+
+  .download-soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-control);
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .download-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    line-height: 1.5;
   }
 
   .download-buttons--center {

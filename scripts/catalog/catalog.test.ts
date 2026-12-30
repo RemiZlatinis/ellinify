@@ -19,6 +19,7 @@ import {
   isSafeRelativePath,
   normalizeSiteUrl,
   parseBuildArgs,
+  resolveSiteUrl,
   sha256Bytes,
   sha256File,
   validateBuiltCatalogSchema,
@@ -718,6 +719,38 @@ describe("catalog build", () => {
       expect(catalogText).not.toContain("file://");
       expect(readJson(fixture.paths.distCatalogFile).site_url).toBe("https://example.com");
     });
+  });
+
+  test("resolves Vercel environment URLs with explicit env first", () => {
+    expect(resolveSiteUrl(undefined, {})).toBe("https://ellinify.example");
+    expect(
+      resolveSiteUrl(undefined, {
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "ellinify.vercel.app",
+        VERCEL_URL: "ellinify-git-main.vercel.app",
+      }),
+    ).toBe("https://ellinify.vercel.app");
+    expect(
+      resolveSiteUrl(undefined, {
+        VERCEL_ENV: "preview",
+        VERCEL_PROJECT_PRODUCTION_URL: "ellinify.vercel.app",
+        VERCEL_URL: "ellinify-abc.vercel.app",
+      }),
+    ).toBe("https://ellinify-abc.vercel.app");
+    expect(
+      resolveSiteUrl(undefined, {
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "ellinify.vercel.app",
+        SITE_URL: "https://site.example/",
+      }),
+    ).toBe("https://site.example");
+    expect(
+      resolveSiteUrl(undefined, {
+        VERCEL_PROJECT_PRODUCTION_URL: "https://ellinify.example/",
+        VERCEL_URL: "preview.example",
+        ELLINIFY_SITE_URL: "https://explicit.example",
+      }),
+    ).toBe("https://explicit.example");
   });
 
   test("uses --site-url > env > default precedence and SOURCE_DATE_EPOCH", () => {

@@ -99,12 +99,13 @@ describe("routes and configuration wiring", () => {
     expect(DISCLAIMER.issuesHref).toBe(EXTERNAL_LINKS.issues);
   });
 
-  test("download buttons read the configured platform URLs", () => {
+  test("download buttons offer Linux AppImage now and mark Windows as coming soon", () => {
     const buttons = read("src/components/sections/DownloadButtons.astro");
-    expect(buttons).toContain("WINDOWS_DOWNLOAD_URL");
     expect(buttons).toContain("LINUX_DOWNLOAD_URL");
-    expect(buttons).toContain("Λήψη για Windows");
+    expect(buttons).not.toContain("WINDOWS_DOWNLOAD_URL");
     expect(buttons).toContain("Λήψη για Linux");
+    expect(buttons).toContain("Windows — σύντομα");
+    expect(buttons).toContain("download-note");
     expect(buttons).toContain('name="download"');
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
@@ -523,23 +524,34 @@ describe("built pages", () => {
     expect(mainText).toContain("Ξεκίνα στα ελληνικά");
 
     const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
-    expect(hrefs).toContain(WINDOWS_DOWNLOAD_URL);
+    expect(hrefs).not.toContain(WINDOWS_DOWNLOAD_URL);
     expect(hrefs).toContain(LINUX_DOWNLOAD_URL);
     expect(hrefs).toContain("/games/");
     expect(hrefs).toContain("/safety/");
     expect(hrefs).toContain("/requests/");
+    expect(mainText).toContain("Windows — σύντομα");
+    expect(mainText).toContain("Linux AppImage");
+
+    const footerLinks = [...document.querySelectorAll("footer a")].map((anchor) =>
+      anchor.getAttribute("href"),
+    );
+    expect(footerLinks).toContain(WINDOWS_DOWNLOAD_URL);
+    expect(footerLinks).toContain(LINUX_DOWNLOAD_URL);
 
     const details = main.querySelectorAll("details");
     expect(details.length).toBe(HOME_FAQ.length);
 
-    const windowsLinks = [...main.querySelectorAll("a")].filter(
-      (anchor) => anchor.getAttribute("href") === WINDOWS_DOWNLOAD_URL,
-    );
     const linuxLinks = [...main.querySelectorAll("a")].filter(
       (anchor) => anchor.getAttribute("href") === LINUX_DOWNLOAD_URL,
     );
-    expect(windowsLinks.length).toBeGreaterThanOrEqual(2);
     expect(linuxLinks.length).toBeGreaterThanOrEqual(2);
+
+    const ldScript = document.querySelector('script[type="application/ld+json"]');
+    expect(ldScript).not.toBeNull();
+    const ld = JSON.parse(ldScript!.textContent ?? "{}");
+    const graph = ld["@graph"] as Array<Record<string, unknown>>;
+    expect(graph.some((item) => item["@type"] === "SoftwareApplication")).toBe(true);
+    expect(graph.some((item) => item["@type"] === "FAQPage")).toBe(true);
   });
 
   builtTest("built games page presents both games with notes, limits and download CTA", () => {

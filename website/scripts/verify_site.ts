@@ -19,9 +19,11 @@ export const REQUIRED_ASSETS = [
   "brand/favicon.svg",
   "brand/favicon-32.png",
   "brand/apple-touch-icon.png",
-  "brand/logo-mark.svg",
-  "brand/logo.svg",
+  "brand/logo-mark.png",
+  "brand/wordmark-light.png",
+  "brand/logo.png",
   "robots.txt",
+  "sitemap.xml",
 ] as const;
 
 const PLACEHOLDER_PATTERNS: readonly RegExp[] = [
@@ -550,6 +552,17 @@ export function verifySite(options: VerifySiteOptions = {}): VerifyReport {
       const robots = readFileSync(assetPath, "utf8");
       if (!/user-agent:\s*\*/i.test(robots) || !/allow:\s*\//i.test(robots)) {
         errors.push("robots.txt must contain «User-agent: *» and «Allow: /»");
+      }
+      if (!/sitemap:\s*https?:\/\//i.test(robots)) {
+        errors.push("robots.txt must point to an absolute Sitemap URL");
+      }
+    }
+    if (asset === "sitemap.xml") {
+      const sitemap = readFileSync(assetPath, "utf8");
+      for (const route of ["/", "/games/", "/safety/", "/requests/", "/credits/"]) {
+        if (!sitemap.includes(`<loc>`) || !new RegExp(`<loc>https?://[^<]+${route.replace(/\//g, "\\/")}</loc>`).test(sitemap)) {
+          errors.push(`sitemap.xml is missing route ${route}`);
+        }
       }
     }
   }

@@ -298,3 +298,34 @@ Check manually:
    at the pinned GitHub Releases mod assets (or local mirror when configured), and downloaded zips
    match the catalog `sha256`/`size`.
 5. `robots.txt` resolves at `/robots.txt`.
+
+
+## Vercel deployment (recommended)
+
+The website stays in the main `ellinify` repo. `vercel.json` at the repo root configures the whole
+build, so Vercel needs no custom dashboard settings:
+
+- **Framework:** Other (static output)
+- **Install Command:** `bun install --frozen-lockfile` (pinned via `packageManager: bun@1.4.3`)
+- **Build Command:** `bun run site:build` → `payloads:fetch` → `catalog:build` → `astro build`
+- **Output Directory:** `website/dist`
+
+### Steps
+
+1. Push the repo to GitHub (done: `RemiZlatinis/ellinify`).
+2. Go to <https://vercel.com/new>, sign in with GitHub, import `RemiZlatinis/ellinify`.
+3. Leave the detected settings as-is (they come from `vercel.json`; Root Directory is the repo
+   root). No environment variables or secrets are required.
+4. Click **Deploy**. The build downloads the public v0.2.0 payload zips from the mod repos' GitHub
+   Releases, builds the catalog + static site, and serves it on `https://<project>.vercel.app`.
+5. **Canonical URL:** the build resolves `SITE_URL` automatically:
+   `ELLINIFY_SITE_URL` / `SITE_URL` → `VERCEL_PROJECT_PRODUCTION_URL` (production deployment) →
+   `VERCEL_URL` (preview deployment) → `https://ellinify.example` fallback. For a custom domain,
+   add it in Vercel → Project → Settings → Domains and redeploy so canonical/OG/catalog use it (or
+   set `SITE_URL=https://your.domain` explicitly in Project Settings → Environment Variables).
+6. Every push to `main` redeploys production; PRs get preview URLs. `/catalog/v1/catalog.json`,
+   `/downloads/*.zip`, `/sitemap.xml`, `/robots.txt` and `/brand/*` are generated/served
+   automatically with the caching headers in `vercel.json`.
+7. Optional: the app's default catalog URL remains the GitHub `catalog` Release asset; the Vercel
+   site serves a mirror at `https://<project>.vercel.app/catalog/v1/catalog.json`. Switch the app
+   default only if you want the domain to be the single catalog host.

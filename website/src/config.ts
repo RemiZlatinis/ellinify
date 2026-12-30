@@ -10,7 +10,7 @@ export const LOCALE = "el_GR";
 
 export const GITHUB_URL = "https://github.com/RemiZlatinis/ellinify";
 export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
-// TODO(release): point at the real Windows release asset URL once the first release is published.
+// Windows installer is not published yet; link to the releases page until it exists.
 export const WINDOWS_DOWNLOAD_URL = RELEASES_URL;
 export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.0_amd64.AppImage`;
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
@@ -55,8 +55,8 @@ export const SITE_COPY = {
     requests: "Αιτήματα",
     credits: "Ευχαριστίες",
     license: "Άδεια MIT",
-    downloadWindows: "Λήψη για Windows",
-    downloadLinux: "Λήψη για Linux",
+    downloadWindows: "Windows (σύντομα)",
+    downloadLinux: "Λήψη για Linux (AppImage)",
   },
 } as const;
 
@@ -77,9 +77,28 @@ export function normalizeSiteUrl(raw: string): string {
 
 type EnvLike = Record<string, string | undefined>;
 
+function withScheme(host: string): string {
+  return /^https?:\/\//i.test(host) ? host : `https://${host}`;
+}
+
+/**
+ * Canonical site URL resolution:
+ * 1. explicit ELLINIFY_SITE_URL / SITE_URL
+ * 2. Vercel production URL (VERCEL_PROJECT_PRODUCTION_URL when VERCEL_ENV=production)
+ * 3. Vercel deployment URL (VERCEL_URL, previews)
+ * 4. local placeholder default
+ */
 export function resolveSiteUrl(env: EnvLike = process.env): string {
-  const raw = env.ELLINIFY_SITE_URL?.trim();
-  return raw ? normalizeSiteUrl(raw) : DEFAULT_SITE_URL;
+  const explicit = env.ELLINIFY_SITE_URL?.trim() || env.SITE_URL?.trim();
+  if (explicit) return normalizeSiteUrl(explicit);
+  const productionHost = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (productionHost && env.VERCEL_ENV === "production") {
+    return normalizeSiteUrl(withScheme(productionHost));
+  }
+  const deploymentHost = env.VERCEL_URL?.trim();
+  if (deploymentHost) return normalizeSiteUrl(withScheme(deploymentHost));
+  if (productionHost) return normalizeSiteUrl(withScheme(productionHost));
+  return DEFAULT_SITE_URL;
 }
 
 export const SITE_URL = resolveSiteUrl();

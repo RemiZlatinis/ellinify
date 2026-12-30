@@ -53,6 +53,33 @@ describe("site config", () => {
     expect(() => normalizeSiteUrl("not a url")).toThrow();
   });
 
+  test("SITE_URL resolves Vercel environment URLs automatically", () => {
+    expect(
+      resolveSiteUrl({
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "ellinify.vercel.app",
+        VERCEL_URL: "ellinify-abc123.vercel.app",
+      }),
+    ).toBe("https://ellinify.vercel.app");
+    expect(
+      resolveSiteUrl({
+        VERCEL_ENV: "preview",
+        VERCEL_PROJECT_PRODUCTION_URL: "ellinify.vercel.app",
+        VERCEL_URL: "ellinify-abc123.vercel.app",
+      }),
+    ).toBe("https://ellinify-abc123.vercel.app");
+    expect(
+      resolveSiteUrl({
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "https://custom.example/",
+        SITE_URL: "https://explicit.example",
+      }),
+    ).toBe("https://explicit.example");
+    expect(
+      resolveSiteUrl({ SITE_URL: "https://site-env.example/" }),
+    ).toBe("https://site-env.example");
+  });
+
   test("navigation has the five Greek routes", () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual([
       "Αρχική",
@@ -151,19 +178,25 @@ describe("design tokens and shared files", () => {
     expect(css).not.toContain("#135a8a");
   });
 
-  test("brand assets and robots.txt exist", () => {
+  test("brand assets and robots/sitemap endpoints exist", () => {
     for (const asset of [
       "public/brand/og-image.png",
       "public/brand/favicon.svg",
       "public/brand/favicon-32.png",
       "public/brand/apple-touch-icon.png",
       "public/brand/logo-mark.png",
+      "public/brand/wordmark-light.png",
+      "public/brand/logo.png",
     ]) {
       expect(existsSync(join(websiteRoot, asset))).toBe(true);
     }
-    const robots = read("public/robots.txt");
+    const robots = read("src/pages/robots.txt.ts");
     expect(robots).toContain("User-agent: *");
     expect(robots).toContain("Allow: /");
+    expect(robots).toContain("Sitemap:");
+    const sitemap = read("src/pages/sitemap.xml.ts");
+    expect(sitemap).toContain("ROUTES");
+    expect(sitemap).toContain("urlset");
   });
 
   test("BaseLayout contains required SEO, landmarks and font setup", () => {

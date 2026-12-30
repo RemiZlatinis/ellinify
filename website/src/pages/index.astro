@@ -21,12 +21,41 @@ import {
 import { DOWNLOAD_CTA, ROUTES } from "../content/site";
 import { getGames } from "../content/games";
 
+import { GITHUB_URL, LINUX_DOWNLOAD_URL, SITE_URL } from "../config";
+
 const games = getGames();
 const pageDescription =
   "Ελληνικές μεταφράσεις για παιχνίδια PC: το Ellinify εγκαθιστά με ασφάλεια ελληνικό κείμενο σε παιχνίδια Steam, με αντίγραφο ασφαλείας και επαναφορά. Δωρεάν και ανοιχτού κώδικα.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: APP_NAME,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Linux, Windows",
+      description: pageDescription,
+      url: `${SITE_URL}/`,
+      downloadUrl: LINUX_DOWNLOAD_URL,
+      softwareVersion: "0.1.0",
+      license: "https://opensource.org/license/mit",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      sameAs: [GITHUB_URL],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: HOME_FAQ.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+  ],
+};
 ---
 
 <BaseLayout title={APP_NAME} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   <section class="hero" aria-labelledby="hero-title">
     <div class="container hero-inner">
       <div class="hero-copy">
@@ -35,7 +64,7 @@ const pageDescription =
         <p class="hero-tagline">{HOME_HERO.tagline}</p>
         <p class="lead hero-lead">{HOME_HERO.pitch}</p>
         <div class="hero-actions">
-          <DownloadButtons />
+          <DownloadButtons note />
           <Button href={ROUTES.games} variant="ghost">
             {HOME_HERO.secondaryCta}
           </Button>

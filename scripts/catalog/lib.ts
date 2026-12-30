@@ -1002,14 +1002,25 @@ function readExistingMetadata(paths: CatalogPaths): ExistingMetadata | undefined
   return undefined;
 }
 
+function withScheme(host: string): string {
+  return /^https?:\/\//i.test(host) ? host : `https://${host}`;
+}
+
 export function resolveSiteUrl(
   explicit: string | undefined,
   env: Record<string, string | undefined>,
   fallback?: string,
 ): string {
   if (explicit !== undefined) return normalizeSiteUrl(explicit);
-  const envValue = env.ELLINIFY_SITE_URL?.trim();
+  const envValue = env.ELLINIFY_SITE_URL?.trim() || env.SITE_URL?.trim();
   if (envValue !== undefined && envValue.length > 0) return normalizeSiteUrl(envValue);
+  const vercelProduction = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProduction && env.VERCEL_ENV === "production") {
+    return normalizeSiteUrl(withScheme(vercelProduction));
+  }
+  const vercelUrl = env.VERCEL_URL?.trim();
+  if (vercelUrl) return normalizeSiteUrl(withScheme(vercelUrl));
+  if (vercelProduction) return normalizeSiteUrl(withScheme(vercelProduction));
   if (fallback !== undefined) return normalizeSiteUrl(fallback);
   return DEFAULT_SITE_URL;
 }
