@@ -94,7 +94,7 @@ describe("ManageSection installed state and check report", () => {
       await screen.findByRole("heading", { level: 2, name: manageCopy.heading }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(el.status.install.installed)).not.toHaveLength(0);
-    expect(screen.getByText("0.2.0")).toBeInTheDocument();
+    expect(screen.getByText("0.3.0")).toBeInTheDocument();
     expect(screen.getByText(el.status.mode.overlay)).toBeInTheDocument();
     expect(screen.getByText(manageCopy.styleLabel)).toBeInTheDocument();
     expect(screen.getAllByText("Πλήρη ελληνικά").length).toBeGreaterThan(0);

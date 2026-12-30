@@ -140,8 +140,8 @@ describe("routes and configuration wiring", () => {
     expect(DOWNLOAD_COPY.note).toContain("Arch Linux (AUR)");
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
-    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.6_amd64.deb");
-    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.6_x64-setup.exe");
+    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.7_amd64.deb");
+    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.7_x64-setup.exe");
     expect(AUR_PACKAGE_URL).toBe("https://aur.archlinux.org/packages/ellinify-bin");
   });
 
@@ -311,8 +311,8 @@ describe("game data from generated catalog", () => {
     expect(som!.titleEl).toBe("Middle-earth: Shadow of Mordor");
     expect(sow!.title).toBe("Middle-earth™: Shadow of War™");
     expect(sow!.titleEl).toBe("Middle-earth: Shadow of War");
-    expect(som!.modVersion).toBe("0.2.0");
-    expect(sow!.modVersion).toBe("0.2.0");
+    expect(som!.modVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(som!.modVersion).toBe(sow!.modVersion);
     expect(som!.summaryEl.length).toBeGreaterThan(10);
     expect(sow!.summaryEl.length).toBeGreaterThan(10);
 
@@ -760,7 +760,6 @@ describe("built pages", () => {
     expect(text).toContain("68.547");
     expect(text).toContain("Πλήρη ελληνικά");
     expect(text).toContain("Μόνο υπότιτλοι & διάλογοι");
-    expect(text).toContain("0.2.0");
     expect(text).toContain("Δεν περιλαμβάνονται αρχεία του παιχνιδιού");
     expect(text).toContain("Δεν βρίσκεις το παιχνίδι σου;");
     const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));

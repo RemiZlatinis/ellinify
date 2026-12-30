@@ -149,29 +149,25 @@ fn real_source_mods_match_the_contract_and_payload_files() {
         assert_eq!(digest, entry.sha256, "{} sha256", entry.archive);
     }
 
-    for (source_mod, expected_game, expected_payload_id, expected_archive) in [
-        (
-            &som,
-            SOM_ID,
-            PAYLOAD_SOM_ID,
-            "shadow-of-mordor-greek-0.2.0.zip",
-        ),
-        (
-            &sow,
-            SOW_ID,
-            PAYLOAD_SOW_ID,
-            "shadow-of-war-greek-0.2.0.zip",
-        ),
+    for (source_mod, expected_game, expected_payload_id) in [
+        (&som, SOM_ID, PAYLOAD_SOM_ID),
+        (&sow, SOW_ID, PAYLOAD_SOW_ID),
     ] {
+        let expected_version = source_mod.version.to_string();
+        let expected_archive = format!("{expected_payload_id}-{expected_version}.zip");
         assert_eq!(source_mod.schema_version, 1);
         assert_eq!(source_mod.game_id, expected_game);
         assert_eq!(source_mod.id, "greek-el");
         assert_eq!(source_mod.name_el, "Ελληνικά (Κείμενο)");
-        assert_eq!(source_mod.version.to_string(), "0.2.0");
-        assert!(source_mod.payload.url.as_deref().is_some_and(|url| url
-            .starts_with("https://github.com/")
-            && url.ends_with(expected_archive)));
-        assert_eq!(source_mod.released_at.to_string(), "2026-12-29");
+        assert!(source_mod.version.to_string().matches('.').count() >= 2);
+        assert!(source_mod
+            .payload
+            .url
+            .as_deref()
+            .is_some_and(|url| url.starts_with("https://github.com/")
+                && url.ends_with(&expected_archive)
+                && url.contains(&format!("/releases/download/v{expected_version}/"))));
+        assert_eq!(source_mod.released_at.to_string().len(), 10);
         assert_eq!(source_mod.payload.id, expected_payload_id);
         assert_eq!(source_mod.payload.archive, expected_archive);
         assert_eq!(source_mod.recipe.kind, RecipeKind::Overlay);
@@ -185,11 +181,14 @@ fn real_source_mods_match_the_contract_and_payload_files() {
             format!("catalog/credits/{expected_game}.md")
         );
         assert_eq!(source_mod.license, "Fan-made localization (see credits)");
-        assert_eq!(source_mod.changelog_el.len(), 2);
-        assert_eq!(source_mod.changelog_el[0].version.to_string(), "0.2.0");
-        assert_eq!(source_mod.changelog_el[0].date.to_string(), "2026-12-29");
+        assert!(source_mod.changelog_el.len() >= 2);
+        assert_eq!(source_mod.changelog_el[0].version, source_mod.version);
+        assert_eq!(source_mod.changelog_el[0].date, source_mod.released_at);
         assert!(!source_mod.changelog_el[0].items_el.is_empty());
-        assert_eq!(source_mod.changelog_el[1].version.to_string(), "0.1.0");
+        assert!(source_mod
+            .changelog_el
+            .iter()
+            .any(|entry| entry.version.to_string() == "0.1.0"));
         assert_eq!(source_mod.recipe.styles.len(), 2);
         assert_eq!(source_mod.recipe.styles[0].id, "full");
         assert_eq!(source_mod.recipe.styles[1].id, "subtitles");
@@ -410,26 +409,32 @@ fn real_source_entries_compile_to_a_valid_remote_catalog() {
     assert_eq!(catalog.games[0].id, SOM_ID);
     assert_eq!(catalog.games[1].id, SOW_ID);
 
-    let som_mod = &catalog.games[0].mods[0];
+    let built_som = &catalog.games[0].mods[0];
     assert_eq!(
-        som_mod.payload.url,
-        "https://ellinify.example/downloads/shadow-of-mordor-greek-0.2.0.zip"
+        built_som.payload.url,
+        format!(
+            "{site_url}/downloads/{PAYLOAD_SOM_ID}-{}.zip",
+            som_mod.version
+        )
     );
-    assert_eq!(som_mod.payload.files.len(), 6);
+    assert_eq!(built_som.payload.files.len(), 6);
     assert_eq!(
-        som_mod.recipe.styles[0]
+        built_som.recipe.styles[0]
             .compat_archive_mode
             .as_ref()
             .unwrap()
             .kind,
         CompatArchiveKind::SomArchive
     );
-    let sow_mod = &catalog.games[1].mods[0];
+    let built_sow = &catalog.games[1].mods[0];
     assert_eq!(
-        sow_mod.payload.url,
-        "https://ellinify.example/downloads/shadow-of-war-greek-0.2.0.zip"
+        built_sow.payload.url,
+        format!(
+            "{site_url}/downloads/{PAYLOAD_SOW_ID}-{}.zip",
+            sow_mod.version
+        )
     );
-    assert_eq!(sow_mod.payload.files.len(), 5);
+    assert_eq!(built_sow.payload.files.len(), 5);
 
     // The resolved JSON is also valid when serialized/parsed through serde again.
     let roundtrip = serde_json::to_value(catalog.built()).expect("serialize built catalog");

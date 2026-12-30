@@ -49,7 +49,7 @@ fn archive_mode_install_check_restore_som() {
     );
     assert_eq!(events.last().unwrap().percent, 100);
     assert_eq!(result.game_id, SOM);
-    assert_eq!(result.version, "0.2.0");
+    assert_eq!(result.version, common::repo_mod_version(SOM));
     assert!(
         result.check.ok,
         "archive check failed: {:?}",
@@ -72,7 +72,10 @@ fn archive_mode_install_check_restore_som() {
     let mod_state = &game(&result.state, SOM).mods[0].install_state;
     assert_eq!(mod_state.status, InstallStatus::Installed);
     assert_eq!(mod_state.mode, Some(InstallMode::Archive));
-    assert_eq!(mod_state.installed_version.as_deref(), Some("0.2.0"));
+    assert_eq!(
+        mod_state.installed_version.as_deref(),
+        Some(common::repo_mod_version(SOM).as_str())
+    );
     assert!(mod_state.check.as_ref().is_some_and(|check| check.ok));
     assert_eq!(
         fs::read(game_dir.join("x64/default.archcfg")).unwrap(),

@@ -92,93 +92,51 @@ afterEach(() => {
 });
 
 describe("library flow refinements", () => {
-  it("disables candidate radios and navigation buttons while a detection refresh is pending", async () => {
+  it("keeps tiles navigable while the header refresh is busy", async () => {
     const base = await mockGetAppState();
-    const state = clone(base);
-    const som = state.games.find((game) => game.id === SOM);
-    if (!som) throw new Error("missing SOM fixture");
-    som.install.detections = [
-      { path: MOCK_SOM_PATH, source: "steam", valid: true, problems: [] },
-      { path: "/games/ShadowOfMordorAlt", source: "steam", valid: true, problems: [] },
-    ];
-    som.install.active = som.install.detections[0] ?? null;
-
     let resolveRefresh!: (view: AppStateView) => void;
     setApiAdapter(
       createStubAdapter({
-        getAppState: async () => clone(state),
+        getAppState: async () => clone(base),
+        refreshCatalog: async () => clone(base),
         refreshDetection: () =>
           new Promise<AppStateView>((resolvePromise) => {
             resolveRefresh = resolvePromise;
           }),
       }),
     );
-
+    const onOpenGame = vi.fn();
     const user = userEvent.setup();
-    renderLibrary();
+    renderLibrary(onOpenGame);
     const somCard = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-    const sowCard = screen.getByRole("article", { name: /Shadow of War/ });
-    const radios = within(somCard).getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect(radios[0]).not.toBeDisabled();
+    const header = document.querySelector<HTMLElement>(".library-header");
+    if (!header) throw new Error("missing header");
 
-    await user.click(within(somCard).getByRole("button", { name: el.common.checkAgain }));
+    await user.click(within(header).getByRole("button", { name: el.common.checkAgain }));
+    const busy = await within(header).findByRole("button", {
+      name: libraryCopy.refreshingDetection,
+    });
+    expect(busy).toBeDisabled();
 
-    // While busy: radios, primary navigation and details must be inert.
-    expect(radios[0]).toBeDisabled();
-    expect(radios[1]).toBeDisabled();
-    expect(within(somCard).getByRole("button", { name: el.common.install })).toBeDisabled();
-    expect(within(sowCard).getByRole("button", { name: libraryCopy.details })).toBeDisabled();
+    await user.click(within(somCard).getByRole("button"));
+    expect(onOpenGame).toHaveBeenCalledWith(SOM);
 
     await act(async () => {
-      resolveRefresh(clone(state));
+      resolveRefresh(clone(base));
       await Promise.resolve();
     });
-
-    await waitFor(() => expect(radios[0]).not.toBeDisabled());
-    expect(within(somCard).getByRole("button", { name: el.common.install })).not.toBeDisabled();
+    await waitFor(() =>
+      expect(within(header).getByRole("button", { name: el.common.checkAgain })).not.toBeDisabled(),
+    );
   });
 
-  it("moves focus to the change-folder button after resetting a manual override", async () => {
-    const user = userEvent.setup();
-    renderLibrary();
-    const somCard = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-
-    setMockPickedFolder("/games/OtherMordor");
-    await user.click(within(somCard).getByRole("button", { name: el.common.changeFolder }));
-    await waitFor(() => expect(within(somCard).getByText("/games/OtherMordor")).toBeInTheDocument());
-
-    await user.click(within(somCard).getByRole("button", { name: el.common.autoDetect }));
-
-    expect(await within(somCard).findByText(libraryCopy.resetDone)).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: el.common.changeFolder })).toHaveFocus();
-  });
-
-  it("supports keyboard selection in the candidate chooser and styles focus-visible", async () => {
-    const base = await mockGetAppState();
-    const state = clone(base);
-    const som = state.games.find((game) => game.id === SOM);
-    if (!som) throw new Error("missing SOM fixture");
-    som.install.detections = [
-      { path: MOCK_SOM_PATH, source: "steam", valid: true, problems: [] },
-      { path: "/games/ShadowOfMordorAlt", source: "steam", valid: true, problems: [] },
-    ];
-    som.install.active = som.install.detections[0] ?? null;
-    setApiAdapter(createStubAdapter({ getAppState: async () => clone(state) }));
-
-    const user = userEvent.setup();
-    renderLibrary();
-    const somCard = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-    const radios = within(somCard).getAllByRole("radio");
-    expect(radios[0]).toBeChecked();
-
-    (radios[0] as HTMLElement).focus();
-    await user.keyboard("{ArrowDown}");
-    expect(radios[1]).toBeChecked();
-
+  it("styles poster tiles with hover/focus feedback and reduced-motion fallbacks", () => {
     const css = readFileSync(resolve(process.cwd(), "src/features/library/library.css"), "utf8");
-    expect(css).toMatch(/\.library-chooser__option:has\(input:focus-visible\)/);
-    expect(css).toMatch(/\.library-chooser__option:has\(input:disabled\)/);
+    expect(css).toMatch(
+      /\.library-tile__button:focus-visible \.library-tile__art-wrap\s*\{[^}]*outline:\s*2px solid var\(--color-focus\)/s,
+    );
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+    expect(css).toMatch(/\.library-tile__button:hover \.library-tile__art-wrap/);
   });
 });
 

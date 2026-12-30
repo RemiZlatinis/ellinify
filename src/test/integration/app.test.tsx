@@ -79,14 +79,12 @@ describe("full app flow: library → install → manage check → restore", () =
     const sowCard = screen.getByRole("article", { name: /Shadow of War/ });
 
     expect(within(somCard).getByText(el.status.install.not_installed)).toBeInTheDocument();
-    expect(within(somCard).getByText(MOCK_SOM_PATH)).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: el.common.install })).toBeEnabled();
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.chooseFolder })).toBeEnabled();
+    expect(within(sowCard).getByText(el.status.install.not_installed)).toBeInTheDocument();
 
-    // Open the SoM game page from the library card.
-    await user.click(within(somCard).getByRole("button", { name: el.common.install }));
+    // Open the SoM game page from the library tile.
+    await user.click(within(somCard).getByRole("button"));
     expect(await screen.findByRole("heading", { level: 1, name: SOM_TITLE })).toBeInTheDocument();
+    expect(screen.getByText(MOCK_SOM_PATH)).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: el.a11y.safetyPanel }),
     ).toBeInTheDocument();
@@ -191,42 +189,45 @@ describe("full app flow: library → install → manage check → restore", () =
 });
 
 describe("manual folder flow", () => {
-  it("handles invalid pick, cancel and valid pick on the Shadow of War card", async () => {
+  it("handles invalid pick, cancel and valid pick on the Shadow of War game page", async () => {
     const user = userEvent.setup();
     renderApp();
 
     const sowCard = await screen.findByRole("article", { name: /Shadow of War/ });
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
+    await user.click(within(sowCard).getByRole("button"));
+    expect(await screen.findByRole("heading", { level: 1, name: SOW_TITLE })).toBeInTheDocument();
+    expect(screen.getByText(gameCopy.location.notFoundPath)).toBeInTheDocument();
+    const locationCard = () =>
+      screen.getByRole("region", { name: gameCopy.location.heading });
+    const locationFolderButton = () =>
+      within(locationCard()).getByRole("button", { name: el.common.chooseFolder });
 
     // Invalid picked folder → inline Greek error, state unchanged.
     setMockPickedFolder(MOCK_INVALID_PATH);
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
-    expect(
-      await within(sowCard).findByText(el.errors.GAME_DIR_INVALID.title),
-    ).toBeInTheDocument();
-    expect(within(sowCard).getByText(el.errors.GAME_DIR_INVALID.message)).toBeInTheDocument();
-    expect(within(sowCard).getByText(el.errors.GAME_DIR_INVALID.hint)).toBeInTheDocument();
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-    expect(within(sowCard).queryByText(libraryCopy.manualNote)).toBeNull();
+    await user.click(locationFolderButton());
+    expect(await screen.findByText(el.errors.GAME_DIR_INVALID.title)).toBeInTheDocument();
+    expect(screen.getByText(el.errors.GAME_DIR_INVALID.message)).toBeInTheDocument();
+    expect(screen.getByText(el.errors.GAME_DIR_INVALID.hint)).toBeInTheDocument();
+    expect(screen.getByText(gameCopy.location.notFoundPath)).toBeInTheDocument();
+    expect(screen.queryByText(gameCopy.location.manualNote)).toBeNull();
 
     // Cancelled picker → no message, state unchanged.
     setMockPickedFolder(null);
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
+    await user.click(locationFolderButton());
     await waitFor(() =>
-      expect(within(sowCard).queryByText(el.errors.GAME_DIR_INVALID.title)).toBeNull(),
+      expect(screen.queryByText(el.errors.GAME_DIR_INVALID.title)).toBeNull(),
     );
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-    expect(within(sowCard).queryByText(libraryCopy.manualNote)).toBeNull();
-    expect(within(sowCard).queryByText(MOCK_SOW_PATH)).toBeNull();
+    expect(screen.getByText(gameCopy.location.notFoundPath)).toBeInTheDocument();
+    expect(screen.queryByText(gameCopy.location.manualNote)).toBeNull();
+    expect(screen.queryByText(MOCK_SOW_PATH)).toBeNull();
 
-    // Valid picked folder → card becomes ready.
+    // Valid picked folder → page becomes ready.
     setMockPickedFolder(MOCK_SOW_PATH);
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
-    expect(await within(sowCard).findByText(MOCK_SOW_PATH)).toBeInTheDocument();
-    expect(within(sowCard).getByText(libraryCopy.manualNote)).toBeInTheDocument();
-    expect(within(sowCard).getByText("Πηγή: Χειροκίνητο")).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.install })).toBeEnabled();
-    expect(within(sowCard).queryByText(libraryCopy.noFolder)).toBeNull();
+    await user.click(locationFolderButton());
+    expect(await screen.findByText(MOCK_SOW_PATH)).toBeInTheDocument();
+    expect(screen.getByText(gameCopy.location.manualNote)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: el.common.install })).toBeEnabled();
+    expect(screen.queryByText(gameCopy.location.notFoundPath)).toBeNull();
   });
 });
 
@@ -242,7 +243,7 @@ describe("legacy install flow", () => {
     expect(
       within(somCard).getByText(el.status.install.legacy_installed),
     ).toBeInTheDocument();
-    await user.click(within(somCard).getByRole("button", { name: el.common.manage }));
+    await user.click(within(somCard).getByRole("button"));
 
     expect(await screen.findByRole("heading", { level: 1, name: SOM_TITLE })).toBeInTheDocument();
     expect(screen.getByText(gameCopy.legacy.heading)).toBeInTheDocument();
@@ -544,7 +545,7 @@ describe("navigation and footer wiring", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByText(`${el.app.versionLabel} 0.1.6`)).toBeInTheDocument();
+    expect(screen.getByText(`${el.app.versionLabel} 0.1.7`)).toBeInTheDocument();
     expect(
       screen.getByText(`${el.common.catalogSource}: ${el.status.catalogSource.remote}`),
     ).toBeInTheDocument();
@@ -573,7 +574,7 @@ describe("navigation and footer wiring", () => {
 
     // Open a game page and go back with the page back button.
     const somCard = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-    await user.click(within(somCard).getByRole("button", { name: el.common.install }));
+    await user.click(within(somCard).getByRole("button"));
     expect(await screen.findByRole("heading", { level: 1, name: SOM_TITLE })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: el.nav.games })).toHaveAttribute(
       "aria-current",
@@ -592,7 +593,7 @@ describe("Greek-only UI", () => {
     await screen.findByRole("article", { name: /Shadow of Mordor/ });
     expectGreekVisibleText();
     expectButtonsGreek();
-    expect(screen.getByRole("button", { name: el.common.install })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Shadow of Mordor/ })).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: el.common.checkAgain }).length,
     ).toBeGreaterThan(0);

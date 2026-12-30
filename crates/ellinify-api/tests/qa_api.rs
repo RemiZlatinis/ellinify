@@ -108,7 +108,7 @@ fn install_flow_progress_contracts_and_restore_via_api() {
     );
     assert_eq!(result.game_id, SOM);
     assert_eq!(result.mod_id, "greek-el");
-    assert_eq!(result.version, "0.2.0");
+    assert_eq!(result.version, common::repo_mod_version(SOM));
     assert!(result.check.ok);
     assert_eq!(
         result

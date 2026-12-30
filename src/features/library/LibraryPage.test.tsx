@@ -4,9 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { el } from "@/i18n/el";
 import { resetApiAdapter, setApiAdapter, type ApiAdapter } from "@/lib/api";
 import {
-  MOCK_INVALID_PATH,
   MOCK_SOM_PATH,
-  MOCK_SOW_PATH,
   mockGetAppState,
   mockRefreshDetection,
   resetMock,
@@ -62,6 +60,10 @@ async function findCard(name: RegExp) {
   return screen.findByRole("article", { name });
 }
 
+function tileButton(card: HTMLElement) {
+  return within(card).getByRole("button");
+}
+
 beforeEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -78,7 +80,7 @@ afterEach(() => {
 });
 
 describe("LibraryPage loading and catalog states", () => {
-  it("shows loading skeletons, then renders detected and missing games", async () => {
+  it("shows loading skeletons, then renders poster tiles with cover art and status", async () => {
     const base = await mockGetAppState();
     let resolveLoad!: (view: AppStateView) => void;
     setApiAdapter(
@@ -100,26 +102,34 @@ describe("LibraryPage loading and catalog states", () => {
     });
 
     const somCard = await findCard(/Shadow of Mordor/);
-    const bannerImg = somCard.querySelector("img.library-card__art");
-    expect(bannerImg).not.toBeNull();
-    expect(bannerImg?.getAttribute("src")).toBeTruthy();
-    expect(within(somCard).getByRole("heading", { level: 2, name: /Shadow of Mordor/ })).toBeInTheDocument();
-    expect(
-      within(somCard).getByText("Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam)."),
-    ).toBeInTheDocument();
-    expect(within(somCard).getByText("Windows")).toBeInTheDocument();
-    expect(within(somCard).getByText("Linux")).toBeInTheDocument();
-    expect(within(somCard).getByText("Steam")).toBeInTheDocument();
+    const cover = somCard.querySelector("img.library-tile__art");
+    expect(cover).not.toBeNull();
+    expect(cover?.getAttribute("src")).toBeTruthy();
+    expect(within(somCard).getByText("Middle-earth: Shadow of Mordor")).toBeInTheDocument();
     expect(within(somCard).getByText(el.status.install.not_installed)).toBeInTheDocument();
-    expect(within(somCard).getByText(MOCK_SOM_PATH)).toBeInTheDocument();
-    expect(within(somCard).getByLabelText(el.a11y.sourceBadge)).toHaveTextContent("Πηγή: Steam");
-    expect(within(somCard).getByRole("button", { name: el.common.install })).toBeInTheDocument();
+    // Listing shows only the tile; summaries, paths, chips and actions live on the game page.
+    expect(within(somCard).queryByText(MOCK_SOM_PATH)).not.toBeInTheDocument();
+    expect(within(somCard).queryByRole("button", { name: el.common.chooseFolder })).not.toBeInTheDocument();
+    expect(within(somCard).queryByRole("button", { name: el.common.changeFolder })).not.toBeInTheDocument();
+    expect(within(somCard).queryByText("Windows")).not.toBeInTheDocument();
+    expect(within(somCard).getAllByRole("button")).toHaveLength(1);
 
     const sowCard = await findCard(/Shadow of War/);
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-    expect(within(sowCard).getByText(libraryCopy.noFolderHelper)).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.chooseFolder })).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: libraryCopy.details })).toBeInTheDocument();
+    expect(within(sowCard).getByText("Middle-earth: Shadow of War")).toBeInTheDocument();
+    expect(within(sowCard).getByText(el.status.install.not_installed)).toBeInTheDocument();
+  });
+
+  it("opens the game page when a tile is clicked or activated from the keyboard", async () => {
+    const { user, onOpenGame } = renderLibrary();
+    const somCard = await findCard(/Shadow of Mordor/);
+    const sowCard = await findCard(/Shadow of War/);
+
+    await user.click(tileButton(somCard));
+    expect(onOpenGame).toHaveBeenCalledWith(SOM);
+
+    tileButton(sowCard).focus();
+    await user.keyboard("{Enter}");
+    expect(onOpenGame).toHaveBeenCalledWith(SOW);
   });
 
   it("shows the stale cached catalog banner and recovers on retry", async () => {
@@ -246,158 +256,25 @@ describe("LibraryPage loading and catalog states", () => {
   });
 });
 
-describe("LibraryPage manual folder flow", () => {
-  it("lets a not-found game pick a valid folder and becomes ready", async () => {
-    const { user } = renderLibrary();
-    const sowCard = await findCard(/Shadow of War/);
-    setMockPickedFolder(MOCK_SOW_PATH);
-
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
-
-    await waitFor(() => expect(within(sowCard).getByText(MOCK_SOW_PATH)).toBeInTheDocument());
-    expect(within(sowCard).getByLabelText(el.a11y.sourceBadge)).toHaveTextContent("Πηγή: Χειροκίνητο");
-    expect(within(sowCard).getByText(libraryCopy.manualNote)).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.autoDetect })).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.install })).toBeInTheDocument();
-    expect(within(sowCard).getByRole("button", { name: el.common.changeFolder })).toBeInTheDocument();
-  });
-
-  it("leaves the game unchanged when the picker is cancelled", async () => {
-    const { user } = renderLibrary();
-    const sowCard = await findCard(/Shadow of War/);
-    setMockPickedFolder(null);
-
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
-
-    await waitFor(() =>
-      expect(within(sowCard).getByRole("button", { name: el.common.chooseFolder })).not.toBeDisabled(),
-    );
-    expect(within(sowCard).queryByRole("alert")).not.toBeInTheDocument();
-    expect(within(sowCard).queryByText(MOCK_SOW_PATH)).not.toBeInTheDocument();
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-  });
-
-  it("shows a Greek inline error for an invalid picked folder", async () => {
-    const { user } = renderLibrary();
-    const sowCard = await findCard(/Shadow of War/);
-    setMockPickedFolder(MOCK_INVALID_PATH);
-
-    await user.click(within(sowCard).getByRole("button", { name: el.common.chooseFolder }));
-
-    const alert = await within(sowCard).findByRole("alert");
-    expect(alert).toHaveTextContent(el.errors.GAME_DIR_INVALID.title);
-    expect(alert).toHaveTextContent(el.errors.GAME_DIR_INVALID.message);
-    expect(alert).toHaveTextContent(el.errors.GAME_DIR_INVALID.hint);
-    expect(within(alert).getByText(el.common.technicalDetails)).toBeInTheDocument();
-    expect(within(sowCard).getByText(libraryCopy.noFolder)).toBeInTheDocument();
-    expect(within(sowCard).queryByText(libraryCopy.manualNote)).not.toBeInTheDocument();
-  });
-
-  it("offers candidate chooser for multiple detections and saves the manual choice", async () => {
-    const base = await mockGetAppState();
-    const secondPath = "/games/ShadowOfMordorAlt";
-    const initial = clone(base);
-    const som = initial.games.find((game) => game.id === SOM);
-    if (!som) throw new Error("missing SOM fixture");
-    som.install.detections = [
-      { path: MOCK_SOM_PATH, source: "steam", valid: true, problems: [] },
-      { path: secondPath, source: "steam", valid: true, problems: [] },
-    ];
-    som.install.active = som.install.detections[0] ?? null;
-    let current = initial;
-    const setCalls: { gameId: string; path: string }[] = [];
-
-    setApiAdapter(
-      createStubAdapter({
-        getAppState: async () => clone(current),
-        setManualGameDir: async (gameId, path) => {
-          setCalls.push({ gameId, path });
-          const next = clone(current);
-          const game = next.games.find((item) => item.id === gameId);
-          if (!game) throw new Error("missing game");
-          game.install.manualPath = path;
-          game.install.active = {
-            path,
-            source: "manual",
-            valid: true,
-            problems: [],
-          };
-          game.install.status = "ok";
-          current = next;
-          return clone(next);
-        },
-      }),
-    );
-
-    const { user } = renderLibrary();
-    const somCard = await findCard(/Shadow of Mordor/);
-    expect(within(somCard).getByText(libraryCopy.candidatesTitle)).toBeInTheDocument();
-    expect(within(somCard).getByText(libraryCopy.candidatesBody)).toBeInTheDocument();
-    expect(within(somCard).getAllByText(MOCK_SOM_PATH).length).toBeGreaterThanOrEqual(1);
-    expect(within(somCard).getByText(secondPath)).toBeInTheDocument();
-    expect(within(somCard).getAllByText(libraryCopy.candidateValid)).toHaveLength(2);
-
-    const radios = within(somCard).getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect(radios[0]).toBeChecked();
-    await user.click(radios[1] as HTMLElement);
-    await user.click(within(somCard).getByRole("button", { name: libraryCopy.candidateConfirm }));
-
-    await waitFor(() => expect(setCalls).toEqual([{ gameId: SOM, path: secondPath }]));
-    await waitFor(() => expect(within(somCard).getByText(libraryCopy.manualNote)).toBeInTheDocument());
-    expect(within(somCard).getByLabelText(el.a11y.sourceBadge)).toHaveTextContent("Πηγή: Χειροκίνητο");
-    expect(within(somCard).getAllByText(secondPath).length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("resets a manual override back to automatic detection", async () => {
-    const { user } = renderLibrary();
-    const somCard = await findCard(/Shadow of Mordor/);
-    setMockPickedFolder("/games/OtherMordor");
-
-    await user.click(within(somCard).getByRole("button", { name: el.common.changeFolder }));
-    await waitFor(() => expect(within(somCard).getByText("/games/OtherMordor")).toBeInTheDocument());
-    expect(within(somCard).getByText(libraryCopy.manualNote)).toBeInTheDocument();
-
-    await user.click(within(somCard).getByRole("button", { name: el.common.autoDetect }));
-
-    await waitFor(() => expect(within(somCard).getByText(MOCK_SOM_PATH)).toBeInTheDocument());
-    expect(within(somCard).getByText(libraryCopy.resetDone)).toBeInTheDocument();
-    expect(within(somCard).queryByText(libraryCopy.manualNote)).not.toBeInTheDocument();
-    expect(within(somCard).getByLabelText(el.a11y.sourceBadge)).toHaveTextContent("Πηγή: Steam");
-  });
-
-  it("shows the invalid-folder state with chooser and reset actions", async () => {
-    resetMock("invalid-manual");
-    renderLibrary();
-    const somCard = await findCard(/Shadow of Mordor/);
-
-    expect(within(somCard).getByText(libraryCopy.invalidFolder)).toBeInTheDocument();
-    expect(within(somCard).getByText(libraryCopy.invalidFolderHelper)).toBeInTheDocument();
-    expect(within(somCard).getByText(MOCK_INVALID_PATH)).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: el.common.chooseFolder })).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: el.common.autoDetect })).toBeInTheDocument();
-  });
-});
-
-describe("LibraryPage status pills and actions", () => {
-  it.each<[MockScenario, string, string]>([
-    ["installed", el.status.install.installed, el.common.manage],
-    ["needs-repair", el.status.install.needs_repair, el.common.repair],
-    ["legacy", el.status.install.legacy_installed, el.common.manage],
-    ["backup-damaged", el.status.install.backup_damaged, el.common.manage],
-    ["foreign-overlay", el.status.install.foreign_overlay, el.common.manage],
-  ])("scenario %s shows the status pill and primary action", async (scenario, label, action) => {
+describe("LibraryPage status pills and tile actions", () => {
+  it.each<[MockScenario, string]>([
+    ["installed", el.status.install.installed],
+    ["update-available", el.status.install.update_available],
+    ["needs-repair", el.status.install.needs_repair],
+    ["legacy", el.status.install.legacy_installed],
+    ["backup-damaged", el.status.install.backup_damaged],
+    ["foreign-overlay", el.status.install.foreign_overlay],
+  ])("scenario %s shows the status pill and opens the game page", async (scenario, label) => {
     resetMock(scenario);
     const { user, onOpenGame } = renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
 
     expect(within(somCard).getByText(label)).toBeInTheDocument();
-    const primary = within(somCard).getByRole("button", { name: action });
-    await user.click(primary);
+    await user.click(tileButton(somCard));
     expect(onOpenGame).toHaveBeenCalledWith(SOM);
   });
 
-  it("disables the primary action for unsupported games", async () => {
+  it("shows the status pill for unsupported games and keeps the tile clickable", async () => {
     const base = await mockGetAppState();
     const state = clone(base);
     const som = state.games.find((game) => game.id === SOM);
@@ -407,69 +284,56 @@ describe("LibraryPage status pills and actions", () => {
     mod.installState.status = "unsupported";
     setApiAdapter(createStubAdapter({ getAppState: async () => state }));
 
-    renderLibrary();
-    const somCard = await findCard(/Shadow of Mordor/);
-    expect(within(somCard).getAllByText(el.status.install.unsupported)).toHaveLength(2);
-    expect(
-      within(somCard).getByRole("button", { name: el.status.install.unsupported }),
-    ).toBeDisabled();
-    expect(within(somCard).getByText(libraryCopy.unsupportedHelper)).toBeInTheDocument();
-  });
-
-  it("opens the game page from the primary action and details link", async () => {
     const { user, onOpenGame } = renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
-    await user.click(within(somCard).getByRole("button", { name: el.common.install }));
+    expect(within(somCard).getByText(el.status.install.unsupported)).toBeInTheDocument();
+    await user.click(tileButton(somCard));
     expect(onOpenGame).toHaveBeenCalledWith(SOM);
-
-    const sowCard = await findCard(/Shadow of War/);
-    await user.click(within(sowCard).getByRole("button", { name: libraryCopy.details }));
-    expect(onOpenGame).toHaveBeenCalledWith(SOW);
   });
 
-  it("refreshes detection from the header and card buttons and disables actions while busy", async () => {
+  it("refreshes catalog and detection from the header check button and shows the busy state", async () => {
     const base = await mockGetAppState();
-    let resolveRefresh!: (view: AppStateView) => void;
-    const refreshSpy = vi.fn(
+    let resolveDetection!: (view: AppStateView) => void;
+    const catalogSpy = vi.fn(async () => clone(base));
+    const detectionSpy = vi.fn(
       () =>
         new Promise<AppStateView>((resolve) => {
-          resolveRefresh = resolve;
+          resolveDetection = resolve;
         }),
     );
     setApiAdapter(
       createStubAdapter({
         getAppState: async () => base,
-        refreshDetection: refreshSpy,
+        refreshCatalog: catalogSpy,
+        refreshDetection: detectionSpy,
       }),
     );
 
     const { user } = renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
-    const sowCard = await findCard(/Shadow of War/);
 
     const header = document.querySelector<HTMLElement>(".library-header");
     if (!header) throw new Error("missing header");
     await user.click(within(header).getByRole("button", { name: el.common.checkAgain }));
-    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(catalogSpy).toHaveBeenCalledTimes(1);
+    expect(detectionSpy).toHaveBeenCalledTimes(1);
 
-    const busyButton = await within(somCard).findByRole("button", {
+    const busyButton = await within(header).findByRole("button", {
       name: libraryCopy.refreshingDetection,
     });
     expect(busyButton).toBeDisabled();
     expect(busyButton).toHaveAttribute("aria-busy", "true");
-    expect(within(sowCard).getByRole("button", { name: el.common.chooseFolder })).toBeDisabled();
 
     await act(async () => {
-      resolveRefresh(base);
+      resolveDetection(clone(base));
       await Promise.resolve();
     });
     await waitFor(() =>
-      expect(within(somCard).getByRole("button", { name: el.common.checkAgain })).not.toBeDisabled(),
+      expect(within(header).getByRole("button", { name: el.common.checkAgain })).not.toBeDisabled(),
     );
 
-    refreshSpy.mockImplementation(async () => base);
-    await user.click(within(somCard).getByRole("button", { name: el.common.checkAgain }));
-    expect(refreshSpy).toHaveBeenCalledTimes(2);
+    // Tile navigation stays available during the refresh.
+    await user.click(tileButton(somCard));
   });
 
   it("shows a Greek inline error when detection refresh fails", async () => {
@@ -480,14 +344,17 @@ describe("LibraryPage status pills and actions", () => {
     setApiAdapter(
       createStubAdapter({
         getAppState: async () => base,
+        refreshCatalog: async () => clone(base),
         refreshDetection: refreshSpy,
       }),
     );
 
     const { user } = renderLibrary();
-    const somCard = await findCard(/Shadow of Mordor/);
-    await user.click(within(somCard).getByRole("button", { name: el.common.checkAgain }));
-    expect(await within(somCard).findByText(libraryCopy.refreshFailed)).toBeInTheDocument();
+    await findCard(/Shadow of Mordor/);
+    const header = document.querySelector<HTMLElement>(".library-header");
+    if (!header) throw new Error("missing header");
+    await user.click(within(header).getByRole("button", { name: el.common.checkAgain }));
+    expect(await screen.findByText(libraryCopy.refreshFailed)).toBeInTheDocument();
   });
 });
 
@@ -528,29 +395,7 @@ describe("LibraryPage updates", () => {
     );
   });
 
-  it("refreshes the catalog together with detection from the header check button", async () => {
-    const base = await mockGetAppState();
-    const catalogSpy = vi.fn(async () => clone(base));
-    const detectionSpy = vi.fn(async () => clone(base));
-    setApiAdapter(
-      createStubAdapter({
-        getAppState: async () => base,
-        refreshCatalog: catalogSpy,
-        refreshDetection: detectionSpy,
-      }),
-    );
-
-    const { user } = renderLibrary();
-    await findCard(/Shadow of Mordor/);
-    const header = document.querySelector<HTMLElement>(".library-header");
-    if (!header) throw new Error("missing header");
-    await user.click(within(header).getByRole("button", { name: el.common.checkAgain }));
-
-    await waitFor(() => expect(catalogSpy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(detectionSpy).toHaveBeenCalledTimes(1));
-  });
-
-  it("shows the update banner with count and hides it when no updates exist", async () => {
+  it("shows the update banner and tile badge, and hides them when no updates exist", async () => {
     resetMock("default");
     const { unmount } = render(
       <AppStateProvider>
@@ -567,52 +412,12 @@ describe("LibraryPage updates", () => {
     renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
     expect(within(somCard).getByText(el.status.install.update_available)).toBeInTheDocument();
-    expect(within(somCard).getByText(libraryCopy.updateBadge("0.2.0"))).toBeInTheDocument();
+    expect(within(somCard).getByText(libraryCopy.updateBadge("0.3.0"))).toBeInTheDocument();
     const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
     expect(within(banner).getByText(libraryCopy.updatesAvailable(1))).toBeInTheDocument();
     expect(
       within(banner).getByRole("button", { name: libraryCopy.updateAll }),
     ).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: el.common.update })).toBeInTheDocument();
-    expect(within(somCard).getByRole("button", { name: libraryCopy.manage })).toBeInTheDocument();
-  });
-
-  it("updates a single game with one click using its installed style and shows progress", async () => {
-    resetMock("update-all");
-    const initial = clone(await mockGetAppState());
-    const sow = initial.games.find((game) => game.id === SOW);
-    if (!sow?.mods[0]) throw new Error("missing SOW fixture");
-    sow.mods[0].installState.installedStyle = "subtitles";
-    const installSpy = vi.fn((gameId: string, mode?: InstallMode, style?: string) =>
-      mockApi.mockInstallMod(gameId, mode, style),
-    );
-    setApiAdapter(
-      createStubAdapter({
-        getAppState: async () => clone(initial),
-        installMod: installSpy,
-        onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
-      }),
-    );
-    const { user, onOpenGame } = renderLibrary();
-    const sowCard = await findCard(/Shadow of War/);
-
-    await user.click(within(sowCard).getByRole("button", { name: el.common.update }));
-    await waitFor(() =>
-      expect(installSpy).toHaveBeenCalledWith(SOW, undefined, "subtitles"),
-    );
-    expect(
-      await within(sowCard).findByRole("progressbar", {
-        name: libraryCopy.updateProgressLabel,
-      }),
-    ).toBeInTheDocument();
-    await waitFor(
-      () => expect(within(sowCard).getByText(el.status.install.installed)).toBeInTheDocument(),
-      { timeout: 4000 },
-    );
-    expect(onOpenGame).not.toHaveBeenCalled();
-
-    await user.click(within(sowCard).getByRole("button", { name: libraryCopy.manage }));
-    expect(onOpenGame).toHaveBeenCalledWith(SOW);
   });
 
   it("updates all games sequentially with progress and shows a success alert", async () => {
@@ -674,7 +479,6 @@ describe("LibraryPage updates", () => {
     );
     const { user } = renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
-    let sowCard = screen.getByRole("article", { name: /Shadow of War/ });
 
     await user.click(
       within(screen.getByRole("region", { name: libraryCopy.updatesRegion })).getByRole(
@@ -702,7 +506,7 @@ describe("LibraryPage updates", () => {
       () => expect(within(somCard).getByText(el.status.install.installed)).toBeInTheDocument(),
       { timeout: 4000 },
     );
-    sowCard = screen.getByRole("article", { name: /Shadow of War/ });
+    const sowCard = await findCard(/Shadow of War/);
     expect(within(sowCard).getByText(el.status.install.update_available)).toBeInTheDocument();
     const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
     expect(within(banner).getByText(libraryCopy.updatesAvailable(1))).toBeInTheDocument();
@@ -718,11 +522,10 @@ describe("LibraryPage copy", () => {
     }
   });
 
-  it("keeps feature copy Greek except platform proper nouns", () => {
-    const allowedLatin = new Set<string>(Object.values(libraryCopy.platforms));
+  it("keeps feature copy Greek", () => {
     for (const [key, value] of Object.entries(libraryCopy)) {
       if (typeof value === "string") {
-        if (!allowedLatin.has(value)) expect(value, key).toMatch(GREEK_RE);
+        expect(value, key).toMatch(GREEK_RE);
       } else if (typeof value === "function") {
         const result =
           key === "updatesAvailable" || key === "updateAllPartialBody"
@@ -731,9 +534,11 @@ describe("LibraryPage copy", () => {
               ? (value as (title: string) => string)("Shadow of War")
               : key === "updateFailedLine"
                 ? (value as (title: string, message: string) => string)("Shadow of War", "σφάλμα")
-                : key === "updatePhase" || key === "updatePhaseLine"
+                : key === "updatePhase"
                   ? (value as (phase: string, percent: number) => string)("Λήψη", 40)
-                  : (value as (value: string) => string)("20 Δεκεμβρίου 2026");
+                  : key === "updateBadge"
+                    ? (value as (version: string) => string)("0.3.0")
+                    : (value as (value: string) => string)("20 Δεκεμβρίου 2026");
         expect(result, key).toMatch(GREEK_RE);
       }
     }
@@ -741,10 +546,12 @@ describe("LibraryPage copy", () => {
 
   it("uses the mock refresh helper as expected in default scenario", async () => {
     resetMock("default");
+    const base = await mockGetAppState();
     const spy = vi.fn(mockRefreshDetection);
     setApiAdapter(
       createStubAdapter({
         getAppState: mockGetAppState,
+        refreshCatalog: async () => clone(base),
         refreshDetection: spy,
       }),
     );

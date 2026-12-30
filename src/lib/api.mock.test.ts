@@ -62,7 +62,7 @@ describe("mock scenarios", () => {
 
     expect(state.app).toEqual({
       name: "Ellinify",
-      version: "0.1.6",
+      version: "0.1.7",
       subtitleEl: el.app.subtitle,
       catalogUrl: "https://ellinify.remiservices.uk/catalog/v1/catalog.json",
       platform: "linux",
@@ -84,7 +84,7 @@ describe("mock scenarios", () => {
     expect(som.mods[0]).toMatchObject({
       id: "greek-el",
       nameEl: "Ελληνικά (Κείμενο)",
-      version: "0.2.0",
+      version: "0.3.0",
       sizeBytes: 4_190_229,
       releasedAt: "2026-12-29",
       supportsArchiveMode: true,
@@ -410,7 +410,7 @@ describe("mock install, restore and check flows", () => {
 
     expect(result.gameId).toBe(SOM);
     expect(result.modId).toBe("greek-el");
-    expect(result.version).toBe("0.2.0");
+    expect(result.version).toBe("0.3.0");
     expect(result.installedPath).toBe(MOCK_SOM_PATH);
     expect(result.check.ok).toBe(true);
     expect(result.check.items).toHaveLength(9);
@@ -420,7 +420,7 @@ describe("mock install, restore and check flows", () => {
     expect(installed).toMatchObject({
       status: "installed",
       installedModId: "greek-el",
-      installedVersion: "0.2.0",
+      installedVersion: "0.3.0",
       installedAt: "2026-12-29T12:10:00Z",
       mode: "overlay",
       installedStyle: "full",

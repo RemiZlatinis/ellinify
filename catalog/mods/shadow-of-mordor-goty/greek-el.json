@@ -3,13 +3,13 @@
   "game_id": "shadow-of-mordor-goty",
   "id": "greek-el",
   "name_el": "Ελληνικά (Κείμενο)",
-  "version": "0.2.0",
-  "released_at": "2026-12-29",
+  "version": "0.3.0",
+  "released_at": "2026-12-30",
   "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
   "payload": {
     "id": "shadow-of-mordor-greek",
-    "archive": "shadow-of-mordor-greek-0.2.0.zip",
-    "url": "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip"
+    "archive": "shadow-of-mordor-greek-0.3.0.zip",
+    "url": "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.3.0/shadow-of-mordor-greek-0.3.0.zip"
   },
   "recipe": {
     "kind": "overlay",
@@ -72,7 +72,9 @@
   },
   "backup": {
     "dir": "_ellinify_backup",
-    "legacy_dirs": ["_greek_mod_backup"]
+    "legacy_dirs": [
+      "_greek_mod_backup"
+    ]
   },
   "notes_el": [
     "Στο Steam: Ιδιότητες → Γλώσσα → English. Η μετάφραση αντικαθιστά το αγγλικό κείμενο.",
@@ -83,6 +85,13 @@
     "Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί και με αυτόματα τεστ σε προσομοιωμένα αρχεία παιχνιδιού."
   ],
   "changelog_el": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-30",
+      "items_el": [
+        "Νέα έκδοση της ελληνικής μετάφρασης."
+      ]
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-29",

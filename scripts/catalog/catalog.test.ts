@@ -318,16 +318,37 @@ describe("catalog validation", () => {
     });
   });
 
-  test("rejects zip with unexpected entries", () => {
+  test("accepts package zips with payload files under payload/ and extra package files", () => {
+    const encoder = new TextEncoder();
     withFixture((fixture) => {
-      const files = [
-        ...fixture.files,
-        { name: "unexpected.bin", data: new TextEncoder().encode("unexpected") },
-      ];
-      const zip = zipSync(
-        Object.fromEntries(files.map((file) => [file.name, file.data])),
-        { level: 9 },
-      );
+      const zipEntries: Record<string, Uint8Array> = {
+        "README.md": encoder.encode("readme"),
+        "tools/install.py": encoder.encode("print(1)"),
+        "payload/SHA256SUMS": encoder.encode("sums"),
+      };
+      for (const file of fixture.files) zipEntries[`payload/${file.name}`] = file.data;
+      const zip = zipSync(zipEntries, { level: 9 });
+      writeFileSync(join(fixture.paths.payloadsDir, fixture.archive), zip);
+      const index = readJson(fixture.paths.payloadIndexFile);
+      const payloads = index.payloads as Record<string, unknown>[];
+      payloads[0]!.sha256 = sha256Bytes(zip);
+      payloads[0]!.size = zip.length;
+      writeJson(fixture.paths.payloadIndexFile, index);
+      const result = validateCatalog(fixture.root);
+      expect(result.errors).toEqual([]);
+      expect(result.ok).toBe(true);
+    });
+  });
+
+  test("rejects unsafe extra entries in package zips", () => {
+    const encoder = new TextEncoder();
+    withFixture((fixture) => {
+      const zipEntries: Record<string, Uint8Array> = {
+        "../evil.bin": encoder.encode("evil"),
+        "tools/../escape.py": encoder.encode("escape"),
+      };
+      for (const file of fixture.files) zipEntries[`payload/${file.name}`] = file.data;
+      const zip = zipSync(zipEntries, { level: 9 });
       writeFileSync(join(fixture.paths.payloadsDir, fixture.archive), zip);
       const index = readJson(fixture.paths.payloadIndexFile);
       const payloads = index.payloads as Record<string, unknown>[];
@@ -336,7 +357,7 @@ describe("catalog validation", () => {
       writeJson(fixture.paths.payloadIndexFile, index);
       const result = validateCatalog(fixture.root);
       expect(result.ok).toBe(false);
-      expect(result.errors.join("\n")).toMatch(/zip entries .* do not match index files/);
+      expect(result.errors.join("\n")).toMatch(/unsafe zip entry name/);
     });
   });
 

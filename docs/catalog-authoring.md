@@ -19,8 +19,10 @@ Schemas in `catalog/schema/` (`source.schema.json`, `catalog.schema.json`,
 | `catalog/credits/<game-id>.md` | human-readable credits/provenance; `credits_ref` must point to an existing non-empty file |
 | `catalog/payloads/index.json` | committed payload index: sha256/size for each archive and file |
 | `catalog/payloads/<archive>.zip` | **gitignored** download cache; fetched by `bun run payloads:fetch` from the mod repos' GitHub Releases |
-| `scripts/payloads/fetch.ts` | `PAYLOAD_SOURCES` (id/archive/url/sha256/size/files) + `bun run payloads:fetch` |
-| `scripts/payloads/verify.ts` | `bun run payloads:verify` (validates index + downloaded zips against source metadata) |
+| `scripts/payloads/fetch.ts` | `loadPayloadSources` (reads mod JSON + index) + `bun run payloads:fetch` |
+| `scripts/payloads/layout.ts` | accepts flat payload zips and package zips with files under `payload/` |
+| `scripts/payloads/verify.ts` | `bun run payloads:verify` (validates index + downloaded zips against catalog metadata) |
+| `scripts/catalog/sync.ts` | `bun run catalog:sync` — discovers the latest language-pack GitHub Releases and updates the catalog |
 | `scripts/catalog/validate.ts` | `bun run catalog:validate` |
 | `scripts/catalog/build.ts` | `bun run catalog:build` (outputs to `dist/` and `website/`) |
 
@@ -29,16 +31,16 @@ Generated outputs (gitignored; never edit by hand):
 `website/public/catalog/v1/catalog.json`, `website/public/downloads/*.zip`,
 `website/src/generated/catalog.json`.
 
-## Current v0.2.0 mods
+## Current mods (v0.3.0)
 
 The two translations are maintained in independent repositories:
 
 | Game | Mod repo | Release payload |
 |---|---|---|
-| Shadow of Mordor (`shadow-of-mordor-goty`, all editions) | [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip` |
-| Shadow of War (`shadow-of-war`) | [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip` |
+| Shadow of Mordor (`shadow-of-mordor-goty`, all editions) | [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.3.0/shadow-of-mordor-greek-0.3.0.zip` |
+| Shadow of War (`shadow-of-war`) | [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.3.0/shadow-of-war-greek-0.3.0.zip` |
 
-Both mods are version `0.2.0` and expose two styles in `recipe.styles`:
+Both mods are version `0.3.0` and expose two styles in `recipe.styles`:
 
 - `full` (default, first style): all game text in Greek.
 - `subtitles`: dialogue/subtitles in Greek, UI/menus/HUD stay English.
@@ -50,38 +52,52 @@ shared layout (same `x64/default.archcfg` / `*.arch05` or `*.arch06` files).
 
 `catalog/mods/*/greek-el.json` sets `payload.url` to the GitHub Releases asset URL. The build
 preserves that URL in the built catalog; the static website still copies the fetched zips into
-`dist/downloads/` and `website/public/downloads/` as a local mirror. `scripts/payloads/fetch.ts`
-pins the archive sha256/size and per-file sha256/size in `PAYLOAD_SOURCES`, and
-`bun run payloads:verify` checks `catalog/payloads/index.json` and the downloaded zips against it.
+`dist/downloads/` and `website/public/downloads/` as a local mirror. `catalog/payloads/index.json`
+records the archive sha256/size and per-file sha256/size for each payload; `scripts/payloads/fetch.ts`
+derives its sources from the mod JSON + index, and `bun run payloads:verify` checks the index and
+the downloaded zips against the catalog metadata.
+
+## Automatic release sync (update system)
+
+Language-pack releases are synced automatically into the catalog by
+[`scripts/catalog/sync.ts`](../scripts/catalog/sync.ts) (`bun run catalog:sync`) and the scheduled
+workflow [`.github/workflows/catalog-sync.yml`](../.github/workflows/catalog-sync.yml) (every 30
+minutes and on manual `workflow_dispatch`):
+
+1. For every `catalog/mods/<game>/<mod>.json`, the script reads the GitHub repo from its
+   `payload.url` and queries the latest published GitHub Release.
+2. If the release tag `vX.Y.Z` is newer than the catalog mod version, it downloads the release
+   asset `<payload-id>-<version>.zip`, verifies its GitHub asset digest/size, reads the flat
+   payload files (root or under `payload/` in a full package zip), verifies them against the zip's
+   `payload/SHA256SUMS` and the release `SHA256SUMS` asset, and checks `BUILD-INFO.json` when
+   present.
+3. It updates `catalog/payloads/index.json`, the mod source JSON (`version`, `released_at`,
+   `payload.archive`, `payload.url`, and prepends a `changelog_el` entry if none exists for the
+   new version), and saves `catalog/payloads/<archive>.zip` (gitignored).
+4. The workflow runs the full local gate (`bun run check`), commits the updated `catalog/` files,
+   pushes to `main` (Vercel rebuilds and serves the new catalog), and refreshes the GitHub
+   `catalog` release mirror with `dist/catalog/v1/catalog.json`.
+
+No manual catalog edits are needed when a language pack publishes a new release. To trigger the
+sync immediately, run `gh workflow run catalog-sync.yml` (or `bun run catalog:sync` locally and
+commit the catalog changes).
 
 ## Adding a game and mod
 
 ### 1. Payload zip and index
 
-The zip must contain **only the mod's payload files at the archive root** (flat file names like
-`font_latin.embb`; no folders, no extra files). Runtime extraction limits apply: at most 256
-entries, at most 200 MiB uncompressed total, exact size and SHA-256 per file. Every file name must
-match `^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$`; the archive name must match
-`^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$`.
+A payload zip contains the mod's payload files **either flat at the archive root** (file names like
+`font_latin.embb`) **or inside a full package zip under `payload/`** (for example `payload/font_latin.embb`
+plus README/tools/installer files). Only files listed in `catalog/payloads/index.json` `files[]` are
+verified and extracted at runtime; extra package files are ignored (never extracted) but still count
+toward runtime limits: at most 256 entries, at most 200 MiB uncompressed total, exact size and
+SHA-256 per payload file. Every payload file name must match `^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$`; the
+archive name must match `^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$`.
 
 For the two existing games, publish the zip as a GitHub Release asset in the corresponding mod repo
-(tag `vX.Y.Z`, asset `<mod-id>-greek-X.Y.Z.zip` or the documented archive name) and add its
-metadata to `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts`:
-
-```ts
-{
-  id: "example-game-greek",
-  archive: "example-game-greek-0.2.0.zip",
-  url: "https://github.com/RemiZlatinis/example-game-greek-language-pack/releases/download/v0.2.0/example-game-greek-0.2.0.zip",
-  sha256: "<zip sha256>",
-  size: 12345,
-  files: [
-    { name: "example_resources.embb", sha256: "<file sha256>", size: 12000 },
-  ],
-}
-```
-
-Mirror the same entry in `catalog/payloads/index.json`:
+(tag `vX.Y.Z`, asset `<payload-id>-<version>.zip`, e.g. `example-game-greek-0.3.0.zip`). Then let
+`bun run catalog:sync` (or the scheduled workflow) update `catalog/payloads/index.json` and the mod
+source JSON automatically. The resulting index entry looks like:
 
 ```json
 {
@@ -89,7 +105,7 @@ Mirror the same entry in `catalog/payloads/index.json`:
   "payloads": [
     {
       "id": "example-game-greek",
-      "archive": "example-game-greek-0.2.0.zip",
+      "archive": "example-game-greek-0.3.0.zip",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "size": 12345,
       "files": [
@@ -104,11 +120,10 @@ Mirror the same entry in `catalog/payloads/index.json`:
 }
 ```
 
-Replace the placeholder hashes/sizes with real values (`sha256sum` the zip and each extracted
-file). `bun run payloads:fetch` downloads the zip into `catalog/payloads/` (or copies it from
-`ELLINIFY_PAYLOAD_CACHE`) and verifies the zip and every file; `bun run payloads:verify`
+`bun run payloads:fetch` downloads the zip into `catalog/payloads/` (or copies it from
+`ELLINIFY_PAYLOAD_CACHE`) and verifies the zip and every payload file; `bun run payloads:verify`
 re-validates `index.json` and the zips on disk. `catalog:validate` unzips the cached archives to
-check entries exactly match `files[]` and their hashes/sizes.
+check the payload files match `files[]` and their hashes/sizes.
 
 ### 2. Source game JSON
 
@@ -278,11 +293,19 @@ https://ellinify.remiservices.uk/catalog/v1/catalog.json
 
 (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`; runtime override
 `ELLINIFY_CATALOG_URL`, settings `catalog_url_override`, or CLI `--catalog-url`/`--catalog-file`).
-The v0.2.0 catalog is served live there and mirrored on the GitHub `catalog` release. Publishing
-a new catalog means:
+The current catalog is served live there and mirrored on the GitHub `catalog` release.
 
-1. Update the catalog sources (and `PAYLOAD_SOURCES`/`index.json` for new payloads), then
-   `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`.
+**Automatic path (language-pack releases):** publish a GitHub Release in the language-pack repo
+(tag `vX.Y.Z`, asset `<payload-id>-<version>.zip`). The
+[`catalog-sync`](../.github/workflows/catalog-sync.yml) workflow runs every 30 minutes (and on
+`workflow_dispatch`): `bun run catalog:sync` updates the catalog sources, the full gate runs, and
+the commit is pushed to `main`; Vercel rebuilds the site/catalog and the workflow refreshes the
+GitHub `catalog` mirror. Installed apps see the new mod version on next startup.
+
+**Manual path (catalog metadata changes):**
+
+1. Edit the catalog sources, then `bun run payloads:fetch`, `bun run payloads:verify`,
+   `bun run catalog:validate` (or `bun run catalog:sync` to also poll the latest pack releases).
 2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://ellinify.remiservices.uk`
    (`--check` should pass). Pushing to `main` rebuilds/redeploys the site catalog on Vercel.
 3. Refresh the GitHub mirror: upload `dist/catalog/v1/catalog.json` as the `catalog.json` asset on
@@ -295,13 +318,15 @@ a new catalog means:
    (create the `catalog` tag/release if it does not exist; the app checks the remote catalog on
    each startup).
 
-The app checks the remote catalog on startup (`AppStateProvider` load requests a fresh catalog).
-Each game compares the installed manifest `mod_version` with the catalog mod version:
-`update_available` shows a per-game «Ενημέρωση» button (one-click update using the installed style,
-or the first style) and a library banner with «Ενημέρωση όλων» (sequential batch, shared progress,
-partial-failure summary/retry). Choosing a different style on the game page and pressing «Αλλαγή
-στυλ» switches styles on top of the same pristine backup. The app itself has no binary
-auto-updater; only catalog/mod updates and style switches are handled in-app.
+The app checks the remote catalog on startup (`AppStateProvider` load requests a fresh catalog and
+refreshes a cached catalog in the background, showing «Έλεγχος ενημερώσεων…»; the library header
+«Έλεγχος ξανά» refreshes catalog + detections). Each game compares the installed manifest
+`mod_version` with the catalog mod version: `update_available` shows an amber status pill and a
+«Νέα έκδοση» badge on the library tile, a library banner with «Ενημέρωση όλων» (sequential batch,
+shared progress, partial-failure summary/retry), and a per-game «Ενημέρωση» CTA on the game page
+(one-click update using the installed style, or the first style). Choosing a different style on the
+game page and pressing «Αλλαγή στυλ» switches styles on top of the same pristine backup. The app
+itself has no binary auto-updater; only catalog/mod updates and style switches are handled in-app.
 
 The static website (`website/dist/`) is deployed at `https://ellinify.remiservices.uk/` and serves
 `/catalog/v1/catalog.json` plus local mirror zips `/downloads/<archive>.zip` for direct downloads;
@@ -319,17 +344,18 @@ sha256/size. `ELLINIFY_SITE_URL` overrides the build-time site URL (Vercel previ
 
 ### 7. Versioning
 
-- Mods use SemVer (`version`, current `0.2.0`); bump `version`, `released_at`, and append a
-  `changelog_el` entry when the payload or metadata changes. Keep old changelog entries.
-- Publish a new mod release in the independent mod repo (new tag + payload zip asset), update
-  `PAYLOAD_SOURCES`/`index.json`/source mod JSON (`version`, `payload.archive`, `payload.url`,
-  hashes/sizes), run `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`,
-  `bun run catalog:build --site-url https://ellinify.remiservices.uk`, deploy the site, and
-  refresh the GitHub mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. Installed
-  apps see the new mod version on next startup and show «Ενημέρωση» / «Ενημέρωση όλων».
+- Mods use SemVer (`version`, current `0.3.0`). `bun run catalog:sync` bumps `version`,
+  `released_at`, `payload.archive`, `payload.url`, and prepends a `changelog_el` entry (keeping
+  old entries) whenever a language-pack repo publishes a newer GitHub Release. You can curate the
+  new `changelog_el` entry afterwards; later syncs preserve it.
+- Publish a new mod release in the independent mod repo: new tag `vX.Y.Z` and a zip asset
+  `<payload-id>-<version>.zip` (flat payload zip, or a full package zip with payload files under
+  `payload/`). The `catalog-sync` workflow handles index/mod updates, verification, commit, site
+  deploy, and the GitHub `catalog` mirror refresh. Installed apps see the new mod version on next
+  startup and show «Ενημέρωση διαθέσιμη» / «Ενημέρωση όλων».
 - Add a new payload archive name when payload bytes change (for example
-  `example-game-greek-0.2.1.zip`). Remove old cached archives from `catalog/payloads/` when the
-  index no longer lists them.
+  `example-game-greek-0.3.1.zip`). `catalog:sync` removes old cached archives from
+  `catalog/payloads/` when the index no longer lists them.
 - `app_min_version` in the built catalog is currently fixed to `0.1.0` in
   `scripts/catalog/lib.ts`; bump it only together with the app version/engine requirements.
   Catalog `schema_version` is `1`; bumping it requires Rust/TS/schema updates.
@@ -375,9 +401,10 @@ source JSON is strict (`additionalProperties: false`).
       archives, or unlicensed assets.
 - [ ] Credits file and `THIRD_PARTY_NOTICES.md` list provenance and licenses (fonts, fan-patch
       bases, research references, disclaimers).
-- [ ] Payload zip is flat, ≤256 entries, ≤200 MiB uncompressed, every file has size >0, hashes in
-      `PAYLOAD_SOURCES` / `index.json` match the published release zip and extracted files; zip
-      bytes are fetched via `payloads:fetch` (not committed).
+- [ ] Payload zip is flat or a package zip with payload files under `payload/`, ≤256 entries,
+      ≤200 MiB uncompressed, every payload file has size >0, hashes in `index.json` match the
+      published release zip and extracted payload files; zip bytes are fetched via
+      `payloads:fetch` (not committed).
 - [ ] Recipe destinations stay under `el_overlay/`, config line is `..\el_overlay` in
       `x64/default.archcfg`, `require_crlf: true`, strategy matches the game; styles have unique
       ids and valid payload files.

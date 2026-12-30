@@ -51,8 +51,8 @@ export function isMockScenario(value: string | null | undefined): value is MockS
 const SOM_ID = "shadow-of-mordor-goty";
 const SOW_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
-const MOD_VERSION = "0.2.0";
-const APP_VERSION = "0.1.6";
+const MOD_VERSION = "0.3.0";
+const APP_VERSION = "0.1.7";
 const DEFAULT_CATALOG_URL = "https://ellinify.remiservices.uk/catalog/v1/catalog.json";
 const UPDATE_MESSAGE = "Υπάρχει διαθέσιμη ενημέρωση για τη μετάφραση.";
 
@@ -135,7 +135,7 @@ const GAME_METAS: MockGameMeta[] = [
       ],
       changelogEl: [
         {
-          version: "0.2.0",
+          version: "0.3.0",
           date: "2026-12-29",
           itemsEl: [
             "Υποστήριξη όλων των εκδόσεων του Shadow of Mordor.",
@@ -182,7 +182,7 @@ const GAME_METAS: MockGameMeta[] = [
       ],
       changelogEl: [
         {
-          version: "0.2.0",
+          version: "0.3.0",
           date: "2026-12-29",
           itemsEl: [
             "Υποστήριξη όλων των εκδόσεων του Shadow of War.",

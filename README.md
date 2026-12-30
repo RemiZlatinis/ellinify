@@ -10,14 +10,14 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Παιχνίδια (v1):** Middle-earth: Shadow of Mordor (Steam 241930) και
   Middle-earth: Shadow of War (Steam 356190), για όλες τις εκδόσεις τους. Η αγγλική φωνή παραμένει
   αγγλική· αλλάζει μόνο το κείμενο.
-- **Δύο στυλ μετάφρασης (mods v0.2.0):** «Πλήρη ελληνικά» (`full`) ή «Μόνο υπότιτλοι & διάλογοι»
+- **Δύο στυλ μετάφρασης (mods v0.3.0):** «Πλήρη ελληνικά» (`full`) ή «Μόνο υπότιτλοι & διάλογοι»
   (`subtitles`, μενού/HUD μένουν αγγλικά). Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.
 - **Ανεξάρτητα mod repos:** οι μεταφράσεις και οι οδηγίες εγκατάστασης ζουν στα
   [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack)
   και [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack).
   Το Ellinify κατεβάζει τα zip τους από τα GitHub Releases των mod repos (`catalog/payloads/*.zip`
   δεν είναι committed στο repo της εφαρμογής).
-- **Κατάλογος v0.2.0:** επιμελημένος από τον δημιουργό του έργου, με δύο στυλ ανά παιχνίδι. Το app
+- **Κατάλογος v0.3.0:** επιμελημένος από τον δημιουργό του έργου, με δύο στυλ ανά παιχνίδι. Το app
   ενημερώνει τον κατάλογο στην εκκίνηση, δείχνει «Ενημέρωση διαθέσιμη» ανά παιχνίδι, «Ενημέρωση
   όλων» για όλα μαζί, και αλλάζει στυλ με ένα κλικ. Το app δεν έχει δικό του auto-updater· οι
   ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από τον
@@ -44,26 +44,28 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.6):**
-  [`Ellinify_0.1.6_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.6/Ellinify_0.1.6_amd64.AppImage)
-  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.6`). Στο
+- **Linux AppImage (v0.1.7):**
+  [`Ellinify_0.1.7_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.7`). Στο
   ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
-  `release/` (gitignored). Το `v0.1.6` συγχωνεύει μια μεγάλη σειρά βελτιώσεων: προσβασιμότητα (διάλογοι, φόρμες,
-  πληκτρολόγιο), ελληνικά κείμενα, ασφάλεια πυρήνα (διαδρομές, αντίγραφο/επαναφορά, αρχεία),
-  γρηγορότερη εκκίνηση με lazy φόρτωση οθονών και ανανεωμένη παλέτα χρωμάτων.
-- **Linux `.deb` (v0.1.6):**
-  [`Ellinify_0.1.6_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.6/Ellinify_0.1.6_amd64.deb)
+  `release/` (gitignored). Το `v0.1.7` φέρνει βιβλιοθήκη σε στυλ Steam (κάθετα πορτρέτα παιχνιδιών·
+  οι λεπτομέρειες φακέλου/πηγής/εργαλείων μεταφέρθηκαν στη σελίδα κάθε παιχνιδιού) και αυτόματο
+  έλεγχο ενημερώσεων μεταφράσεων: ο κατάλογος συγχρονίζεται αυτόματα από τα GitHub Releases των
+  language packs (`catalog:sync`), ώστε νέες εκδόσεις μεταφράσεων να εμφανίζονται χωρίς χειροκίνητη
+  αλλαγή καταλόγου.
+- **Linux `.deb` (v0.1.7):**
+  [`Ellinify_0.1.7_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_amd64.deb)
   (x86_64, για Debian/Ubuntu· χωρίς υπογραφή).
-- **Linux `.rpm` (v0.1.6):**
-  [`Ellinify-0.1.6-1.x86_64.rpm`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.6/Ellinify-0.1.6-1.x86_64.rpm)
+- **Linux `.rpm` (v0.1.7):**
+  [`Ellinify-0.1.7-1.x86_64.rpm`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify-0.1.7-1.x86_64.rpm)
   (x86_64· χωρίς υπογραφή). Όλα τα assets του release συνοδεύονται από `SHA256SUMS.txt`.
 - **Arch Linux (AUR):**
   [`ellinify-bin`](https://aur.archlinux.org/packages/ellinify-bin) (`yay -S ellinify-bin` ή
   `paru -S ellinify-bin`). Πακέτο prebuilt από το release `.deb`, συντηρείται από τον δημιουργό.
 - **Σελίδα λήψεων:** [`https://ellinify.remiservices.uk/download/`](https://ellinify.remiservices.uk/download/)
   με έξυπνο επιλογέα πλατφόρμας (Windows, Linux AppImage, `.deb`, AUR).
-- **Windows installer (v0.1.6):**
-  [`Ellinify_0.1.6_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.6/Ellinify_0.1.6_x64-setup.exe)
+- **Windows installer (v0.1.7):**
+  [`Ellinify_0.1.7_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_x64-setup.exe)
   (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο
   και ο installer δεν έχει ακόμα ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει
   προειδοποίηση: πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με
@@ -139,7 +141,7 @@ bun run fixtures:make -- --out /tmp/ellinify-fixtures   # fake games + local cat
 Catalog and payloads:
 
 ```bash
-bun run payloads:fetch                      # download v0.2.0 zips from GitHub Releases -> catalog/payloads/ (gitignored)
+bun run payloads:fetch                      # download language-pack zips from GitHub Releases -> catalog/payloads/ (gitignored)
 bun run payloads:verify                     # verify payload index against the downloaded zips
 bun run catalog:validate
 bun run catalog:build --site-url http://127.0.0.1:8787   # local build/test URL

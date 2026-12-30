@@ -22,7 +22,8 @@ import {
 } from "node:fs";
 import { arch as osArch, cpus, homedir, release as osRelease, type as osType, version as osVersion } from "node:os";
 import { extname, join, relative, resolve, sep } from "node:path";
-import { PAYLOAD_SOURCES } from "../payloads/fetch.ts";
+import { readModSources } from "../catalog/sync.ts";
+import { loadPayloadSources } from "../payloads/fetch.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 export const RC_SITE_URL = "http://127.0.0.1:8787";
@@ -38,11 +39,20 @@ const CATALOG_URL = `${RC_SITE_URL}/catalog/v1/catalog.json`;
 const SOM_GAME_ID = "shadow-of-mordor-goty";
 const SOW_GAME_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
-const MOD_VERSION = "0.2.0";
 const MOD_STYLES = ["full", "subtitles"] as const;
+const PAYLOAD_SOURCES = loadPayloadSources(REPO_ROOT);
+const MOD_VERSION_BY_GAME = new Map(
+  readModSources(REPO_ROOT).map((source) => [source.gameId, source.version] as const),
+);
 const EXPECTED_PAYLOAD_BY_ARCHIVE = new Map(
   PAYLOAD_SOURCES.map((source) => [source.archive, source]),
 );
+
+function modVersionFor(gameId: string): string {
+  const version = MOD_VERSION_BY_GAME.get(gameId);
+  if (!version) throw new Error(`catalog has no mod version for game ${gameId}`);
+  return version;
+}
 
 const HOME_DIR = process.env.HOME ?? homedir();
 const CARGO_BIN_DIR = join(HOME_DIR, ".cargo", "bin");
@@ -276,8 +286,8 @@ export function isExternalModReleaseUrl(url: string, archive: string): boolean {
   if (parsed.port.length > 0) return false;
   if (parsed.search.length > 0 || parsed.hash.length > 0) return false;
   if (!parsed.pathname.startsWith("/RemiZlatinis/")) return false;
-  if (!parsed.pathname.includes(`/releases/download/v${MOD_VERSION}/`)) return false;
-  return parsed.pathname.endsWith(`/${archive}`);
+  const source = EXPECTED_PAYLOAD_BY_ARCHIVE.get(archive);
+  return source !== undefined && source.url === url;
 }
 
 // ---------------------------------------------------------------------------
@@ -852,7 +862,7 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
     ctx.check(mods.length === 1, `game ${gameId} has 1 mod`);
     const mod = mods[0]!;
     const modVersion = asString(mod.version, `game ${gameId} mod.version`);
-    ctx.check(modVersion === MOD_VERSION, `${gameId} mod version == ${MOD_VERSION}`);
+    ctx.check(modVersion === modVersionFor(gameId), `${gameId} mod version == ${modVersionFor(gameId)}`);
     const recipe = asObject(mod.recipe, `game ${gameId} recipe`);
     const styleDefs = asArray(recipe.styles, `game ${gameId} recipe.styles`).map((style, index) =>
       asObject(style, `game ${gameId} style[${index}]`),
@@ -882,7 +892,7 @@ async function stepCatalogBuildLocal(ctx: StepContext): Promise<JsonObject> {
       `${gameId} payload URL is not the local site mirror URL`,
     );
     const expectedSource = EXPECTED_PAYLOAD_BY_ARCHIVE.get(archive);
-    ctx.check(expectedSource !== undefined, `${gameId} archive is a known v0.2.0 mod payload`);
+    ctx.check(expectedSource !== undefined, `${gameId} archive is a known catalog mod payload`);
     if (expectedSource) {
       ctx.check(payloadSha === expectedSource.sha256, `${gameId} payload sha256 matches payload source`);
       ctx.check(payloadSize === expectedSource.size, `${gameId} payload size matches payload source`);
@@ -1349,6 +1359,7 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(catalogGame !== undefined, `served catalog includes ${gameId}`);
     const catalogMod = asObject(asArray(catalogGame.mods, `${gameId} mods`)[0], `${gameId} mod[0]`);
     const payloadSpec = asObject(catalogMod.payload, `${gameId} payload`);
+    const expectedModVersion = modVersionFor(gameId);
     const expectedPayloadSha = asString(payloadSpec.sha256, `${gameId} payload.sha256`);
     const expectedPayloadSize = Number(payloadSpec.size);
     const payloadUrl = asString(payloadSpec.url, `${gameId} payload.url`);
@@ -1483,8 +1494,8 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(installFull.json.gameId === gameId, `${gameId} install full result gameId matches`);
     ctx.check(installFull.json.modId === MOD_ID, `${gameId} install full result modId == greek-el`);
     ctx.check(
-      installFull.json.version === MOD_VERSION,
-      `${gameId} install full result version == ${MOD_VERSION}`,
+      installFull.json.version === expectedModVersion,
+      `${gameId} install full result version == ${expectedModVersion}`,
     );
     ctx.check(
       typeof installFull.json.installedPath === "string" &&
@@ -1505,8 +1516,8 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(installFullModState.status === "installed", `${gameId} install full state status == installed`);
     ctx.check(installFullModState.installedModId === MOD_ID, `${gameId} install full state installedModId == greek-el`);
     ctx.check(
-      installFullModState.installedVersion === MOD_VERSION,
-      `${gameId} install full state installedVersion == ${MOD_VERSION}`,
+      installFullModState.installedVersion === expectedModVersion,
+      `${gameId} install full state installedVersion == ${expectedModVersion}`,
     );
     ctx.check(installFullModState.mode === "overlay", `${gameId} install full state mode == overlay`);
     ctx.check(installFullModState.installedStyle === "full", `${gameId} install full state installedStyle == full`);
@@ -1544,7 +1555,7 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     ctx.check(manifestFull.tool === "ellinify", `${gameId} manifest tool == ellinify`);
     ctx.check(manifestFull.game_id === gameId, `${gameId} manifest game_id matches`);
     ctx.check(manifestFull.mod_id === MOD_ID, `${gameId} manifest mod_id == greek-el`);
-    ctx.check(manifestFull.mod_version === MOD_VERSION, `${gameId} manifest mod_version == ${MOD_VERSION}`);
+    ctx.check(manifestFull.mod_version === expectedModVersion, `${gameId} manifest mod_version == ${expectedModVersion}`);
     ctx.check(manifestFull.recipe_kind === "overlay", `${gameId} manifest recipe_kind == overlay`);
     ctx.check(manifestFull.style === "full", `${gameId} manifest style == full after full install`);
     ctx.check(manifestFull.status === "installed", `${gameId} manifest status == installed`);
@@ -1612,8 +1623,8 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     );
     ctx.check(switchSubtitles.json.gameId === gameId, `${gameId} switch subtitles result gameId matches`);
     ctx.check(
-      switchSubtitles.json.version === MOD_VERSION,
-      `${gameId} switch subtitles result version == ${MOD_VERSION}`,
+      switchSubtitles.json.version === expectedModVersion,
+      `${gameId} switch subtitles result version == ${expectedModVersion}`,
     );
     const switchCheck = checkReportSummary(switchSubtitles.json.check, `${gameId} switch subtitles check`);
     ctx.check(switchCheck.ok, `${gameId} switch subtitles check.ok == true`);
@@ -1627,8 +1638,8 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     const switchModState = modInstallState(switchState, gameId);
     ctx.check(switchModState.status === "installed", `${gameId} switch subtitles state status == installed`);
     ctx.check(
-      switchModState.installedVersion === MOD_VERSION,
-      `${gameId} switch subtitles state installedVersion == ${MOD_VERSION}`,
+      switchModState.installedVersion === expectedModVersion,
+      `${gameId} switch subtitles state installedVersion == ${expectedModVersion}`,
     );
     ctx.check(switchModState.mode === "overlay", `${gameId} switch subtitles state mode == overlay`);
     ctx.check(
@@ -1638,8 +1649,8 @@ async function stepCliE2e(ctx: StepContext): Promise<JsonObject> {
     const manifestSubtitles = readManifest("after subtitles switch");
     ctx.check(manifestSubtitles.style === "subtitles", `${gameId} manifest style == subtitles after switch`);
     ctx.check(
-      manifestSubtitles.mod_version === MOD_VERSION,
-      `${gameId} manifest mod_version == ${MOD_VERSION} after switch`,
+      manifestSubtitles.mod_version === expectedModVersion,
+      `${gameId} manifest mod_version == ${expectedModVersion} after switch`,
     );
     ctx.check(
       manifestSubtitles.created_at === manifestCreatedAt,
@@ -2061,7 +2072,7 @@ async function main(): Promise<number> {
         ctx.check(data.length === source.size, `fetched payload size matches source: ${source.archive}`);
       }
     });
-    await runStep("09-payloads-verify", "bun run payloads:verify (downloaded v0.2.0 payload zips)", async (ctx) => {
+    await runStep("09-payloads-verify", "bun run payloads:verify (downloaded catalog payload zips)", async (ctx) => {
       await ctx.run(BUN_BIN, ["run", "payloads:verify"], { displayBinary: "bun" });
     });
     await runStep("10-catalog-validate", "bun run catalog:validate (catalog sources)", async (ctx) => {

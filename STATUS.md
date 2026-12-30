@@ -1,6 +1,15 @@
-# Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
+# Status — Ellinify (v0.3.0 mods/styles + auto-synced updates)
 
-Date: 2026-12-30 · App version `0.1.6` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.7` (released) · catalog mods `0.3.0` (styles `full` + `subtitles`).
+
+**v0.1.7 — Steam-style library + automatic update sync (2026-12-30, released):** the library is now a
+Steam-like poster grid (portrait cover art, title and status only); path, folder chooser, chips and
+actions live on each game's page. Language-pack updates are handled automatically: language packs
+publish GitHub Releases (`vX.Y.Z` + `<payload-id>-<version>.zip`, flat or package `payload/` layout),
+`bun run catalog:sync` + the scheduled `catalog-sync` workflow update the catalog sources, run the
+full gate, push to `main` (Vercel redeploys) and refresh the `catalog` mirror. The catalog was
+synced to mod `0.3.0`; the runtime accepts package payload zips. See
+[`evidence/release-0.1.7.md`](evidence/release-0.1.7.md).
 
 **v0.1.6 — library grid + visible update check (2026-12-30, released):** games are now a card grid with
 bundled Steam banner artwork; the catalog is re-checked in the background at startup (visible
@@ -21,8 +30,8 @@ passes (see [`evidence/release-0.1.5.md`](evidence/release-0.1.5.md)).
 <https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit
 `d627801`), `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
 bundler layout (`evidence/icon-fix.md`), and `0.1.4-1` (AUR commit `ffb38cf`) with the v0.1.4
-release, `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release, and `0.1.6-1`
-(AUR commit `0d19e99`) with the v0.1.6 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
+release, `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release, `0.1.6-1`
+(AUR commit `0d19e99`) with the v0.1.6 release, and `0.1.7-1` with the v0.1.7 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
 package adds matching scale-2 hicolor dirs. Arch container build/namcap evidence in
 [`evidence/aur-packaging.md`](evidence/aur-packaging.md).
 Website has a `/download/` page and a smart platform selector on the hero/CTA (Windows

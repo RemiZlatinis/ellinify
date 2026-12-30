@@ -154,10 +154,7 @@ describe("Greek copy invariants (A02)", () => {
     expect(gameCopy.restore.partialNote).toBe(manageCopy.partialNote);
     expect(gameCopy.restore.nothingBody).toBe(manageCopy.nothingBody);
     expect(gameCopy.restore.keptFilesLabel).toBe(manageCopy.keptFilesLabel);
-    expect(gameCopy.location.manualNote).toBe(libraryCopy.manualNote);
-    expect(libraryCopy.manualNote).toBe(settingsCopy.manualNote);
-    expect(gameCopy.location.candidates.valid).toBe(libraryCopy.candidateValid);
-    expect(gameCopy.location.candidates.invalid).toBe(libraryCopy.candidateInvalid);
+    expect(gameCopy.location.manualNote).toBe(settingsCopy.manualNote);
     expect(libraryCopy.updatesAvailable(2)).toBe(el.a11y.updatesAvailable(2));
   });
 });

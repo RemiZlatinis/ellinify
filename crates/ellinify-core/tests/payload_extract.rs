@@ -283,20 +283,33 @@ fn rejects_zip_bomb_declared_size_over_limit() {
 }
 
 #[test]
-fn rejects_extra_file() {
+fn ignores_extra_package_files_and_extracts_payload_dir_layout() {
     let workdir = tempdir().expect("tempdir");
     let (_, spec) = valid_setup(workdir.path());
-    let mut files = base_files();
-    files.push(("gamma.bin".to_string(), b"extra content".to_vec()));
-    let zip_path = write_payload_zip(workdir.path().join("extra.zip"), &files);
+    let base = base_files();
+    let mut entries: Vec<(String, Vec<u8>)> = vec![
+        ("README.md".to_string(), b"package readme".to_vec()),
+        ("tools/install.py".to_string(), b"print('install')".to_vec()),
+        ("payload/SHA256SUMS".to_string(), b"checksums".to_vec()),
+    ];
+    for (name, bytes) in &base {
+        entries.push((format!("payload/{name}"), bytes.clone()));
+    }
+    // Extra files outside the spec are ignored, never extracted.
+    entries.push(("gamma.bin".to_string(), b"extra content".to_vec()));
+    let zip_path = write_payload_zip(workdir.path().join("package.zip"), &entries);
     let staging_root = workdir.path().join("staging");
-    let error = extract_payload(&zip_path, &spec, &staging_root).unwrap_err();
-    assert_eq!(error.code(), "PAYLOAD_EXTRACT_FAILED");
-    assert!(
-        error.detail().contains("gamma.bin"),
-        "detail: {}",
-        error.detail()
-    );
+    let staging =
+        extract_payload(&zip_path, &spec, &staging_root).expect("package layout extracts");
+    for (name, bytes) in &base {
+        assert_eq!(
+            fs::read(staging.path().join(name)).expect("read payload"),
+            *bytes
+        );
+    }
+    assert!(!staging.path().join("gamma.bin").exists());
+    assert!(!staging.path().join("payload").exists());
+    drop(staging);
     assert_staging_root_empty(&staging_root);
 }
 

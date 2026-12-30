@@ -39,7 +39,7 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - **Payload URL rules:** remote catalogs may reference only `http(s)` payload URLs with a host;
   `file://` payload URLs are accepted only when the catalog itself was loaded from a local file
   (`CatalogOrigin::LocalFile`, used by CLI/tests). Other schemes are rejected. The build pipeline
-  preserves source `payload.url` (current v0.2.0 mods point at immutable GitHub Releases assets in
+  preserves source `payload.url` (current mods point at immutable GitHub Releases assets in
   `RemiZlatinis/shadow-of-mordor-greek-language-pack` and `RemiZlatinis/shadow-of-war-greek-language-pack`)
   or falls back to `${site_url}/downloads/<archive>`; it rejects non-http(s) payload URLs in built
   catalogs. The catalog itself is served over HTTPS at

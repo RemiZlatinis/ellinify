@@ -436,12 +436,6 @@ fn extract_payload_with_limits(
             continue;
         }
 
-        let Some(expected_file) = expected.get(relative.as_str()).copied() else {
-            return Err(CoreError::payload_extract_failed(format!(
-                "unexpected file in payload archive: {relative}"
-            )));
-        };
-
         let declared_size = entry.size();
         declared_total = declared_total.checked_add(declared_size).ok_or_else(|| {
             CoreError::payload_extract_failed("payload uncompressed size overflow")
@@ -451,23 +445,47 @@ fn extract_payload_with_limits(
                 "payload uncompressed size exceeds the limit of {max_total_bytes} bytes"
             )));
         }
+
+        // Language-pack releases may be flat payload zips (file at the root) or
+        // full packages with the payload files under `payload/`. Only files in
+        // the catalog spec are extracted; other package files are ignored.
+        let payload_name = if expected.contains_key(relative.as_str()) {
+            Some(relative.clone())
+        } else if let Some(flat) = relative.strip_prefix("payload/") {
+            expected.contains_key(flat).then(|| flat.to_string())
+        } else {
+            None
+        };
+        let Some(payload_name) = payload_name else {
+            continue;
+        };
+        if !extracted.insert(payload_name.clone()) {
+            return Err(CoreError::payload_extract_failed(format!(
+                "duplicate payload file in archive: {payload_name}"
+            )));
+        }
+        let expected_file = expected
+            .get(payload_name.as_str())
+            .copied()
+            .expect("payload name resolved from expected map");
+
         if declared_size != expected_file.size {
             return Err(CoreError::payload_hash_mismatch(format!(
-                "payload file {relative} size mismatch: expected {} bytes, archive declares {declared_size}",
+                "payload file {payload_name} size mismatch: expected {} bytes, archive declares {declared_size}",
                 expected_file.size
             )));
         }
 
-        let output_path = staging_path.join(&relative);
+        let output_path = staging_path.join(&payload_name);
         if !output_path.starts_with(&staging_path) {
             return Err(CoreError::payload_unsafe_path(format!(
-                "payload path escapes staging directory: {relative}"
+                "payload path escapes staging directory: {payload_name}"
             )));
         }
         if let Some(parent) = output_path.parent() {
             fs::create_dir_all(parent).map_err(|error| {
                 CoreError::payload_extract_failed(format!(
-                    "failed to create directory for {relative}: {error}"
+                    "failed to create directory for {payload_name}: {error}"
                 ))
             })?;
         }
@@ -476,7 +494,9 @@ fn extract_payload_with_limits(
             .create_new(true)
             .open(&output_path)
             .map_err(|error| {
-                CoreError::payload_extract_failed(format!("failed to create {relative}: {error}"))
+                CoreError::payload_extract_failed(format!(
+                    "failed to create {payload_name}: {error}"
+                ))
             })?;
 
         let mut hasher = Sha256::new();
@@ -489,16 +509,18 @@ fn extract_payload_with_limits(
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
                 Err(error) => {
                     return Err(CoreError::payload_extract_failed(format!(
-                        "failed reading zip entry {relative}: {error}"
+                        "failed reading zip entry {payload_name}: {error}"
                     )));
                 }
             };
             let next = written.checked_add(count as u64).ok_or_else(|| {
-                CoreError::payload_hash_mismatch(format!("payload file {relative} size overflow"))
+                CoreError::payload_hash_mismatch(format!(
+                    "payload file {payload_name} size overflow"
+                ))
             })?;
             if next > expected_file.size {
                 return Err(CoreError::payload_hash_mismatch(format!(
-                    "payload file {relative} is larger than the expected {} bytes",
+                    "payload file {payload_name} is larger than the expected {} bytes",
                     expected_file.size
                 )));
             }
@@ -511,29 +533,28 @@ fn extract_payload_with_limits(
                 )));
             }
             output.write_all(&buffer[..count]).map_err(|error| {
-                CoreError::payload_extract_failed(format!("failed writing {relative}: {error}"))
+                CoreError::payload_extract_failed(format!("failed writing {payload_name}: {error}"))
             })?;
             hasher.update(&buffer[..count]);
             written = next;
         }
         output.flush().map_err(|error| {
-            CoreError::payload_extract_failed(format!("failed flushing {relative}: {error}"))
+            CoreError::payload_extract_failed(format!("failed flushing {payload_name}: {error}"))
         })?;
 
         if written != expected_file.size {
             return Err(CoreError::payload_hash_mismatch(format!(
-                "payload file {relative} size mismatch: expected {} bytes, extracted {written}",
+                "payload file {payload_name} size mismatch: expected {} bytes, extracted {written}",
                 expected_file.size
             )));
         }
         let actual_sha256 = hex::encode(hasher.finalize());
         if !actual_sha256.eq_ignore_ascii_case(&expected_file.sha256) {
             return Err(CoreError::payload_hash_mismatch(format!(
-                "payload file {relative} sha256 mismatch: expected {}, got {actual_sha256}",
+                "payload file {payload_name} sha256 mismatch: expected {}, got {actual_sha256}",
                 expected_file.sha256
             )));
         }
-        extracted.insert(relative);
     }
 
     if extracted.len() != expected.len() {

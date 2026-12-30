@@ -85,6 +85,52 @@ pub fn payloads_dir() -> PathBuf {
     repo_root().join("catalog/payloads")
 }
 
+/// Source mod JSON from the committed catalog for the given game id.
+pub fn repo_mod_json(game_id: &str) -> Value {
+    let path = repo_root()
+        .join("catalog/mods")
+        .join(game_id)
+        .join("greek-el.json");
+    serde_json::from_str(&fs::read_to_string(&path).expect("read catalog mod"))
+        .expect("parse catalog mod")
+}
+
+pub fn repo_mod_version(game_id: &str) -> String {
+    repo_mod_json(game_id)["version"]
+        .as_str()
+        .expect("mod version")
+        .to_string()
+}
+
+pub fn repo_mod_released_at(game_id: &str) -> String {
+    repo_mod_json(game_id)["released_at"]
+        .as_str()
+        .expect("mod released_at")
+        .to_string()
+}
+
+pub fn repo_payload_size(game_id: &str) -> u64 {
+    let mod_json = repo_mod_json(game_id);
+    let payload_id = mod_json["payload"]["id"].as_str().expect("payload id");
+    let archive = mod_json["payload"]["archive"]
+        .as_str()
+        .expect("payload archive");
+    let index: Value = serde_json::from_str(
+        &fs::read_to_string(repo_root().join("catalog/payloads/index.json"))
+            .expect("read payload index"),
+    )
+    .expect("parse payload index");
+    index["payloads"]
+        .as_array()
+        .expect("payloads")
+        .iter()
+        .find(|entry| {
+            entry["id"].as_str() == Some(payload_id) && entry["archive"].as_str() == Some(archive)
+        })
+        .and_then(|entry| entry["size"].as_u64())
+        .expect("payload size")
+}
+
 pub fn build_catalog_json(mode: PayloadUrlMode) -> String {
     let root = repo_root();
     let index: Value = serde_json::from_str(

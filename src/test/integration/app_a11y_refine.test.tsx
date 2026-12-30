@@ -434,7 +434,7 @@ describe("InstallFlowDialog progress and outcome accessibility", () => {
     const result: InstallResultView = {
       gameId: SOM_ID,
       modId: "greek-el",
-      version: "0.2.0",
+      version: "0.3.0",
       installedPath: "/games/ShadowOfMordor",
       check: {
         ok: true,

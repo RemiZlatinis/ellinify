@@ -147,6 +147,19 @@ fn build_catalog_json() -> String {
     )
 }
 
+fn repo_mod_version(game_id: &str) -> String {
+    let path = repo_root()
+        .join("catalog/mods")
+        .join(game_id)
+        .join("greek-el.json");
+    let value: Value = serde_json::from_str(&fs::read_to_string(path).expect("read catalog mod"))
+        .expect("parse catalog mod");
+    value["version"]
+        .as_str()
+        .expect("catalog mod version")
+        .to_string()
+}
+
 fn write_catalog(dir: &Path) -> PathBuf {
     fs::create_dir_all(dir).expect("create catalog dir");
     let path = dir.join("catalog.json");
@@ -367,6 +380,7 @@ fn overlay_cli_flow_both_games() {
     let catalog_temp = TempDir::new();
     let catalog = write_catalog(&catalog_temp.path().join("catalog"));
     for game_id in [SOM, SOW] {
+        let expected_version = repo_mod_version(game_id);
         let temp = TempDir::new();
         let base = flags(&catalog, &temp);
         let game_dir = if game_id == SOM {
@@ -416,13 +430,13 @@ fn overlay_cli_flow_both_games() {
         let result = install.json();
         assert_eq!(result["gameId"], game_id);
         assert_eq!(result["modId"], "greek-el");
-        assert_eq!(result["version"], "0.2.0");
+        assert_eq!(result["version"], expected_version);
         assert_eq!(result["installedPath"], game_dir_expected);
         assert_eq!(result["check"]["ok"], true);
         let mod_state = &game_state(&result["state"], game_id)["mods"][0]["installState"];
         assert_eq!(mod_state["status"], "installed");
         assert_eq!(mod_state["mode"], "overlay");
-        assert_eq!(mod_state["installedVersion"], "0.2.0");
+        assert_eq!(mod_state["installedVersion"], expected_version);
         assert_eq!(mod_state["installedStyle"], "full");
         assert_eq!(mod_state["installedModId"], "greek-el");
         assert!(mod_state["check"]["ok"].as_bool().unwrap());
@@ -830,7 +844,7 @@ fn install_style_flag_selects_style_and_help_lists_it() {
     );
     assert_eq!(install.code, Some(0), "stderr: {}", install.stderr);
     let result = install.json();
-    assert_eq!(result["version"], "0.2.0");
+    assert_eq!(result["version"], repo_mod_version(SOM));
     assert_eq!(result["check"]["ok"], true);
     let mod_state = &game_state(&result["state"], SOM)["mods"][0]["installState"];
     assert_eq!(mod_state["installedStyle"], "subtitles");

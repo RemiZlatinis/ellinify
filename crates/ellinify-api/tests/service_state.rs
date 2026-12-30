@@ -34,7 +34,7 @@ fn local_catalog_state_manual_override_and_open_paths() {
     assert_eq!(refreshed.games.len(), 2);
     assert_eq!(refreshed.catalog.source, CatalogSource::Remote);
     assert_eq!(state.app.name, "Ellinify");
-    assert_eq!(state.app.version, "0.1.6");
+    assert_eq!(state.app.version, "0.1.7");
     assert_eq!(state.app.subtitle_el, SUBTITLE_EL);
     assert_eq!(
         state.app.platform,
@@ -45,6 +45,7 @@ fn local_catalog_state_manual_override_and_open_paths() {
     assert_eq!(state.games[0].id, SOM);
     assert_eq!(state.games[1].id, SOW);
 
+    let som_version = common::repo_mod_version(SOM);
     let som = game(&state, SOM);
     assert_eq!(som.install.status, InstallLocationStatus::NotFound);
     assert!(som.install.active.is_none());
@@ -53,13 +54,19 @@ fn local_catalog_state_manual_override_and_open_paths() {
     let som_mod = &som.mods[0];
     assert_eq!(som_mod.summary.id, "greek-el");
     assert_eq!(som_mod.summary.name_el, "Ελληνικά (Κείμενο)");
-    assert_eq!(som_mod.summary.version, "0.2.0");
-    assert_eq!(som_mod.summary.size_bytes, 4_190_229);
-    assert_eq!(som_mod.summary.released_at, "2026-12-29");
+    assert_eq!(som_mod.summary.version, som_version);
+    assert_eq!(som_mod.summary.size_bytes, common::repo_payload_size(SOM));
+    assert_eq!(
+        som_mod.summary.released_at,
+        common::repo_mod_released_at(SOM)
+    );
     assert!(som_mod.summary.supports_archive_mode);
     assert!(!som_mod.summary.notes_el.is_empty());
-    assert_eq!(som_mod.summary.changelog_el[0].version, "0.2.0");
-    assert_eq!(som_mod.summary.changelog_el[0].date, "2026-12-29");
+    assert_eq!(som_mod.summary.changelog_el[0].version, som_version);
+    assert_eq!(
+        som_mod.summary.changelog_el[0].date,
+        common::repo_mod_released_at(SOM)
+    );
     assert!(!som_mod.summary.changelog_el[0].items_el.is_empty());
     assert_eq!(som_mod.install_state.status, InstallStatus::NotInstalled);
     assert_eq!(som_mod.install_state.check, None);
@@ -67,7 +74,10 @@ fn local_catalog_state_manual_override_and_open_paths() {
 
     let sow = game(&state, SOW);
     assert!(!sow.mods[0].summary.supports_archive_mode);
-    assert_eq!(sow.mods[0].summary.size_bytes, 19_930_416);
+    assert_eq!(
+        sow.mods[0].summary.size_bytes,
+        common::repo_payload_size(SOW)
+    );
 
     let err = service
         .set_manual_game_dir("unknown-game", "/tmp/nope")
@@ -173,13 +183,14 @@ fn overlay_install_check_reinstall_restore_both_games() {
     let service = test_service(paths, temp.path(), &catalog_file);
 
     for game_id in [SOM, SOW] {
-        let (game_dir, stock, installed_config, overlay_files, expected_size) = if game_id == SOM {
+        let expected_size = common::repo_payload_size(game_id);
+        let expected_version = common::repo_mod_version(game_id);
+        let (game_dir, stock, installed_config, overlay_files) = if game_id == SOM {
             (
                 testkit::make_som_game(temp.path().join("games/som")),
                 testkit::som_stock_archcfg(),
                 testkit::som_installed_archcfg(),
                 testkit::SOM_OVERLAY_FILES,
-                4_190_229u64,
             )
         } else {
             (
@@ -187,7 +198,6 @@ fn overlay_install_check_reinstall_restore_both_games() {
                 testkit::sow_stock_archcfg(),
                 testkit::sow_installed_archcfg(),
                 testkit::SOW_OVERLAY_FILES,
-                19_930_416u64,
             )
         };
         service
@@ -231,7 +241,7 @@ fn overlay_install_check_reinstall_restore_both_games() {
 
         assert_eq!(result.game_id, game_id);
         assert_eq!(result.mod_id, "greek-el");
-        assert_eq!(result.version, "0.2.0");
+        assert_eq!(result.version, expected_version);
         assert_eq!(result.installed_path, normalized_path_display(&game_dir));
         assert!(result.check.ok);
         assert_eq!(result.check.items.len(), 9);
@@ -252,7 +262,10 @@ fn overlay_install_check_reinstall_restore_both_games() {
         let mod_state = &game(&result.state, game_id).mods[0].install_state;
         assert_eq!(mod_state.status, InstallStatus::Installed);
         assert_eq!(mod_state.installed_mod_id.as_deref(), Some("greek-el"));
-        assert_eq!(mod_state.installed_version.as_deref(), Some("0.2.0"));
+        assert_eq!(
+            mod_state.installed_version.as_deref(),
+            Some(expected_version.as_str())
+        );
         assert!(mod_state.installed_at.is_some());
         assert_eq!(mod_state.mode, Some(InstallMode::Overlay));
         assert_eq!(mod_state.installed_style.as_deref(), Some("full"));

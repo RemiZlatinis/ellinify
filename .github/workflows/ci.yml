@@ -121,7 +121,7 @@ jobs:
           for (const game of catalog.games) {
             for (const mod of game.mods ?? []) {
               const url = mod.payload?.url ?? "";
-              if (!/^https:\/\/github\.com\/RemiZlatinis\/.+releases\/download\/v0\.2\.0\/.+\.zip$/.test(url)) {
+              if (!/^https:\/\/github\.com\/RemiZlatinis\/.+releases\/download\/v\d+\.\d+\.\d+\/.+\.zip$/.test(url)) {
                 console.error("Unexpected payload URL in built catalog:", url);
                 process.exit(1);
               }

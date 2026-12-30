@@ -151,28 +151,29 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     const { unmount } = renderApp();
 
     const card = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-    expect(card.textContent).toContain(XSS_IMG);
     expect(card.textContent).toContain(XSS_SCRIPT);
-    // Decorative bundled game banners (.library-card__art) are static app assets, not catalog input.
+    // Decorative bundled game covers (.library-tile__art) are static app assets, not catalog input.
     expect(
       document.querySelectorAll(
-        "main img:not(.library-card__art):not(.game-hero__art), main script, main iframe, main object, main embed",
+        "main img:not(.library-tile__art):not(.game-hero__art), main script, main iframe, main object, main embed",
       ),
     ).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
     unmount();
 
-    // Game page renders the hostile mod strings too.
+    // Game page renders the hostile summary and mod strings too.
     renderApp({ name: "game", gameId: SOM_ID });
     await waitFor(() => {
       expect(document.body.textContent).toContain(`${XSS_SCRIPT} changelog`);
     });
     expect(document.body.textContent).toContain(`${XSS_IMG} note`);
     expect(document.body.textContent).toContain(`${XSS_IMG} detail`);
-    // Decorative bundled game banners (.library-card__art) are static app assets, not catalog input.
+    expect(document.body.textContent).toContain(XSS_SCRIPT);
+    expect(document.body.textContent).toContain(XSS_IMG);
+    // Decorative bundled game artwork (.game-hero__art) is a static app asset, not catalog input.
     expect(
       document.querySelectorAll(
-        "main img:not(.library-card__art):not(.game-hero__art), main script, main iframe, main object, main embed",
+        "main img:not(.library-tile__art):not(.game-hero__art), main script, main iframe, main object, main embed",
       ),
     ).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();

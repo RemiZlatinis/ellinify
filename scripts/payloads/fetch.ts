@@ -5,6 +5,7 @@ import {
   fsyncSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -13,6 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { unzipSync } from "fflate";
+import { isSafeZipEntryPath, payloadEntryName } from "./layout.ts";
 
 export interface PayloadFileRecord {
   name: string;
@@ -109,86 +111,71 @@ function validateSources(sources: readonly PayloadSource[]): string[] {
   return errors;
 }
 
-// v0.2.0 payloads published from the independent mod repositories.
-export const PAYLOAD_SOURCES: readonly PayloadSource[] = [
-  {
-    id: "shadow-of-mordor-greek",
-    archive: "shadow-of-mordor-greek-0.2.0.zip",
-    url: "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip",
-    sha256: "a1ea3beffc3794fc9c8f9f4658f2ab995693d1c3200992f0df8b7ca838648a1f",
-    size: 4190229,
-    files: [
-      {
-        name: "font_latin.bndlxml05",
-        sha256: "c3f9839e6e0d3acc9cf0cf48d35094142d019c7047dd2d8e2a5e55c702d96a99",
-        size: 599,
-      },
-      {
-        name: "font_latin.embb",
-        sha256: "1fd80117bbca2a6c1e0822dca87929f46d194f4a6da9f2fe495d3b2d02cf08ac",
-        size: 2793349,
-      },
-      {
-        name: "globalresources_en.bndlxml05",
-        sha256: "e17e0599389ce4cfbdb1b10a6077eaddb6b66957379f76a860bb2e5747588751",
-        size: 601,
-      },
-      {
-        name: "globalresources_en.embb",
-        sha256: "20de840e8a839c2f5a0dd87eb20c2a5c4db84990f51427c6a6ef81bf4f8f53d5",
-        size: 3948224,
-      },
-      {
-        name: "globalresources_en.subtitles.bndlxml05",
-        sha256: "f8d718d4d820d44df7b2b32141618bd23f769728bdb701e8a19b446e98175c8c",
-        size: 601,
-      },
-      {
-        name: "globalresources_en.subtitles.embb",
-        sha256: "9226f99e26ba9357cfeadc7660f431705e92044149e95de6715fdbe5910e9c70",
-        size: 3816576,
-      },
-    ],
-  },
-  {
-    id: "shadow-of-war-greek",
-    archive: "shadow-of-war-greek-0.2.0.zip",
-    url: "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip",
-    sha256: "e24ddd12e1c0196a12a329ae692c4d1909605273a74d1fce80f32dca0e449ef5",
-    size: 19930416,
-    files: [
-      {
-        name: "font_latin.bndl",
-        sha256: "96befea0b113ae2f2ad1ca7a6a3c8897913e56e6aa7b0661307ae60f7962d916",
-        size: 84,
-      },
-      {
-        name: "font_latin.embb",
-        sha256: "13db4fd94b3fb213fe9a5d41bd7a70753acd9feecab5fccc62c1a23ff7a58774",
-        size: 9687910,
-      },
-      {
-        name: "fonts_latin.gfx",
-        sha256: "23b17ce03b73e9ae0767712dccfb6b09f1a098eb56c735acf018e5b374f2880c",
-        size: 9687854,
-      },
-      {
-        name: "string.strdb",
-        sha256: "1dc74b62d4bf0e5ea8b0c20351ec1e050878e6d2b769747b4e7f25c5e8d5e3e1",
-        size: 8601998,
-      },
-      {
-        name: "string.subtitles.strdb",
-        sha256: "dbfdc4513a896a2611b1e5a70b242df6c4caca9dd8a60cfab2cc747924a0bca7",
-        size: 8304660,
-      },
-    ],
-  },
-];
-
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 export const DEFAULT_OUT_DIR = join(REPO_ROOT, "catalog", "payloads");
 export const DEFAULT_INDEX_FILE = join(DEFAULT_OUT_DIR, "index.json");
+export const DEFAULT_SITE_URL = "https://ellinify.remiservices.uk";
+
+interface SourceModPayloadRef {
+  id?: unknown;
+  archive?: unknown;
+  url?: unknown;
+}
+
+function listJsonFiles(dir: string): string[] {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  )) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listJsonFiles(full));
+    else if (entry.isFile() && entry.name.endsWith(".json")) out.push(full);
+  }
+  return out;
+}
+
+/**
+ * Load payload sources from the committed catalog sources: every
+ * `catalog/mods/<game>/<mod>.json` names the payload id/archive/url, and
+ * `catalog/payloads/index.json` holds the verified sha256/size/files.
+ */
+export function loadPayloadSources(repoRoot: string = REPO_ROOT): PayloadSource[] {
+  const root = resolve(repoRoot);
+  const indexFile = join(root, "catalog", "payloads", "index.json");
+  const index = JSON.parse(readFileSync(indexFile, "utf8")) as PayloadIndex;
+  const entries = new Map((index.payloads ?? []).map((entry) => [entry.id, entry]));
+  const sources: PayloadSource[] = [];
+  const seenIds = new Set<string>();
+  for (const modFile of listJsonFiles(join(root, "catalog", "mods"))) {
+    const mod = JSON.parse(readFileSync(modFile, "utf8")) as { payload?: SourceModPayloadRef };
+    const payload = mod.payload;
+    if (!payload || typeof payload.id !== "string") {
+      throw new Error(`${modFile}: missing payload.id`);
+    }
+    if (seenIds.has(payload.id)) continue;
+    seenIds.add(payload.id);
+    const entry = entries.get(payload.id);
+    if (!entry) {
+      throw new Error(
+        `${modFile}: payload ${payload.id} is not listed in catalog/payloads/index.json`,
+      );
+    }
+    const url =
+      typeof payload.url === "string" && payload.url.length > 0
+        ? payload.url
+        : `${DEFAULT_SITE_URL}/downloads/${entry.archive}`;
+    sources.push({
+      id: payload.id,
+      archive: entry.archive,
+      url,
+      sha256: entry.sha256,
+      size: entry.size,
+      files: entry.files,
+    });
+  }
+  return sources;
+}
 export const DEFAULT_SCHEMA_FILE = join(
   REPO_ROOT,
   "catalog",
@@ -258,6 +245,7 @@ export function verifyZipBytes(bytes: Uint8Array, source: PayloadSource): string
       `${source.archive}: sha256 mismatch: expected ${source.sha256}, got ${digest}`,
     );
   }
+  const expectedNames = new Set(source.files.map((file) => file.name));
   let extracted: Record<string, Uint8Array>;
   const guardErrors: string[] = [];
   let seenEntries = 0;
@@ -267,10 +255,21 @@ export function verifyZipBytes(bytes: Uint8Array, source: PayloadSource): string
       filter: (file) => {
         seenEntries += 1;
         declaredBytes += file.originalSize;
+        // Package zips (v0.3.0+) may carry README/tools/installer files plus the
+        // payload files under `payload/`. Only listed payload files are kept;
+        // every entry still counts toward the safety limits and is path-checked.
+        const isDir = file.name.endsWith("/");
+        const entryPath = isDir ? file.name.slice(0, -1) : file.name;
+        if (!isSafeZipEntryPath(entryPath)) {
+          guardErrors.push(`${source.archive}: unsafe zip entry name ${JSON.stringify(file.name)}`);
+          return false;
+        }
         // (attrs >>> 16) is the Unix st_mode; only regular files (or no mode) are payloads.
         const fileType = (file.attrs >>> 16) & 0o170000;
-        if (!isSafeEntryName(file.name)) {
-          guardErrors.push(`${source.archive}: unsafe zip entry name ${JSON.stringify(file.name)}`);
+        if (isDir) {
+          if (fileType !== 0 && fileType !== 0o040000) {
+            guardErrors.push(`${source.archive}: non-regular zip entry ${file.name}`);
+          }
           return false;
         }
         if (fileType !== 0 && fileType !== 0o100000) {
@@ -293,7 +292,7 @@ export function verifyZipBytes(bytes: Uint8Array, source: PayloadSource): string
           }
           return false;
         }
-        return true;
+        return payloadEntryName(file.name, expectedNames) !== null;
       },
     });
   } catch (error) {
@@ -311,16 +310,18 @@ export function verifyZipBytes(bytes: Uint8Array, source: PayloadSource): string
     errors.push(`${source.archive}: uncompressed size exceeds ${MAX_UNCOMPRESSED_BYTES} bytes`);
   }
   if (guardErrors.length > 0) return errors;
-  const expectedNames = [...source.files.map((file) => file.name)].sort();
-  const actualNames = Object.keys(extracted).sort();
-  if (JSON.stringify(actualNames) !== JSON.stringify(expectedNames)) {
-    errors.push(
-      `${source.archive}: zip entries [${actualNames.join(", ")}] do not match expected [${expectedNames.join(", ")}]`,
-    );
-    return errors;
+  const byName = new Map<string, Uint8Array>();
+  for (const [entryName, data] of Object.entries(extracted)) {
+    const flat = payloadEntryName(entryName, expectedNames);
+    if (flat === null) continue;
+    if (byName.has(flat)) {
+      errors.push(`${source.archive}: duplicate payload entry ${flat}`);
+      continue;
+    }
+    byName.set(flat, data);
   }
   for (const expected of source.files) {
-    const data = extracted[expected.name];
+    const data = byName.get(expected.name);
     if (!data) {
       errors.push(`${source.archive}: missing entry ${expected.name}`);
       continue;
@@ -547,7 +548,7 @@ export async function fetchPayloads(
 ): Promise<FetchPayloadsResult> {
   const outDir = resolve(options.outDir ?? DEFAULT_OUT_DIR);
   const cacheDir = resolveCacheDir(options);
-  const sources = options.sources ?? PAYLOAD_SOURCES;
+  const sources = options.sources ?? loadPayloadSources();
   const fetchImpl = options.fetchImpl ?? fetch;
   const log = options.log ?? (() => {});
   const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;

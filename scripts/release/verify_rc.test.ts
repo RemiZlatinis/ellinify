@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadPayloadSources } from "../payloads/fetch.ts";
 import {
   aggregateCheckCounts,
   buildSearchPath,
@@ -150,55 +151,42 @@ describe("verify_rc helpers", () => {
     }
   });
 
-  test("payload URL helpers accept pinned GitHub Releases v0.2.0 mod assets", () => {
-    const som =
-      "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip";
-    const sow =
-      "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip";
+  test("payload URL helpers accept the pinned GitHub Releases mod assets", () => {
+    const sources = loadPayloadSources();
+    const somSource = sources.find((source) => source.id === "shadow-of-mordor-greek");
+    const sowSource = sources.find((source) => source.id === "shadow-of-war-greek");
+    expect(somSource).toBeDefined();
+    expect(sowSource).toBeDefined();
+    if (!somSource || !sowSource) return;
+    const som = somSource.url;
+    const sow = sowSource.url;
     expect(isExpectedModReleaseUrl(som)).toBe(true);
     expect(isExpectedModReleaseUrl(sow)).toBe(true);
-    expect(isExpectedModReleaseUrl("http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.2.0.zip")).toBe(
-      false,
-    );
-    expect(isExternalModReleaseUrl(som, "shadow-of-mordor-greek-0.2.0.zip")).toBe(true);
-    expect(isExternalModReleaseUrl(sow, "shadow-of-war-greek-0.2.0.zip")).toBe(true);
-    expect(isExternalModReleaseUrl(som, "shadow-of-war-greek-0.2.0.zip")).toBe(false);
+    expect(isExpectedModReleaseUrl(`http://127.0.0.1:8787/downloads/${sowSource.archive}`)).toBe(false);
+    expect(isExternalModReleaseUrl(som, somSource.archive)).toBe(true);
+    expect(isExternalModReleaseUrl(sow, sowSource.archive)).toBe(true);
+    expect(isExternalModReleaseUrl(som, sowSource.archive)).toBe(false);
+    expect(isExternalModReleaseUrl(som.replace("https://", "http://"), somSource.archive)).toBe(false);
+    const olderUrl = som.replace(/\/download\/v[^/]+\//, "/download/v0.1.0/");
     expect(
       isExternalModReleaseUrl(
-        "http://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip",
-        "shadow-of-mordor-greek-0.2.0.zip",
-      ),
-    ).toBe(false);
-    expect(
-      isExternalModReleaseUrl(
-        "https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.1.0/shadow-of-mordor-greek-0.1.0.zip",
+        olderUrl.replace(somSource.archive, "shadow-of-mordor-greek-0.1.0.zip"),
         "shadow-of-mordor-greek-0.1.0.zip",
       ),
     ).toBe(false);
     expect(
-      isExternalModReleaseUrl(
-        "https://example.test/downloads/shadow-of-mordor-greek-0.2.0.zip",
-        "shadow-of-mordor-greek-0.2.0.zip",
-      ),
+      isExternalModReleaseUrl(`https://example.test/downloads/${somSource.archive}`, somSource.archive),
     ).toBe(false);
     expect(isExternalModReleaseUrl("not a url", "x.zip")).toBe(false);
     expect(isExternalModReleaseUrl(som, "")).toBe(false);
-    expect(isExternalModReleaseUrl(som, "nested/shadow-of-mordor-greek-0.2.0.zip")).toBe(false);
-    expect(isExternalModReleaseUrl(`${som}?download=1`, "shadow-of-mordor-greek-0.2.0.zip")).toBe(
-      false,
-    );
-    expect(isExternalModReleaseUrl(`${som}#frag`, "shadow-of-mordor-greek-0.2.0.zip")).toBe(false);
+    expect(isExternalModReleaseUrl(som, `nested/${somSource.archive}`)).toBe(false);
+    expect(isExternalModReleaseUrl(`${som}?download=1`, somSource.archive)).toBe(false);
+    expect(isExternalModReleaseUrl(`${som}#frag`, somSource.archive)).toBe(false);
     expect(
-      isExternalModReleaseUrl(
-        "https://user@github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip",
-        "shadow-of-mordor-greek-0.2.0.zip",
-      ),
+      isExternalModReleaseUrl(som.replace("https://github.com", "https://user@github.com"), somSource.archive),
     ).toBe(false);
     expect(
-      isExternalModReleaseUrl(
-        "https://github.com:8443/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip",
-        "shadow-of-mordor-greek-0.2.0.zip",
-      ),
+      isExternalModReleaseUrl(som.replace("https://github.com", "https://github.com:8443"), somSource.archive),
     ).toBe(false);
   });
 

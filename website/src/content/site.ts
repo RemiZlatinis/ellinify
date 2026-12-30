@@ -55,7 +55,7 @@ export const DOWNLOAD_CTA = {
 
 /** App version, derived from the single download URL in config (keeps release links in sync). */
 export const APP_VERSION: string =
-  /Ellinify_(\d+\.\d+\.\d+)_/.exec(WINDOWS_DOWNLOAD_URL)?.[1] ?? "0.1.6";
+  /Ellinify_(\d+\.\d+\.\d+)_/.exec(WINDOWS_DOWNLOAD_URL)?.[1] ?? "0.1.7";
 
 export const SITE_ORIGIN = SITE_URL.replace(/\/+$/, "");
 

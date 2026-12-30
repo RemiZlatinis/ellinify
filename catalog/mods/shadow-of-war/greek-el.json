@@ -3,13 +3,13 @@
   "game_id": "shadow-of-war",
   "id": "greek-el",
   "name_el": "Ελληνικά (Κείμενο)",
-  "version": "0.2.0",
-  "released_at": "2026-12-29",
+  "version": "0.3.0",
+  "released_at": "2026-12-30",
   "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of War σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
   "payload": {
     "id": "shadow-of-war-greek",
-    "archive": "shadow-of-war-greek-0.2.0.zip",
-    "url": "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip"
+    "archive": "shadow-of-war-greek-0.3.0.zip",
+    "url": "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.3.0/shadow-of-war-greek-0.3.0.zip"
   },
   "recipe": {
     "kind": "overlay",
@@ -70,7 +70,9 @@
   },
   "backup": {
     "dir": "_ellinify_backup",
-    "legacy_dirs": ["_greek_mod_backup"]
+    "legacy_dirs": [
+      "_greek_mod_backup"
+    ]
   },
   "notes_el": [
     "Στο Steam: Text Language → English και μέσα στο παιχνίδι Options → Sound → Text Language → English.",
@@ -81,6 +83,13 @@
     "Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί και με αυτόματα τεστ σε προσομοιωμένα αρχεία παιχνιδιού."
   ],
   "changelog_el": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-30",
+      "items_el": [
+        "Νέα έκδοση της ελληνικής μετάφρασης."
+      ]
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-29",

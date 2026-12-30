@@ -8,7 +8,7 @@ import type {
   RestoreResultView,
 } from "@/lib/contracts";
 import { describeError, type DescribedError } from "@/lib/errors";
-import { gameArtFor } from "@/lib/gameArt";
+import { gameHeroFor } from "@/lib/gameArt";
 import { AppStateContext, useGame } from "@/state";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ErrorNotice } from "./ErrorNotice";
@@ -335,7 +335,7 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
     mod.supportsArchiveMode && locationOk && ARCHIVE_STATUSES.has(status);
 
   const title = game.titleEl.trim() !== "" ? game.titleEl : game.title;
-  const art = gameArtFor(game);
+  const art = gameHeroFor(game);
 
   return (
     <section className="page game-page" aria-labelledby="game-title">

@@ -93,7 +93,13 @@ describe("parity helpers", () => {
       ]);
       for (const game of raw.games) {
         const mod = game.mods[0]!;
-        expect(mod.version).toBe("0.2.0");
+        const sourceMod = JSON.parse(
+          readFileSync(
+            join(import.meta.dir, "..", "..", "catalog", "mods", game.id, "greek-el.json"),
+            "utf8",
+          ),
+        ) as { version: string };
+        expect(mod.version).toBe(sourceMod.version);
         expect(mod.payload.url.startsWith("file://")).toBe(true);
         expect(mod.payload.url).toContain("catalog/payloads/shadow-of-");
         expect(mod.recipe.styles.map((style) => style.id)).toEqual(["full", "subtitles"]);

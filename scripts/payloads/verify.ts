@@ -5,8 +5,8 @@ import {
   DEFAULT_INDEX_FILE,
   DEFAULT_OUT_DIR,
   DEFAULT_SCHEMA_FILE,
-  PAYLOAD_SOURCES,
   isSafeArchiveName,
+  loadPayloadSources,
   verifyZipFile,
   type PayloadIndex,
   type PayloadSource,
@@ -47,7 +47,7 @@ export function verifyPayloads(options: VerifyPayloadsOptions = {}): VerifyPaylo
   const outDir = resolve(options.outDir ?? DEFAULT_OUT_DIR);
   const indexFile = resolve(options.indexFile ?? DEFAULT_INDEX_FILE);
   const schemaFile = resolve(options.schemaFile ?? DEFAULT_SCHEMA_FILE);
-  const sources = options.sources ?? PAYLOAD_SOURCES;
+  const sources = options.sources ?? loadPayloadSources();
   const requireZips = options.requireZips ?? true;
   const errors: string[] = [];
 
@@ -99,11 +99,11 @@ export function verifyPayloads(options: VerifyPayloadsOptions = {}): VerifyPaylo
       );
     }
     if (entry.sha256 !== source.sha256 || entry.size !== source.size) {
-      errors.push(`payload index ${source.id}: sha256/size do not match the v0.2.0 metadata`);
+      errors.push(`payload index ${source.id}: sha256/size do not match the catalog metadata`);
     }
     const entryFiles = [...(entry.files ?? [])].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     if (JSON.stringify(entryFiles) !== JSON.stringify(source.files)) {
-      errors.push(`payload index ${source.id}: files list does not match the preserved v0.2.0 metadata`);
+      errors.push(`payload index ${source.id}: files list does not match the catalog metadata`);
     }
     if (!requireZips) continue;
     if (!isSafeArchiveName(entry.archive ?? "")) {

@@ -155,9 +155,10 @@ describe("QA refine: design tokens and contrast", () => {
     expect(css["src/styles/components.css"]).toMatch(
       /\.ui-icon-btn--secondary\s*\{[^}]*border-color:\s*var\(--color-control-border\)/s,
     );
-    for (const file of ["src/features/library/library.css", "src/features/game/game.css"] as const) {
-      expect(css[file]).toMatch(/border:\s*1px solid var\(--color-control-border\)/);
-    }
+    expect(css["src/features/game/game.css"]).toMatch(/border:\s*1px solid var\(--color-control-border\)/);
+    expect(css["src/features/library/library.css"]).toMatch(
+      /\.library-tile__art-wrap\s*\{[^}]*border:\s*1px solid var\(--color-border\)/s,
+    );
   });
 
   it("derives the SVG radio checkmark from the primary-on token", () => {
@@ -165,7 +166,6 @@ describe("QA refine: design tokens and contrast", () => {
     expect(checkToken).toContain("data:image/svg+xml");
     const stroke = /stroke='%23([0-9a-fA-F]{6})'/.exec(checkToken)?.[1] ?? "";
     expect(`#${stroke.toLowerCase()}`).toBe(rawHex("primary-on"));
-    expect(css["src/features/library/library.css"]).toContain("background-image: var(--icon-check)");
     expect(css["src/features/game/game.css"]).toContain("background-image: var(--icon-check)");
     expect(css["src/styles/tokens.css"]).not.toMatch(/%231B1306/i);
     expect(css["src/features/library/library.css"]).not.toMatch(/%231B1306/i);
@@ -206,9 +206,11 @@ describe("QA refine: responsive layout and overflow safeguards", () => {
     expect(narrow).toMatch(/\.manage__meta-item:nth-child\(3\)\s*\{[^}]*grid-column:\s*auto/s);
   });
 
-  it("resets library location actions on narrow cards", () => {
+  it("tightens the library poster grid on narrow viewports", () => {
     const narrow = mediaBlock(css["src/features/library/library.css"], "(max-width: 640px)");
-    expect(narrow).toMatch(/\.library-card__location-actions\s*\{[^}]*margin-left:\s*0/s);
+    expect(narrow).toMatch(
+      /\.library-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(140px,\s*1fr\)\)/s,
+    );
   });
 
   it("uses dynamic viewport heights with a vh fallback and compact mobile dialogs", () => {
@@ -225,17 +227,18 @@ describe("QA refine: responsive layout and overflow safeguards", () => {
 });
 
 describe("QA refine: focus, motion, touch and forced colors", () => {
-  it("adds focus-visible rings to custom option cards without relying on :has alone", () => {
+  it("adds focus-visible rings to custom option cards and poster tiles", () => {
     const base = css["src/styles/base.css"];
     expect(base).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-focus\)/s);
-    for (const file of ["src/features/library/library.css", "src/features/game/game.css"] as const) {
-      const source = css[file];
-      expect(source).toContain("@supports selector(:has(*))");
-      expect(source).toMatch(/:has\(input:focus-visible\)\s*\{[^}]*outline:\s*2px solid var\(--color-focus\)/s);
-      expect(source).toMatch(/input:focus-visible\s*\{\s*outline:\s*none;/s);
-    }
-    expect(css["src/features/game/game.css"]).toMatch(
+    const game = css["src/features/game/game.css"];
+    expect(game).toContain("@supports selector(:has(*))");
+    expect(game).toMatch(/:has\(input:focus-visible\)\s*\{[^}]*outline:\s*2px solid var\(--color-focus\)/s);
+    expect(game).toMatch(/input:focus-visible\s*\{\s*outline:\s*none;/s);
+    expect(game).toMatch(
       /\.game-style__option:has\(input:disabled\)\s*\{[^}]*cursor:\s*not-allowed/s,
+    );
+    expect(css["src/features/library/library.css"]).toMatch(
+      /\.library-tile__button:focus-visible \.library-tile__art-wrap\s*\{[^}]*outline:\s*2px solid var\(--color-focus\)/s,
     );
   });
 
@@ -265,11 +268,11 @@ describe("QA refine: focus, motion, touch and forced colors", () => {
     const forced = mediaBlock(css["src/styles/base.css"], "(forced-colors: active)");
     expect(forced).toMatch(/\.ui-btn,\s*\.ui-icon-btn\s*\{[^}]*border-color:\s*ButtonText/s);
     expect(forced).toMatch(/outline-color:\s*Highlight/);
-    for (const file of ["src/features/library/library.css", "src/features/game/game.css"] as const) {
-      const featureForced = mediaBlock(css[file], "(forced-colors: active)");
-      expect(featureForced).toMatch(/appearance:\s*auto/);
-      expect(featureForced).toMatch(/Highlight/);
-    }
+    const featureForcedGame = mediaBlock(css["src/features/game/game.css"], "(forced-colors: active)");
+    expect(featureForcedGame).toMatch(/appearance:\s*auto/);
+    expect(featureForcedGame).toMatch(/Highlight/);
+    const featureForcedLibrary = mediaBlock(css["src/features/library/library.css"], "(forced-colors: active)");
+    expect(featureForcedLibrary).toMatch(/Highlight/);
   });
 });
 

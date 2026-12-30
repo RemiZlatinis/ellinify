@@ -123,6 +123,7 @@ describe("QA: built site independent checks", () => {
       schema_version: number;
       games: Array<{
         mods: Array<{
+          version: string;
           payload: {
             url: string;
             sha256: string;
@@ -143,7 +144,8 @@ describe("QA: built site independent checks", () => {
         expect(url.pathname.endsWith(`/${archive}`)).toBe(true);
         expect(archive.endsWith(".zip")).toBe(true);
         expect(payload.url.startsWith("https://github.com/RemiZlatinis/")).toBe(true);
-        expect(payload.url).toContain("/releases/download/v0.2.0/");
+        expect(payload.url).toContain(`/releases/download/v${mod.version}/`);
+        expect(archive).toContain(`-${mod.version}.zip`);
         const filePath = join(dist, "downloads", archive);
         expect(existsSync(filePath), archive).toBe(true);
         const bytes = readFileSync(filePath);

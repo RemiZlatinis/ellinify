@@ -29,28 +29,15 @@ function LibrarySkeleton() {
   return (
     <div className="library-skeleton" role="status" aria-label={el.a11y.loading} aria-busy="true">
       <p className="library-skeleton__label">{libraryCopy.loading}</p>
-      {[0, 1].map((index) => (
-        <Card key={index} className="library-card library-skeleton__card">
-          <Skeleton className="library-skeleton__banner" height={124} />
-          <div className="library-card__header">
-            <div className="library-card__heading">
-              <Skeleton width="55%" height={20} />
-              <Skeleton width="82%" height={14} />
-            </div>
-            <Skeleton width={128} height={22} radius={999} />
-          </div>
-          <div className="library-skeleton__chips">
-            <Skeleton width={72} height={22} radius={999} />
-            <Skeleton width={64} height={22} radius={999} />
-            <Skeleton width={58} height={22} radius={999} />
-          </div>
-          <Skeleton width="100%" height={44} />
-          <div className="library-skeleton__actions">
-            <Skeleton width={132} height={36} />
-            <Skeleton width={118} height={36} />
-          </div>
-        </Card>
-      ))}
+      <ul className="library-grid library-skeleton__grid" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((index) => (
+          <li key={index} className="library-tile library-tile--skeleton">
+            <span className="library-tile__art-skeleton ui-skeleton" />
+            <Skeleton width="78%" height={14} />
+            <Skeleton width={108} height={22} radius={999} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

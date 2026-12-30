@@ -17,8 +17,8 @@ Top-level permissions are `contents: read`; only the release job elevates to
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.6` (catalog mods are version `0.2.0`,
-  maintained in their independent mod repositories).
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.7` (catalog mods are version `0.3.0`,
+  synced automatically from the independent mod repositories' GitHub Releases).
 - The git tag is `vX.Y.Z` (for example `v0.1.4`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
   - `package.json` and `website/package.json`
@@ -42,11 +42,13 @@ Top-level permissions are `contents: read`; only the release job elevates to
   at `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (rebuilt by Vercel on each main
   deploy). The built `dist/catalog/v1/catalog.json` is also published as the `catalog.json` asset
   on the `catalog` release tag of `RemiZlatinis/ellinify`:
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. Update the
-  mirror after catalog/mod changes with
-  `gh release upload catalog dist/catalog/v1/catalog.json --clobber` (create the `catalog`
-  tag/release if needed). Current v0.2.0 mod payload zips live in their own repo releases
-  (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`, tag `v0.2.0`).
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
+  `.github/workflows/catalog-sync.yml` polls the language-pack repos' latest GitHub Releases every
+  30 minutes (and on `workflow_dispatch`), runs `bun run catalog:sync` + the full gate, commits the
+  updated `catalog/` sources, pushes to `main` (Vercel redeploys the site/catalog), and refreshes
+  the `catalog` mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+  Current mod payload zips live in their own repo releases
+  (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`).
 - The release title is `Ellinify vX.Y.Z`. The draft body is generated inline in the workflow
   and states that builds are unsigned and that in-game confirmation is verified.
 
@@ -244,9 +246,9 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 
 ## Current release and follow-up
 
-- **Current release:** v0.1.6 is published; its CI and release runs passed, and the website links
-  the current assets. See [`../evidence/release-0.1.6.md`](../evidence/release-0.1.6.md).
-- **AUR:** `ellinify-bin 0.1.6-1` is published. For the next release, follow
+- **Current release:** v0.1.7 is published; its CI and release runs passed, and the website links
+  the current assets. See [`../evidence/release-0.1.7.md`](../evidence/release-0.1.7.md).
+- **AUR:** `ellinify-bin 0.1.7-1` is published. For the next release, follow
   [Updating the AUR package](#updating-the-aur-package-for-a-release); packaging evidence is in
   [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md).
 - **Manual Windows QA:** still pending on a real Windows 10/11 PC or VM. Use the checklist in

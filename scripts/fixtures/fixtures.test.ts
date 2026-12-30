@@ -65,8 +65,9 @@ describe("fixtures:make", () => {
       const catalog = JSON.parse(readFileSync(summary.catalogFile, "utf8"));
       expect(catalog.games).toHaveLength(1);
       expect(catalog.site_url).toBe("http://127.0.0.1:8787");
+      const archive = (summary.payloads[0] as { archive: string }).archive;
       expect(catalog.games[0].mods[0].payload.url).toBe(
-        "http://127.0.0.1:8787/downloads/shadow-of-war-greek-0.2.0.zip",
+        `http://127.0.0.1:8787/downloads/${archive}`,
       );
     });
   });

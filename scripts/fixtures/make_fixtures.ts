@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { unzipSync } from "fflate";
+import { payloadEntryName } from "../payloads/layout.ts";
 import type {
   BuiltCatalog,
   BuiltGame,
@@ -412,8 +413,14 @@ function payloadBytes(
   if (existing) return existing;
   const archivePath = join(repoRoot, "catalog/payloads", entry.archive);
   const extracted = unzipSync(new Uint8Array(readFileSync(archivePath)));
-  cache.set(entry.archive, extracted);
-  return extracted;
+  const expectedNames = new Set(entry.files.map((file) => file.name));
+  const payload: Record<string, Uint8Array> = {};
+  for (const [name, data] of Object.entries(extracted)) {
+    const flat = payloadEntryName(name, expectedNames);
+    if (flat !== null) payload[flat] = data;
+  }
+  cache.set(entry.archive, payload);
+  return payload;
 }
 
 function writeLegacyInstalled(

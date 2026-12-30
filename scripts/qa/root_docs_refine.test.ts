@@ -153,18 +153,21 @@ describe("root docs consistency (P08)", () => {
     expect(security).toContain("manual Windows 10/11 QA still pending");
   });
 
-  test("catalog mods stay v0.2.0 in root docs", () => {
+  test("catalog mods version in root docs matches the catalog sources", () => {
+    const modVersion = (
+      JSON.parse(read("catalog/mods/shadow-of-mordor-goty/greek-el.json")) as { version: string }
+    ).version;
     for (const doc of DOCS) {
       const text = read(doc);
-      // The catalog/mod version is 0.2.0; app version alone must not be presented as the mod version.
-      if (doc === "README.md") expect(text).toContain("mods v0.2.0");
-      if (doc === "SECURITY.md") expect(text).toContain("catalog mods v0.2.0");
+      // App version alone must not be presented as the mod version.
+      if (doc === "README.md") expect(text).toContain(`mods v${modVersion}`);
+      if (doc === "SECURITY.md") expect(text).toContain(`catalog mods v${modVersion}`);
     }
     const payloadIndex = JSON.parse(read("catalog/payloads/index.json")) as {
       payloads: Array<{ archive: string }>;
     };
     for (const payload of payloadIndex.payloads) {
-      expect(payload.archive).toContain("-0.2.0.zip");
+      expect(payload.archive).toContain(`-${modVersion}.zip`);
     }
   });
 });

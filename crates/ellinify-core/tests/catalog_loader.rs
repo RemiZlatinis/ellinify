@@ -310,7 +310,7 @@ fn app_min_version_must_be_semver_and_not_newer_than_app() {
         "0.1.2",
         "0.1.3",
         "0.1.4",
-        "0.1.6",
+        "0.1.7",
         "0.0.9",
         "0.0.1-alpha.1",
     ] {
@@ -318,7 +318,7 @@ fn app_min_version_must_be_semver_and_not_newer_than_app() {
         value["app_min_version"] = json!(accepted);
         remote(&value).unwrap_or_else(|error| panic!("{accepted} should be accepted: {error}"));
     }
-    for rejected in ["0.1.7", "0.2.0", "1.0.0"] {
+    for rejected in ["0.1.8", "0.2.0", "1.0.0"] {
         let mut value = valid_catalog();
         value["app_min_version"] = json!(rejected);
         expect_error(remote(&value), "CATALOG_UNSUPPORTED_VERSION");

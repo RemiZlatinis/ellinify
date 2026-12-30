@@ -6,8 +6,8 @@ import { zipSync } from "fflate";
 import {
   DEFAULT_INDEX_FILE,
   DEFAULT_OUT_DIR,
-  PAYLOAD_SOURCES,
   fetchPayloads,
+  loadPayloadSources,
   parseFetchArgs,
   serializeIndex,
   sha256Hex,
@@ -21,6 +21,7 @@ import { verifyPayloadIndex, verifyPayloads } from "./verify.ts";
 const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 const SCHEMA_FILE = join(REPO_ROOT, "catalog", "schema", "payloads.schema.json");
 const INDEX_SOURCE = JSON.parse(readFileSync(DEFAULT_INDEX_FILE, "utf8")) as PayloadIndex;
+const PAYLOAD_SOURCES = loadPayloadSources(REPO_ROOT);
 
 function fixtureSource(): { source: PayloadSource; zip: Uint8Array } {
   const files = [
@@ -46,7 +47,7 @@ function fixtureSource(): { source: PayloadSource; zip: Uint8Array } {
 }
 
 describe("payload index metadata", () => {
-  test("index.json is schema-valid and matches v0.2.0 source metadata", () => {
+  test("index.json is schema-valid and matches the catalog mod payload metadata", () => {
     expect(verifyPayloadIndex(INDEX_SOURCE, SCHEMA_FILE)).toEqual([]);
     expect(INDEX_SOURCE.payloads.map((entry) => entry.id)).toEqual(
       PAYLOAD_SOURCES.map((source) => source.id),
@@ -157,6 +158,43 @@ describe("payload index metadata", () => {
       ),
     };
     expect(verifyZipBytes(zip, bad).join("\n")).toMatch(/size mismatch/);
+  });
+
+  test("verifyZipBytes accepts package zips with payload/ files and extra entries", () => {
+    const files = [
+      { name: "a.bin", data: new TextEncoder().encode("alpha") },
+      { name: "b.bin", data: new TextEncoder().encode("beta-beta") },
+    ];
+    const zip = zipSync({
+      "README.md": new TextEncoder().encode("readme"),
+      "tools/install.py": new TextEncoder().encode("print('hi')"),
+      "payload/SHA256SUMS": new TextEncoder().encode("checksum list"),
+      "payload/a.bin": files[0]!.data,
+      "payload/b.bin": files[1]!.data,
+    });
+    const source: PayloadSource = {
+      id: "package-fixture",
+      archive: "package-fixture-0.3.0.zip",
+      url: "https://example.test/package-fixture-0.3.0.zip",
+      sha256: sha256Hex(zip),
+      size: zip.length,
+      files: files
+        .map((file) => ({
+          name: file.name,
+          sha256: sha256Hex(file.data),
+          size: file.data.length,
+        }))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+    };
+    expect(verifyZipBytes(zip, source)).toEqual([]);
+
+    const unsafe = zipSync({
+      "../evil.bin": new TextEncoder().encode("x"),
+      "payload/a.bin": files[0]!.data,
+      "payload/b.bin": files[1]!.data,
+    });
+    const unsafeSource = { ...source, sha256: sha256Hex(unsafe), size: unsafe.length };
+    expect(verifyZipBytes(unsafe, unsafeSource).join("\n")).toMatch(/unsafe zip entry/);
   });
 });
 

@@ -548,7 +548,7 @@ describe("catalog refine: payload and zip limits", () => {
     withFixture((fixture) => {
       const files: FixturePayloadFile[] = [
         ...fixture.files,
-        { name: "sub/dir.bin", data: new TextEncoder().encode("nested") },
+        { name: "sub/../evil.bin", data: new TextEncoder().encode("nested") },
       ];
       const zip = zipSync(
         Object.fromEntries(files.map((file) => [file.name, file.data])),
@@ -562,7 +562,7 @@ describe("catalog refine: payload and zip limits", () => {
       writeJson(fixture.paths.payloadIndexFile, index);
       expectValidationError(
         validateCatalog(fixture.root),
-        /archive contains unsafe entry name "sub\/dir\.bin"/,
+        /payload archive guard: unsafe zip entry name "sub\/\.\.\/evil\.bin"/,
       );
     });
   });

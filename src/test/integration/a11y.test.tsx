@@ -5,7 +5,6 @@ import { el } from "@/i18n/el";
 import { resetApiAdapter, setApiAdapter } from "@/lib/api";
 import { MOCK_SOM_PATH, mockGetAppState, resetMock } from "@/lib/api.mock";
 import { aboutCopy } from "@/features/about/copy";
-import { libraryCopy } from "@/features/library/copy";
 import { manageCopy } from "@/features/manage/copy";
 import {
   SOW_TITLE,
@@ -135,8 +134,8 @@ describe("dialog focus management in real flows", () => {
   });
 });
 
-describe("form labels and candidate chooser", () => {
-  it("labels candidate radio inputs through their wrapping labels inside a named fieldset", async () => {
+describe("game page location candidates", () => {
+  it("lists multiple valid detections with a use-folder button on the game page", async () => {
     resetMock("default");
     const base = await mockGetAppState();
     const withChoices = structuredClone(base);
@@ -148,13 +147,12 @@ describe("form labels and candidate chooser", () => {
     ];
     setApiAdapter(mockAdapterWith({ getAppState: async () => withChoices }));
 
-    renderApp();
-    const card = await screen.findByRole("article", { name: /Shadow of Mordor/ });
-    const group = within(card).getByRole("group", { name: libraryCopy.candidatesTitle });
-    const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect(within(group).getByRole("radio", { name: /ShadowOfMordorAlt/ })).toBeInTheDocument();
-    expect(within(group).getByRole("radio", { name: /\/games\/ShadowOfMordor\b/ })).toBeInTheDocument();
+    renderApp({ name: "game", gameId: SOM_ID });
+    await screen.findByRole("heading", { level: 1, name: SOM_TITLE });
+    expect(screen.getByText("/games/ShadowOfMordorAlt")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Χρήση αυτού του φακέλου" }),
+    ).toHaveLength(2);
   });
 });
 

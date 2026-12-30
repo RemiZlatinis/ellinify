@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { unzipSync } from "fflate";
+import { isSafeZipEntryPath, payloadEntryName } from "../payloads/layout.ts";
 import type {
   ArchCfgStrategy,
   BuiltCatalog,
@@ -767,12 +768,29 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
         const guardIssues: string[] = [];
         let seenEntries = 0;
         let declaredBytes = 0;
+        const expectedNameSet = new Set(filesByName.keys());
         try {
           extracted = unzipSync(zipBytes, {
             filter: (file) => {
               seenEntries += 1;
               declaredBytes += file.originalSize;
+              // Package zips (v0.3.0+) may include README/tools/installer files and
+              // keep the payload files under `payload/`. Extra entries are ignored
+              // (never extracted); every entry still counts toward the limits and
+              // must have a safe path.
+              const isDir = file.name.endsWith("/");
+              const entryPath = isDir ? file.name.slice(0, -1) : file.name;
+              if (!isSafeZipEntryPath(entryPath)) {
+                guardIssues.push(`unsafe zip entry name ${JSON.stringify(file.name)}`);
+                return false;
+              }
               const fileType = (file.attrs >>> 16) & 0o170000;
+              if (isDir) {
+                if (fileType !== 0 && fileType !== 0o040000) {
+                  guardIssues.push(`non-regular zip entry ${file.name}`);
+                }
+                return false;
+              }
               if (fileType !== 0 && fileType !== 0o100000) {
                 guardIssues.push(`non-regular zip entry ${file.name}`);
                 return false;
@@ -793,7 +811,7 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
                 }
                 return false;
               }
-              return true;
+              return payloadEntryName(file.name, expectedNameSet) !== null;
             },
           });
         } catch (error) {
@@ -813,9 +831,6 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
         }
         let totalExtractedBytes = 0;
         for (const name of extractedNames) {
-          if (!isSafeFileName(name)) {
-            addIssue(issues, entryFile, `archive contains unsafe entry name ${JSON.stringify(name)}`);
-          }
           totalExtractedBytes += extracted[name]?.length ?? 0;
         }
         if (totalExtractedBytes > MAX_PAYLOAD_TOTAL_BYTES) {
@@ -825,17 +840,18 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
             `payload uncompressed size ${totalExtractedBytes} exceeds the limit of ${MAX_PAYLOAD_TOTAL_BYTES} bytes`,
           );
         }
-        const sortedExtracted = [...extractedNames].sort(compareStrings);
-        const sortedExpected = [...filesByName.keys()].sort(compareStrings);
-        if (JSON.stringify(sortedExtracted) !== JSON.stringify(sortedExpected)) {
-          addIssue(
-            issues,
-            entryFile,
-            `zip entries [${sortedExtracted.join(", ")}] do not match index files [${sortedExpected.join(", ")}]`,
-          );
+        const byPayloadName = new Map<string, Uint8Array>();
+        for (const name of extractedNames) {
+          const flat = payloadEntryName(name, expectedNameSet);
+          if (flat === null) continue;
+          if (byPayloadName.has(flat)) {
+            addIssue(issues, entryFile, `archive ${archive} has duplicate payload entry ${JSON.stringify(flat)}`);
+            continue;
+          }
+          byPayloadName.set(flat, extracted[name]!);
         }
         for (const [name, expected] of filesByName) {
-          const data = extracted[name];
+          const data = byPayloadName.get(name);
           if (!data) {
             addIssue(issues, entryFile, `archive ${archive} is missing payload file ${JSON.stringify(name)}`);
             continue;
