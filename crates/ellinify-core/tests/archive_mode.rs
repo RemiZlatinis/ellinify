@@ -6,9 +6,9 @@ use ellinify_core::archive::{
     check_archive, check_archive_with_style, detect_archive_state, install_archive,
     install_archive_with_style, restore_archive, ARCHIVE_LOOSE_FILES,
 };
-use ellinify_core::fsutil::{sha256_bytes, sha256_file};
 #[cfg(unix)]
 use ellinify_core::fsutil::write_probe_writable;
+use ellinify_core::fsutil::{sha256_bytes, sha256_file};
 use ellinify_core::ltar05;
 use ellinify_core::testkit;
 use ellinify_core::types::{
