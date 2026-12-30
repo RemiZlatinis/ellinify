@@ -49,5 +49,15 @@ Date: 2026-12-30 · Base: v0.1.7 (`f2805f4` / docs `112909d`).
 - Virtual screen re-check after fix: `update-archive` game page at 1120/920/900/720/480/420px
   has `scrollWidth <= clientWidth` and 0 overflowing elements (previously 1160px at 1120px).
 
-## Release flow (to fill after publish)
-- Pending.
+## Release flow (executed 2026-12-30)
+- Commit `a07327c`, tag `v0.1.8` pushed to `main`.
+- CI run 52828705502 success; Release run 52828709733 success (Linux deb/rpm/AppImage +
+  Windows NSIS smoke, `SHA256SUMS.txt`, draft release).
+- All 4 downloaded assets verified with `sha256sum -c SHA256SUMS.txt` (all OK) before publishing:
+  deb `f57a0618…`, AppImage `6cfe9366…`, rpm `df14e80f…`, exe `26125e64…`.
+- Published: <https://github.com/RemiZlatinis/ellinify/releases/tag/v0.1.8>
+- Website `/download/` updated live with 0.1.8 asset links; live catalog still serves mod `0.3.0`.
+- AUR: `ellinify-bin 0.1.8-1` pushed to `ssh://aur@aur.archlinux.org/ellinify-bin.git`
+  (AUR commit `eff9053`, via jump host `main`); deb sha256 taken from the verified
+  `SHA256SUMS.txt`; `LICENSE` / icon hashes unchanged; `aur.test.ts` 6/6 pass; AUR HEAD verified
+  via `git ls-remote` (RPC cache lagged at 0.1.7-1 at evidence time).

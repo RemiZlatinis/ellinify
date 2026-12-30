@@ -38,7 +38,7 @@ passes (see [`evidence/release-0.1.5.md`](evidence/release-0.1.5.md)).
 bundler layout (`evidence/icon-fix.md`), and `0.1.4-1` (AUR commit `ffb38cf`) with the v0.1.4
 release, `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release, `0.1.6-1`
 (AUR commit `0d19e99`) with the v0.1.6 release, `0.1.7-1` (AUR commit `47e3b88`) with the
-v0.1.7 release, and `0.1.8-1` with the v0.1.8 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
+v0.1.7 release, and `0.1.8-1` (AUR commit `eff9053`) with the v0.1.8 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
 package adds matching scale-2 hicolor dirs. Arch container build/namcap evidence in
 [`evidence/aur-packaging.md`](evidence/aur-packaging.md).
 Website has a `/download/` page and a smart platform selector on the hero/CTA (Windows
