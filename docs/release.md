@@ -14,9 +14,9 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.2` (catalog mods are version `0.2.0`,
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.3` (catalog mods are version `0.2.0`,
   maintained in their independent mod repositories).
-- The git tag is `vX.Y.Z` (for example `v0.1.2`) and must match the app version. There is no
+- The git tag is `vX.Y.Z` (for example `v0.1.3`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
   - `package.json` and `website/package.json`
   - `src-tauri/tauri.conf.json`
@@ -79,7 +79,7 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
    (`sha256sum -c SHA256SUMS.txt` after downloading all assets into one directory).
 7. Publish the draft manually when satisfied. There is no auto-publish step.
 
-Manual dispatch: `gh workflow run release.yml --ref v0.1.2`. Re-running on a tag whose draft
+Manual dispatch: `gh workflow run release.yml --ref v0.1.3`. Re-running on a tag whose draft
 release already exists will fail at `gh release create`; delete the draft release first (or
 re-run assets upload manually) before retrying.
 

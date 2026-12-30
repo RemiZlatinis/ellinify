@@ -116,7 +116,7 @@ describe("routes and configuration wiring", () => {
     expect(buttons).toContain('name="windows"');
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
-    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.2_x64-setup.exe");
+    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.3_x64-setup.exe");
   });
 });
 

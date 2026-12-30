@@ -44,20 +44,19 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.2):**
-  [`Ellinify_0.1.2_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.2/Ellinify_0.1.2_amd64.AppImage)
-  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.2`). Στο
+- **Linux AppImage (v0.1.3):**
+  [`Ellinify_0.1.3_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.3`). Στο
   ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
-  `release/` (gitignored). Το `v0.1.2` είναι η έκδοση με το θέμα «Off-Black · Teal» (option 06).
-- **Windows installer (v0.1.2):**
-  [`Ellinify_0.1.2_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.2/Ellinify_0.1.2_x64-setup.exe)
-  (unsigned NSIS, per-user, Windows 10/11 x64). Το έργο είναι νέο και ο installer δεν έχει ακόμα
-  ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει προειδοποίηση: πάτα «Περισσότερες
-  πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με ενεργό Smart App Control τα
-  ανυπόγραφα προγράμματα μπορεί να μπλοκαριστούν. Για απορίες: `remizlatinis@gmail.com`. Η
-  ελληνική διεπαφή εγκαταστάτη, το κουμπί «Άνοιξε ως διαχειριστής», η διόρθωση των Windows paths
-  και το smoke test εγκατάστασης/εκκίνησης μπαίνουν στο επόμενο release (δες
-  [`docs/windows-build.md`](docs/windows-build.md)).
+  `release/` (gitignored). Το `v0.1.3` προσθέτει την ελληνική διεπαφή εγκαταστάτη, το κουμπί
+  «Άνοιξε ως διαχειριστής», τη διόρθωση των Windows paths και το smoke test εγκατάστασης.
+- **Windows installer (v0.1.3):**
+  [`Ellinify_0.1.3_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_x64-setup.exe)
+  (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο
+  και ο installer δεν έχει ακόμα ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει
+  προειδοποίηση: πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με
+  ενεργό Smart App Control τα ανυπόγραφα προγράμματα μπορεί να μπλοκαριστούν. Για απορίες:
+  `remizlatinis@gmail.com`. Λεπτομέρειες: [`docs/windows-build.md`](docs/windows-build.md).
 - **Κατάλογος (app default):** `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
   (ιστότοπος· καθρέφτης: GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`).
@@ -219,10 +218,10 @@ pieces fit together.
   Version `0.1.2` across manifests/lockfiles/UI/mock/website link; local `bun run check` passes
   (`evidence/release-0.1.2.md`). Linux `.deb`/`.rpm`/`.AppImage` and Windows NSIS assets are
   produced by the tag-triggered release workflow on `v0.1.2` and published on GitHub Releases.
-- Windows readiness (unreleased changes, see [`docs/windows-build.md`](docs/windows-build.md)):
-  Greek branded NSIS installer, `restart_as_admin` command + «Άνοιξε ως διαχειριστής» button on
-  `GAME_DIR_NOT_WRITABLE`, Windows `\\?\` path normalization in API output/manifests, website
-  Windows download button, and `windows-smoke` CI/release smoke job.
+- Release v0.1.3 (Windows readiness): Greek branded NSIS installer, `restart_as_admin` command +
+  «Άνοιξε ως διαχειριστής» button on `GAME_DIR_NOT_WRITABLE`, Windows `\\?\` path normalization,
+  website Windows download button + SmartScreen/contact explanation, `windows-smoke`
+  install/launch/uninstall CI/release job, and cached-state background refresh on startup.
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, windows smoke, site) and draft
   release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
@@ -230,14 +229,15 @@ pieces fit together.
 
 **Not verified locally / known limitations:**
 
-- **Windows** NSIS installers are built on GitHub (`v0.1.2` is published) and a real install/launch
-  smoke test is wired into CI/release, but Windows runtime, registry detection, NSIS install and
-  UAC behavior have not been executed in this Linux container; a manual Windows 10/11 QA pass is
-  still required. No `.deb`/`.rpm` bundles were built locally.
-- **GitHub Actions/release workflows**: CI and release ran successfully for `v0.1.2`; the new
-  Windows smoke job is not yet verified on GitHub. Binaries are unsigned by design for this
-  early-stage project (SmartScreen warning expected and explained on the site; Windows 11 Smart
-  App Control blocks unsigned apps). Code signing is an optional future step.
+- **Windows** NSIS installers are built on GitHub (`v0.1.3` is published); CI job `windows-smoke`
+  passed a real silent install, launch (window `Ellinify` + app data dirs), and silent uninstall
+  on `windows-latest` (`evidence/windows-readiness.md`). Windows registry/Steam detection and
+  restart-as-admin UAC behaviour still need a manual pass on a real Windows 10/11 PC/VM; no
+  `.deb`/`.rpm` bundles were built locally.
+- **GitHub Actions/release workflows**: CI and release ran successfully for `v0.1.2` and CI
+  `windows-smoke` passed before `v0.1.3`. Binaries are unsigned by design for this early-stage
+  project (SmartScreen warning expected and explained on the site; Windows 11 Smart App Control
+  blocks unsigned apps). Code signing is an optional future step.
 - In-game confirmation was done manually by the operator on real games; automated tests cover
   simulated game folders only (CLI + native Xvfb AppImage smoke test with fake Steam home).
 - **Archive mode** exists only for Shadow of Mordor (compatibility fallback, all editions). Legacy
@@ -252,13 +252,12 @@ pieces fit together.
   `website/src/config.ts` and catalog build default to it, and `ELLINIFY_SITE_URL` overrides at
   build time. The GitHub Release catalog is a mirror; payload zips stay on the mod repo releases.
 
-**Remaining operator steps:** bump the version and publish a new release containing the Windows
-readiness changes, run the manual Windows 10/11 QA pass, deploy the website
-(`WINDOWS_DOWNLOAD_URL` now points at the v0.1.2 `.exe`), and keep the GitHub catalog mirror
-updated. Binaries stay unsigned for now (early-stage project; SmartScreen warning explained on
-the site); code signing is an optional future step — see
-[`docs/windows-build.md`](docs/windows-build.md), [`docs/release.md`](docs/release.md),
-[`docs/website-deploy.md`](docs/website-deploy.md), and [`STATUS.md`](STATUS.md).
+**Remaining operator step:** run the manual Windows 10/11 QA pass on a real PC/VM (checklist in
+[`docs/windows-build.md`](docs/windows-build.md)). Binaries stay unsigned for now (early-stage
+project; SmartScreen warning explained on the site); code signing is an optional future step.
+Keep the GitHub catalog mirror updated when catalog/mod data changes — see
+[`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
+[`STATUS.md`](STATUS.md).
 
 ### Documentation
 

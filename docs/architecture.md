@@ -156,8 +156,8 @@ Astro static site (`output: "static"`, trailing slashes, directory build) with r
 (`ELLINIFY_SITE_URL`; production default `https://ellinify.remiservices.uk`, Vercel custom
 domain; app catalog is served from there; release assets live on GitHub Releases),
 `GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs
-(`LINUX_DOWNLOAD_URL` → `Ellinify_0.1.2_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` →
-`Ellinify_0.1.2_x64-setup.exe`); game mod credits link to the two mod repositories;
+(`LINUX_DOWNLOAD_URL` → `Ellinify_0.1.3_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` →
+`Ellinify_0.1.3_x64-setup.exe`); game mod credits link to the two mod repositories;
 `src/content/*` holds Greek content (both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +
 `src/scripts/requests.ts` build a prefilled GitHub issue URL (no backend). `scripts/verify_site.ts`
@@ -216,7 +216,7 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
   `scripts/ci/windows-smoke.ps1` (install/launch/uninstall) on Windows. The tag-triggered
   release workflow runs `bun run tauri build` on Ubuntu 22.04 (deb/rpm/AppImage) and Windows
   (NSIS), runs the Windows smoke test, generates `SHA256SUMS.txt`, and creates a **draft** GitHub
-  Release (v0.1.2 published). Bundles are unsigned (signing pending). Local artifact:
+  Release (v0.1.3 published). Bundles are unsigned by early-stage decision (optional future signing). Local artifact:
   `release/Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256
   `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`,
   tested natively under Xvfb with the live catalog); GitHub release asset
