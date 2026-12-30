@@ -156,7 +156,7 @@ Astro static site (`output: "static"`, trailing slashes, directory build) with r
 (`ELLINIFY_SITE_URL`; production default `https://ellinify.remiservices.uk`, Vercel custom
 domain; app catalog is served from there; AppImage lives on GitHub Releases),
 `GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs (`LINUX_DOWNLOAD_URL`
-→ `Ellinify_0.1.0_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` → releases page until a Windows asset
+→ `Ellinify_0.1.1_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` → releases page until a Windows asset
 exists); game mod credits link to the two mod repositories; `src/content/*` holds Greek content
 (both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +

@@ -43,13 +43,12 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.0):**
-  [`Ellinify_0.1.0_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage)
-  · τοπικό αντίγραφο για παράδοση: `release/Ellinify_0.1.0_amd64.AppImage` (gitignored) +
-  `release/SHA256SUMS` (sha256
-  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, 90,438,136 B). Χωρίς
-  υπογραφή (unsigned)· δοκιμασμένο σε Ubuntu 26.04 (glibc έως `GLIBC_2.39`) με Xvfb και ζωντανό
-  κατάλογο.
+- **Linux AppImage (v0.1.1):**
+  [`Ellinify_0.1.1_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.1/Ellinify_0.1.1_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.1`). Το
+  `v0.1.0` AppImage έχει δοκιμαστεί natively σε Ubuntu 26.04 (glibc έως `GLIBC_2.39`) με Xvfb και
+  ζωντανό κατάλογο· τοπικό αντίγραφο: `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS`
+  (sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, 90,438,136 B).
 - **Windows installer:** δεν έχει κυκλοφορήσει ακόμη· η σελίδα
   [Releases](https://github.com/RemiZlatinis/ellinify/releases) θα το δείξει όταν δημοσιευτεί.
 - **Κατάλογος (app default):** `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
@@ -172,7 +171,8 @@ pieces fit together.
   real payload files extracted from the downloaded v0.2.0 zips; the native smoke test used fake
   Steam games under `/tmp/opencode/nativehome`.
 - GitHub Actions/release workflows and code signing are not executed locally; the AppImage is
-  unsigned. The v0.1.0 AppImage asset upload is a coordinator step after the final commit.
+  unsigned. The v0.1.1 assets are built by the tag-triggered release workflow for operator review;
+  the v0.1.0 AppImage remains the locally built and smoke-tested artifact.
 
 ### Project status
 
@@ -204,6 +204,10 @@ pieces fit together.
   detected, «Ενημέρωση όλων» clicked → both manifests updated to mod `0.2.0`, style `full`,
   status `installed`. Evidence: `evidence/appimage-release.md`, `evidence/appimage/`,
   `docs/screenshots/appimage-*.png`.
+- Release prep v0.1.1: app version bumped across manifests, lockfiles, UI, mock and website
+  download/JSON-LD; local `bun run check` passes (see `evidence/release-prep-0.1.1.md`). The
+  v0.1.1 Linux/Windows assets are built by the tag-triggered release workflow. The previous
+  v0.1.0 AppImage remains the locally built/smoke-tested artifact until the v0.1.1 asset is built.
 - CI workflows (web, catalog, rust on Linux/Windows, tauri check, site) and draft release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
   (14 scenarios, 186 checks, 0 diffs; `docs/parity-report.md`).
@@ -215,8 +219,8 @@ pieces fit together.
 - **GitHub Actions/release workflows have not run on GitHub** here; the release asset upload is
   done by the coordinator. Binaries are unsigned (SmartScreen warning expected); code signing is
   deferred.
-- Both localizations are **not yet confirmed in-game**; verified only against simulated game
-  folders (CLI + native Xvfb AppImage smoke test with fake Steam home; no real game launched).
+- In-game confirmation was done manually by the operator on real games; automated tests cover
+  simulated game folders only (CLI + native Xvfb AppImage smoke test with fake Steam home).
 - **Archive mode** exists only for Shadow of Mordor (compatibility fallback, all editions). Legacy
   `_greek_mod_backup` restore supports **overlay** installs only; legacy archive-mode backups are
   refused with `RESTORE_REFUSED` (restore them with the original legacy installer).
@@ -228,10 +232,10 @@ pieces fit together.
   `website/src/config.ts` and catalog build default to it, and `ELLINIFY_SITE_URL` overrides at
   build time. The GitHub Release catalog is a mirror; payload zips stay on the mod repo releases.
 
-**Remaining operator steps:** publish the v0.1.0 AppImage asset on the GitHub Release (coordinator
-after the final commit), build/publish the Windows NSIS bundle and set `WINDOWS_DOWNLOAD_URL` when
-it exists, add code signing, confirm both localizations in-game, keep the GitHub catalog mirror
-updated, redeploy Vercel after domain/canonical changes, and run CI/release workflows on GitHub. See
+**Remaining operator steps:** push tag `v0.1.1` so the release workflow builds the Linux/Windows
+assets and draft release, review `SHA256SUMS.txt` and publish, set `WINDOWS_DOWNLOAD_URL` when the
+Windows asset exists, add code signing, keep the GitHub catalog mirror updated, redeploy Vercel
+after domain/canonical changes, and run CI/release workflows on GitHub. See
 [`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
 [`STATUS.md`](STATUS.md).
 

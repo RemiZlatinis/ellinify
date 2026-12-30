@@ -900,7 +900,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "ellinify-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ellinify-core",
  "reqwest 0.12.28",
@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "ellinify-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ellinify-api",
  "ellinify-core",
@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "ellinify-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "directories",

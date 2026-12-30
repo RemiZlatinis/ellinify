@@ -93,7 +93,7 @@ describe("SettingsPage rendering and navigation", () => {
     ).toBeInTheDocument();
 
     expect(screen.getByText("Ellinify")).toBeInTheDocument();
-    expect(screen.getByText("0.1.0")).toBeInTheDocument();
+    expect(screen.getByText("0.1.1")).toBeInTheDocument();
     expect(screen.getByText(settingsCopy.noTelemetry)).toBeInTheDocument();
     expect(screen.getByText(settingsCopy.languageValue)).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull();

@@ -1,7 +1,8 @@
 # Verification — Ellinify (v0.2.0 mods/styles/update system)
 
 Date: 2026-12-29 (run started `2026-12-29T20:05:36Z`, finished `2026-12-29T20:12:54Z`, duration
-438,521 ms)
+438,521 ms). This file records the app `0.1.0` RC gate; app `0.1.1` release prep (version bump,
+download link and docs) is verified in [`evidence/release-prep-0.1.1.md`](evidence/release-prep-0.1.1.md).
 Verifier: E3 (release engineering update & final gate) · App version `0.1.0` · Catalog mods
 `0.2.0` (`full` + `subtitles`)
 Automation: `bun run scripts/release/verify_rc.ts` → **21/21 steps PASS, 0 FAIL, 0 skipped**
@@ -124,8 +125,9 @@ re-run passed 21/21.
   `style: "full"`, `status: "installed"` in both `_ellinify_backup/manifest.json`. Screenshots:
   `evidence/appimage/`, `docs/screenshots/appimage-*.png`; details
   [`evidence/appimage-release.md`](evidence/appimage-release.md).
-- **Known gaps:** no real game launch/in-game confirmation; Windows not built/run; unsigned;
-  CI/release workflows not executed; AppImage built on Ubuntu 26.04 (not tested on older distros).
+- **Known gaps:** automated gate does not launch real games (in-game confirmation was done
+  manually by the operator); Windows not built/run; unsigned; CI/release workflows not executed;
+  AppImage built on Ubuntu 26.04 (not tested on older distros).
 
 ## Known limitations (environment / honest scope)
 
@@ -140,10 +142,10 @@ re-run passed 21/21.
   asset upload is performed by the coordinator after this commit.
 - **Windows not executed.** Registry/Steam detection, path handling, NSIS install, and
   UAC/admin-hint behavior are covered by injected unit tests, static review, and CI config only.
-- **No real game launch / no real Steam folder touched.** All install/restore tests use fake game
-  trees and the real v0.2.0 payload files; the native AppImage smoke test used a fake Steam home
-  under `/tmp/opencode/nativehome`. In-game confirmation of both localizations and both styles is
-  still pending.
+- **No real game launch / no real Steam folder touched by the automated gate.** All install/restore
+  tests use fake game trees and the real v0.2.0 payload files; the native AppImage smoke test used
+  a fake Steam home under `/tmp/opencode/nativehome`. In-game confirmation was done manually by
+  the operator on real games.
 - **CI/release workflows not executed.** Statically validated and `bash -n` checked; draft
   release creation, bundle builds, catalog asset upload, and signing are operator/coordinator
   actions. Binaries are unsigned (SmartScreen expected).
@@ -161,14 +163,14 @@ re-run passed 21/21.
 
 ## Operator TODOs
 
-1. **Publish the v0.1.0 AppImage asset** on the `v0.1.0` GitHub Release (coordinator after the
-   final commit); verify with `sha256sum -c SHA256SUMS`.
+1. **Release v0.1.1:** push tag `v0.1.1` (or dispatch `release.yml` on it) to build the
+   Linux/Windows assets and draft release; verify `SHA256SUMS.txt` and publish.
 2. **Windows build/signing + code signing:** build/publish the Windows NSIS bundle (CI/release
    workflow or local Windows machine); obtain Windows Authenticode certificate + CI secrets;
    optional Linux package signing. Keep unsigned note until then. Update
    `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when the Windows asset exists.
-3. **In-game confirmation:** confirm both games and both styles in the real games; update
-   catalog/site copy honestly afterwards.
+3. **In-game confirmation:** done manually by the operator on real games; keep copy honest about
+   what was verified manually vs on simulated folders in automated tests.
 4. **GitHub settings:** Actions `GITHUB_TOKEN` needs `contents: write` for release uploads; create
    the `game-request` label; keep blank issues enabled.
 5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom

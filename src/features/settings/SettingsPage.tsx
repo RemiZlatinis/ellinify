@@ -313,7 +313,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
           <dl className="settings-dl">
             <div className="settings-dl__item">
               <dt>{settingsCopy.appVersionLabel}</dt>
-              <dd>{state.app.version || "0.1.0"}</dd>
+              <dd>{state.app.version || "0.1.1"}</dd>
             </div>
             <div className="settings-dl__item">
               <dt>{settingsCopy.languageLabel}</dt>

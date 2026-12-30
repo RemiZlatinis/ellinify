@@ -121,12 +121,12 @@ describe("AboutPage", () => {
     expect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("falls back to version 0.1.0 and calls onBack", async () => {
+  it("falls back to version 0.1.1 and calls onBack", async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
     render(<AboutPage onBack={onBack} />);
 
-    expect(screen.getByText("Έκδοση 0.1.0")).toBeInTheDocument();
+    expect(screen.getByText("Έκδοση 0.1.1")).toBeInTheDocument();
     expect(screen.getByText(aboutCopy.licenseBody)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: el.nav.back }));
     expect(onBack).toHaveBeenCalledTimes(1);

@@ -14,14 +14,19 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.0` (catalog mods are version `0.2.0`,
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.1` (catalog mods are version `0.2.0`,
   maintained in their independent mod repositories).
-- The git tag is `vX.Y.Z` (for example `v0.1.0`) and must match the app version. There is no
+- The git tag is `vX.Y.Z` (for example `v0.1.1`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:
-  - `package.json`
+  - `package.json` and `website/package.json`
   - `src-tauri/tauri.conf.json`
   - `src-tauri/Cargo.toml`
-  - `crates/*/Cargo.toml` (when crate versions change) and committed lockfiles
+  - `crates/*/Cargo.toml` (when crate versions change) and committed lockfiles (`Cargo.lock`,
+    `src-tauri/Cargo.lock`)
+  - `website/src/config.ts` (`LINUX_DOWNLOAD_URL` asset name) and
+    `website/src/pages/index.astro` (`softwareVersion`)
+  - app mock/fallback version (`src/lib/api.mock.ts`, About/Settings fallbacks) and tests that
+    assert the app version
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
     change (see `PLAN.md` §4.4 and [`catalog-authoring.md`](catalog-authoring.md)), then rebuild
     catalog/site
@@ -47,8 +52,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
    ```bash
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.1.1 -m "v0.1.1"
+   git push origin v0.1.1
    ```
 
 5. The release workflow runs:
@@ -70,7 +75,7 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
    (`sha256sum -c SHA256SUMS.txt` after downloading all assets into one directory).
 7. Publish the draft manually when satisfied. There is no auto-publish step.
 
-Manual dispatch: `gh workflow run release.yml --ref v0.1.0`. Re-running on a tag whose draft
+Manual dispatch: `gh workflow run release.yml --ref v0.1.1`. Re-running on a tag whose draft
 release already exists will fail at `gh release create`; delete the draft release first (or
 re-run assets upload manually) before retrying.
 
@@ -93,10 +98,10 @@ the durable copies.
 `beforeBuildCommand` (`bun run build:web`) automatically. The Linux build uses `ubuntu-22.04`
 for broader glibc compatibility.
 
-### Local AppImage build (done in this workspace)
+### Local AppImage build
 
-The Linux AppImage was built locally in the Ubuntu 26.04 container and tested natively under
-Xvfb with the live catalog:
+The v0.1.0 Linux AppImage was built locally in the Ubuntu 26.04 container and tested natively
+under Xvfb with the live catalog; the same steps produce the v0.1.1 asset after the version bump:
 
 ```bash
 PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
@@ -117,8 +122,10 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
 and drafts them. Website download URLs live in `website/src/config.ts` (`LINUX_DOWNLOAD_URL`
-points at the `v0.1.0` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
-page until a Windows asset exists).
+points at the `v0.1.1` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
+page until a Windows asset exists). The v0.1.1 AppImage has not been built locally yet; the
+tag-triggered workflow (or a repeat of the local build above) produces it, and the size/SHA-256
+and evidence need updating once built.
 
 ## Unsigned builds (important)
 
@@ -149,11 +156,11 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 ## Operator TODOs before public release
 
-- **Publish the v0.1.0 AppImage asset:** coordinator uploads
-  `Ellinify_0.1.0_amd64.AppImage` (from `release/`, sha256
-  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`) to the `v0.1.0` GitHub
-  Release. The catalog release asset is already published live; update it after catalog changes
-  with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+- **Release v0.1.1:** push tag `v0.1.1` (or dispatch `release.yml` on it) to build the Linux
+  `.deb`/`.rpm`/`.AppImage` and Windows NSIS bundles and create the draft GitHub Release; review
+  `SHA256SUMS.txt` and publish. The website link already points at
+  `Ellinify_0.1.1_amd64.AppImage`. The catalog release asset is already published live; update
+  it after catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 - **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows
   machine), run it, and update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when a real
   asset URL exists. No `.deb`/`.rpm` bundle has been built locally either; the release workflow
@@ -177,14 +184,14 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 - **Code signing:** obtain a Windows code-signing certificate and add CI signing secrets/config;
   plan Linux package signing if needed. Until then, keep the unsigned note in release bodies
   and docs.
-- **In-game confirmation:** confirmation of both Greek localizations (both styles) inside the
-  real games is still pending; keep release notes, catalog copy, and website copy honest and do
-  not overclaim.
+- **In-game confirmation:** confirmed manually by the operator on real games; keep release
+  notes, catalog copy, and website copy honest about what was verified manually vs on simulated
+  game folders in automated tests.
 - **Run CI/release workflows on GitHub:** they have not run on GitHub here (only static
   validation). Review the draft release and `SHA256SUMS.txt`, then publish manually.
 - **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
   install mode intentionally and document the UAC implications; v1 stays per-user.
-- **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.0` → `0.2.0`),
+- **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.1` → `0.2.0`),
   update all version-bearing files together (see Versioning) and rebuild catalog/site.
 
 ## Local validation

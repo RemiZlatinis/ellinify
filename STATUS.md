@@ -1,12 +1,18 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-29 · App version `0.1.0`, catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.1` (release prep), catalog mods `0.2.0` (styles `full` + `subtitles`).
 Final evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json) (run
 `2026-12-29T20:05:36Z` → `20:12:54Z`), [`evidence/final/fresh-check-v020.log`](evidence/final/fresh-check-v020.log),
 [`evidence/parity/results.json`](evidence/parity/results.json), [`evidence/E3.md`](evidence/E3.md).
 
 **RC gate: 21/21 steps PASS, 0 FAIL, 0 skipped.** Redesign (2026-12-30): dark "Aegean Night" theme, new Nano Banana 3 logo, GFS Didot + Commissioner fonts, new AppImage sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4` (90,438,136 B) uploaded to v0.1.0 release (`evidence/appimage-release.md` addendum). UI 338 tests / site 69 tests / scripts 61 pass. Fresh `bun run check` from deleted generated
 dirs + deleted payload cache (re-downloaded zips from GitHub Releases) also PASS.
+
+**v0.1.1 release prep (2026-12-30):** app version bumped to `0.1.1`; website download link and
+JSON-LD updated; docs/tests aligned. Full `bun run check` passes (279 Rust tests, 338 UI, 62
+scripts, 73 site, 6-page site build/verify, catalog validate/build, payloads verify); evidence in
+[`evidence/release-prep-0.1.1.md`](evidence/release-prep-0.1.1.md). Tag/push `v0.1.1` and release
+workflow draft build remain operator steps; v0.1.1 assets are not built locally yet.
 
 ## Done
 
@@ -32,17 +38,14 @@ dirs + deleted payload cache (re-downloaded zips from GitHub Releases) also PASS
 2. **GitHub CI/release workflows not run here:** workflows are statically validated locally; live
    Actions runs, draft release creation and `SHA256SUMS.txt` workflow need `contents: write` token
    permission and the `game-request` label.
-3. **In-game confirmation still pending** for both games and both styles (`full`/`subtitles`);
-   verified only on simulated game folders (CLI and native AppImage smoke test). Keep catalog/site
-   copy honest.
-4. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
+3. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
    domain). Website `DEFAULT_SITE_URL` and app `DEFAULT_CATALOG_URL` point at it; the GitHub
    `catalog` release asset is a mirror and payload URLs point at the mod repo releases. Redeploy
    Vercel after domain changes so canonical/OG/robots/catalog `site_url` use the custom domain
    (the build before the custom domain was added still served `https://ellinify.vercel.app`).
    Repo/issue links use `https://github.com/RemiZlatinis/ellinify`. `WINDOWS_DOWNLOAD_URL` in
    `website/src/config.ts` currently points at the releases page; set it to the real Windows
-   asset when that build is published (`LINUX_DOWNLOAD_URL` points at the `v0.1.0` AppImage
+   asset when that build is published (`LINUX_DOWNLOAD_URL` points at the `v0.1.1` AppImage
    asset).
 
 ## Not implemented / by design
@@ -67,8 +70,7 @@ compromised (app signing is the missing trust anchor). See `docs/security.md`.
   `libfuse2t64` FUSE execution, live GitHub catalog); glibc symbols up to `GLIBC_2.39`. No
   `.deb`/`.rpm`/NSIS bundle built locally; Linux/Windows bundles are **unsigned**.
 - **Windows not built or executed**; Windows runtime/registry/NSIS/UAC behavior covered by
-  injected tests, static review and CI config only. No real Steam/game folder touched; **no real
-  game launch / no in-game confirmation**.
+  injected tests, static review and CI config only. Automated gates use fake game folders only;
+  in-game confirmation was done manually by the operator on real games.
 - CI/release workflows **not executed** on GitHub Actions; signing not done. Catalog asset is
-  published live; the v0.1.0 AppImage release asset upload is a coordinator step after the final
-  commit.
+  published live; the v0.1.1 assets are produced by the tag-triggered release workflow.

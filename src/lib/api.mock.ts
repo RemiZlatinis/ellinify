@@ -52,7 +52,7 @@ const SOM_ID = "shadow-of-mordor-goty";
 const SOW_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
 const MOD_VERSION = "0.2.0";
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.1.1";
 const DEFAULT_CATALOG_URL = "https://ellinify.remiservices.uk/catalog/v1/catalog.json";
 const UPDATE_MESSAGE = "Υπάρχει διαθέσιμη ενημέρωση για τη μετάφραση.";
 

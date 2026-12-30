@@ -162,7 +162,7 @@ jobs:
           ### Notes
           - These builds are **unsigned**; Windows SmartScreen may warn. Linux packages are not repository-signed.
           - English game voice stays English; only game text is localized.
-          - In-game confirmation of the Greek localizations is pending.
+          - The Greek localizations were confirmed in-game manually; automated tests use simulated game folders.
           EOF
           if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release create "${GITHUB_REF_NAME}" \
