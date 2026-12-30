@@ -6,6 +6,7 @@ import {
   DEFAULT_OUT_DIR,
   DEFAULT_SCHEMA_FILE,
   PAYLOAD_SOURCES,
+  isSafeArchiveName,
   verifyZipFile,
   type PayloadIndex,
   type PayloadSource,
@@ -76,8 +77,18 @@ export function verifyPayloads(options: VerifyPayloadsOptions = {}): VerifyPaylo
   if (entries.length !== sources.length) {
     errors.push(`payload index has ${entries.length} entries, expected ${sources.length}`);
   }
+  const seenIds = new Set<string>();
+  for (const entry of entries) {
+    const id = entry?.id;
+    if (typeof id !== "string") continue;
+    if (seenIds.has(id)) errors.push(`payload index has duplicate payload id ${id}`);
+    seenIds.add(id);
+    if (!sources.some((source) => source.id === id)) {
+      errors.push(`payload index has unexpected payload id ${id}`);
+    }
+  }
   for (const source of sources) {
-    const entry = entries.find((item) => item.id === source.id);
+    const entry = entries.find((item) => item?.id === source.id);
     if (!entry) {
       errors.push(`payload index is missing ${source.id}`);
       continue;
@@ -95,6 +106,13 @@ export function verifyPayloads(options: VerifyPayloadsOptions = {}): VerifyPaylo
       errors.push(`payload index ${source.id}: files list does not match the preserved v0.2.0 metadata`);
     }
     if (!requireZips) continue;
+    if (!isSafeArchiveName(entry.archive ?? "")) {
+      errors.push(
+        `payload index ${source.id}: unsafe archive name ${JSON.stringify(entry.archive)}`,
+      );
+      continue;
+    }
+    if (entry.archive !== source.archive) continue;
     const zipPath = join(outDir, entry.archive);
     const zipErrors = verifyZipFile(zipPath, source);
     if (zipErrors.length > 0) {
@@ -105,7 +123,7 @@ export function verifyPayloads(options: VerifyPayloadsOptions = {}): VerifyPaylo
     ok: errors.length === 0,
     errors,
     payloads: entries.length,
-    files: entries.reduce((sum, entry) => sum + (entry.files?.length ?? 0), 0),
+    files: entries.reduce((sum, entry) => sum + (entry?.files?.length ?? 0), 0),
   };
 }
 
