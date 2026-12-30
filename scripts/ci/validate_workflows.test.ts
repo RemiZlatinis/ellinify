@@ -27,6 +27,7 @@ interface WorkflowDoc {
   name?: string;
   on?: Record<string, unknown>;
   permissions?: Record<string, string>;
+  env?: Record<string, string>;
   jobs?: Record<string, WorkflowJob>;
 }
 
@@ -89,9 +90,14 @@ function findStep(job: WorkflowJob, predicate: (step: WorkflowStep) => boolean, 
   return step;
 }
 
-function expectBunSetup(job: WorkflowJob, label: string): void {
+function expectBunSetup(workflow: WorkflowDoc, job: WorkflowJob, label: string): void {
   const step = findStep(job, (candidate) => candidate.uses === "oven-sh/setup-bun@v2", `${label} setup-bun`);
-  expect(step.with?.["bun-version"]).toBe(BUN_VERSION);
+  const requested = step.with?.["bun-version"];
+  if (requested === "${{ env.BUN_VERSION }}") {
+    expect(workflow.env?.["BUN_VERSION"]).toBe(BUN_VERSION);
+  } else {
+    expect(requested).toBe(BUN_VERSION);
+  }
 }
 
 function expectCheckout(job: WorkflowJob, label: string): void {
@@ -211,7 +217,7 @@ describe("ci.yml", () => {
   test("web job runs the root web checks in order", () => {
     const job = jobs.web!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
-    expectBunSetup(job, "ci/web");
+    expectBunSetup(workflow, job, "ci/web");
     const runs = runCommands(job);
     expect(runs).toEqual([
       "bun install --frozen-lockfile",
@@ -227,7 +233,7 @@ describe("ci.yml", () => {
   test("catalog job verifies payloads, validates/builds catalog, and checks outputs", () => {
     const job = jobs.catalog!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
-    expectBunSetup(job, "ci/catalog");
+    expectBunSetup(workflow, job, "ci/catalog");
     const runs = runCommands(job);
     expect(runs).toContain("bun install --frozen-lockfile");
     expect(runs).toContain("bun run payloads:fetch");
@@ -277,7 +283,7 @@ describe("ci.yml", () => {
     const job = jobs.tauri!;
     expect(job["runs-on"]).toBe("${{ matrix.os }}");
     expect(job.strategy?.matrix?.os).toEqual(["ubuntu-latest", "windows-latest"]);
-    expectBunSetup(job, "ci/tauri");
+    expectBunSetup(workflow, job, "ci/tauri");
     findStep(job, (step) => step.uses === "dtolnay/rust-toolchain@stable", "ci/tauri rust toolchain");
 
     const aptStep = findStep(
@@ -306,7 +312,7 @@ describe("ci.yml", () => {
     const job = jobs["windows-smoke"]!;
     expect(job["runs-on"]).toBe("windows-latest");
     expectCheckout(job, "ci/windows-smoke");
-    expectBunSetup(job, "ci/windows-smoke");
+    expectBunSetup(workflow, job, "ci/windows-smoke");
     findStep(job, (step) => step.uses === "dtolnay/rust-toolchain@stable", "ci/windows-smoke rust toolchain");
 
     const runs = runCommands(job);
@@ -336,7 +342,7 @@ describe("ci.yml", () => {
   test("site job builds and tests the website with a deterministic timestamp", () => {
     const job = jobs.site!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
-    expectBunSetup(job, "ci/site");
+    expectBunSetup(workflow, job, "ci/site");
     const runs = runCommands(job);
     expect(runs).toEqual([
       "bun install --frozen-lockfile",
@@ -354,11 +360,14 @@ describe("release.yml", () => {
   const { workflow } = loadWorkflow("release.yml");
   const jobs = jobsOf(workflow);
 
-  test("triggers on v* tags with contents write permission", () => {
+  test("triggers on v* tags with least-privilege permissions", () => {
     const on = workflow.on ?? {};
     const push = on["push"] as { tags?: string[] } | null;
     expect(push?.tags).toContain("v*");
-    expect(workflow.permissions).toEqual({ contents: "write" });
+    expect(workflow.permissions).toEqual({});
+    expect(jobs["build-linux"]?.permissions).toEqual({ contents: "read" });
+    expect(jobs["build-windows"]?.permissions).toEqual({ contents: "read" });
+    expect(jobs.release?.permissions).toEqual({ contents: "write" });
     if ("workflow_dispatch" in on) {
       expect(on["workflow_dispatch"]).toBeDefined();
     }
@@ -372,7 +381,7 @@ describe("release.yml", () => {
     const job = jobs["build-linux"]!;
     expect(job["runs-on"]).toBe("ubuntu-22.04");
     expectCheckout(job, "release/build-linux");
-    expectBunSetup(job, "release/build-linux");
+    expectBunSetup(workflow, job, "release/build-linux");
     findStep(job, (step) => step.uses === "dtolnay/rust-toolchain@stable", "release/build-linux rust toolchain");
 
     const aptStep = findStep(
@@ -412,7 +421,7 @@ describe("release.yml", () => {
     const job = jobs["build-windows"]!;
     expect(job["runs-on"]).toBe("windows-latest");
     expectCheckout(job, "release/build-windows");
-    expectBunSetup(job, "release/build-windows");
+    expectBunSetup(workflow, job, "release/build-windows");
     findStep(job, (step) => step.uses === "dtolnay/rust-toolchain@stable", "release/build-windows rust toolchain");
 
     const runs = runCommands(job);
