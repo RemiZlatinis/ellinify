@@ -9,6 +9,7 @@ use crate::types::Platform;
 
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const CATALOG_CACHE_FILE: &str = "catalog.json";
+pub const HASH_CACHE_FILE: &str = "hash-cache.json";
 pub const PAYLOAD_CACHE_DIR: &str = "payloads";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +115,10 @@ impl AppPaths {
 
     pub fn catalog_file(&self) -> PathBuf {
         self.catalog_cache_file()
+    }
+
+    pub fn hash_cache_file(&self) -> PathBuf {
+        self.cache_dir.join(HASH_CACHE_FILE)
     }
 
     pub fn payloads_cache_dir(&self) -> PathBuf {

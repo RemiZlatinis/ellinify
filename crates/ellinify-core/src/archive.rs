@@ -17,6 +17,7 @@ use crate::fsutil::{
     atomic_write_bytes, display_path, path_is_within, safe_game_file_path, safe_join, sha256_bytes,
     sha256_file, unique_temp_suffix, write_probe_writable,
 };
+use crate::hashcache::HashCache;
 use crate::ltar05;
 use crate::types::{
     ArchiveEntryRecord, ArchiveRecord, BackedUpFile, BackupManifest, BuiltGame, BuiltMod,
@@ -62,6 +63,14 @@ const SUPPORTED_ARCHIVE_PAYLOAD_FILES: &[&str] = &[
     "font_latin.bndlxml05",
 ];
 const BACKEND_NAME: &str = "rust-ltar05";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ArchiveCheckMode {
+    /// Metadata-only checks used for library state; avoids hashing multi-GB archives.
+    Fast,
+    /// Full SHA-256 verification of backups, archives and loose files.
+    Full,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatchArchiveSummary {
@@ -441,28 +450,48 @@ fn write_manifest(game_dir: &Path, manifest: &BackupManifest) -> CoreResult<()> 
 }
 
 fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String> {
+    verify_backup_files_inner(game_dir, manifest, ArchiveCheckMode::Full, &mut None)
+}
+
+fn verify_backup_files_fast(game_dir: &Path, manifest: &BackupManifest) -> Vec<String> {
+    verify_backup_files_inner(game_dir, manifest, ArchiveCheckMode::Fast, &mut None)
+}
+
+fn sha256_with_cache(cache: &mut Option<&mut HashCache>, path: &Path) -> CoreResult<String> {
+    match cache {
+        Some(cache) => cache.hash_file(path),
+        None => sha256_file(path),
+    }
+}
+
+fn verify_backup_files_inner(
+    game_dir: &Path,
+    manifest: &BackupManifest,
+    mode: ArchiveCheckMode,
+    cache: &mut Option<&mut HashCache>,
+) -> Vec<String> {
     let backup_dir = backup_dir_path(game_dir);
-    let mut expected: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut expected: BTreeMap<String, Vec<(String, u64)>> = BTreeMap::new();
     for item in &manifest.backed_up {
         expected
             .entry(item.backup.clone())
             .or_default()
-            .push(item.sha256.clone());
+            .push((item.sha256.clone(), item.size));
     }
     for archive in &manifest.archives {
         expected
             .entry(archive.backup.clone())
             .or_default()
-            .push(archive.original_sha256.clone());
+            .push((archive.original_sha256.clone(), archive.original_size));
     }
     for loose in &manifest.loose {
         expected
             .entry(loose.backup.clone())
             .or_default()
-            .push(loose.original_sha256.clone());
+            .push((loose.original_sha256.clone(), loose.original_size));
     }
     let mut problems = Vec::new();
-    for (backup_rel, hashes) in expected {
+    for (backup_rel, expected_files) in expected {
         let backup_path = match safe_game_file_path(&backup_dir, &backup_rel) {
             Ok(path) => path,
             Err(error) => {
@@ -477,8 +506,8 @@ fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String
             problems.push(format!("backup path escapes backup dir: {backup_rel}"));
             continue;
         }
-        match fs::symlink_metadata(&backup_path) {
-            Ok(metadata) if metadata.file_type().is_file() => {}
+        let metadata = match fs::symlink_metadata(&backup_path) {
+            Ok(metadata) if metadata.file_type().is_file() => metadata,
             Ok(_) => {
                 problems.push(format!("backup path is not a regular file: {backup_rel}"));
                 continue;
@@ -487,10 +516,21 @@ fn verify_backup_files(game_dir: &Path, manifest: &BackupManifest) -> Vec<String
                 problems.push(format!("backup file missing: {backup_rel}"));
                 continue;
             }
+        };
+        if mode == ArchiveCheckMode::Fast {
+            for (_, expected_size) in &expected_files {
+                if metadata.len() != *expected_size {
+                    problems.push(format!(
+                        "backup file size mismatch: {backup_rel} (expected {expected_size}, found {})",
+                        metadata.len()
+                    ));
+                }
+            }
+            continue;
         }
-        match sha256_file(&backup_path) {
+        match sha256_with_cache(cache, &backup_path) {
             Ok(actual) => {
-                for expected_sha in &hashes {
+                for (expected_sha, _) in &expected_files {
                     if actual != *expected_sha {
                         problems.push(format!(
                             "backup file corrupt: {backup_rel} (sha256 {actual}, expected {expected_sha})"
@@ -1499,6 +1539,29 @@ pub fn check_archive_with_style(
     game_mod: &BuiltMod,
     requested_style: Option<&str>,
 ) -> CheckReport {
+    check_archive_impl(
+        game_dir,
+        game,
+        game_mod,
+        requested_style,
+        ArchiveCheckMode::Full,
+        None,
+    )
+}
+
+/// Metadata-only archive check used by state detection (no whole-file hashing).
+pub fn check_archive_fast(game_dir: &Path, game: &BuiltGame, game_mod: &BuiltMod) -> CheckReport {
+    check_archive_impl(game_dir, game, game_mod, None, ArchiveCheckMode::Fast, None)
+}
+
+fn check_archive_impl(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    requested_style: Option<&str>,
+    mode: ArchiveCheckMode,
+    mut cache: Option<&mut HashCache>,
+) -> CheckReport {
     let mut items = Vec::new();
     if !has_archive_compat(game, game_mod) {
         let detail = game_mod
@@ -1622,7 +1685,12 @@ pub fn check_archive_with_style(
             CheckItem::fail("status", Some("installation was interrupted".to_string()))
         }
     });
-    let problems = verify_backup_files(game_dir, &manifest);
+    let problems = match mode {
+        ArchiveCheckMode::Fast => verify_backup_files_fast(game_dir, &manifest),
+        ArchiveCheckMode::Full => {
+            verify_backup_files_inner(game_dir, &manifest, ArchiveCheckMode::Full, &mut cache)
+        }
+    };
     if problems.is_empty() {
         items.push(CheckItem::ok("backup", None));
     } else {
@@ -1658,36 +1726,53 @@ pub fn check_archive_with_style(
             }
         };
         let archive_meta = fs::symlink_metadata(&archive_path);
-        if !archive_meta
-            .as_ref()
-            .is_ok_and(|meta| meta.file_type().is_file())
-        {
-            items.push(CheckItem::fail(
-                archive_id,
-                Some("archive missing".to_string()),
-            ));
-            continue;
-        }
-        match sha256_file(&archive_path) {
-            Ok(got) => {
-                if got == archive.installed_sha256 {
-                    items.push(CheckItem::ok(archive_id, Some(format!("sha256 {got}"))));
-                } else {
-                    items.push(CheckItem::fail(
-                        archive_id,
-                        Some(format!(
-                            "sha256 {got}, expected {}",
-                            archive.installed_sha256
-                        )),
-                    ));
-                }
-            }
-            Err(error) => {
+        let archive_len = match archive_meta {
+            Ok(meta) if meta.file_type().is_file() => meta.len(),
+            _ => {
                 items.push(CheckItem::fail(
                     archive_id,
-                    Some(format!("unreadable: {}", error.detail())),
+                    Some("archive missing".to_string()),
                 ));
                 continue;
+            }
+        };
+        if mode == ArchiveCheckMode::Fast {
+            if archive_len != archive.installed_size {
+                items.push(CheckItem::fail(
+                    archive_id,
+                    Some(format!(
+                        "size {archive_len}, expected {}",
+                        archive.installed_size
+                    )),
+                ));
+                continue;
+            }
+            items.push(CheckItem::ok(
+                archive_id,
+                Some(format!("size {archive_len} ok (fast check)")),
+            ));
+        } else {
+            match sha256_with_cache(&mut cache, &archive_path) {
+                Ok(got) => {
+                    if got == archive.installed_sha256 {
+                        items.push(CheckItem::ok(archive_id, Some(format!("sha256 {got}"))));
+                    } else {
+                        items.push(CheckItem::fail(
+                            archive_id,
+                            Some(format!(
+                                "sha256 {got}, expected {}",
+                                archive.installed_sha256
+                            )),
+                        ));
+                    }
+                }
+                Err(error) => {
+                    items.push(CheckItem::fail(
+                        archive_id,
+                        Some(format!("unreadable: {}", error.detail())),
+                    ));
+                    continue;
+                }
             }
         }
         let tables = match ltar05::read_tables_file(&archive_path) {
@@ -1743,28 +1828,45 @@ pub fn check_archive_with_style(
             }
         };
         let target_meta = fs::symlink_metadata(&target);
-        if !target_meta
-            .as_ref()
-            .is_ok_and(|meta| meta.file_type().is_file())
-        {
-            items.push(CheckItem::fail(loose_id, Some("missing".to_string())));
-            continue;
-        }
-        match sha256_file(&target) {
-            Ok(got) => {
-                if got == loose.installed_sha256 {
-                    items.push(CheckItem::ok(loose_id, Some(format!("sha256 {got}"))));
-                } else {
-                    items.push(CheckItem::fail(
-                        loose_id,
-                        Some(format!("sha256 {got}, expected {}", loose.installed_sha256)),
-                    ));
-                }
+        let target_len = match target_meta {
+            Ok(meta) if meta.file_type().is_file() => meta.len(),
+            _ => {
+                items.push(CheckItem::fail(loose_id, Some("missing".to_string())));
+                continue;
             }
-            Err(error) => items.push(CheckItem::fail(
-                loose_id,
-                Some(format!("unreadable: {}", error.detail())),
-            )),
+        };
+        if mode == ArchiveCheckMode::Fast {
+            if target_len != loose.installed_size {
+                items.push(CheckItem::fail(
+                    loose_id,
+                    Some(format!(
+                        "size {target_len}, expected {}",
+                        loose.installed_size
+                    )),
+                ));
+            } else {
+                items.push(CheckItem::ok(
+                    loose_id,
+                    Some(format!("size {target_len} ok (fast check)")),
+                ));
+            }
+        } else {
+            match sha256_with_cache(&mut cache, &target) {
+                Ok(got) => {
+                    if got == loose.installed_sha256 {
+                        items.push(CheckItem::ok(loose_id, Some(format!("sha256 {got}"))));
+                    } else {
+                        items.push(CheckItem::fail(
+                            loose_id,
+                            Some(format!("sha256 {got}, expected {}", loose.installed_sha256)),
+                        ));
+                    }
+                }
+                Err(error) => items.push(CheckItem::fail(
+                    loose_id,
+                    Some(format!("unreadable: {}", error.detail())),
+                )),
+            }
         }
     }
 
@@ -1849,6 +1951,41 @@ pub fn detect_archive_state(
     game: &BuiltGame,
     game_mod: &BuiltMod,
 ) -> CoreResult<ArchiveStateReport> {
+    detect_archive_state_impl(game_dir, game, game_mod, ArchiveCheckMode::Full, None)
+}
+
+/// Fast state detection using metadata/size checks only (no whole-file hashing).
+pub fn detect_archive_state_fast(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+) -> CoreResult<ArchiveStateReport> {
+    detect_archive_state_impl(game_dir, game, game_mod, ArchiveCheckMode::Fast, None)
+}
+
+/// Full state detection that reuses the on-disk hash cache for unchanged files.
+pub fn detect_archive_state_cached(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    cache: &mut HashCache,
+) -> CoreResult<ArchiveStateReport> {
+    detect_archive_state_impl(
+        game_dir,
+        game,
+        game_mod,
+        ArchiveCheckMode::Full,
+        Some(cache),
+    )
+}
+
+fn detect_archive_state_impl(
+    game_dir: &Path,
+    game: &BuiltGame,
+    game_mod: &BuiltMod,
+    mode: ArchiveCheckMode,
+    mut cache: Option<&mut HashCache>,
+) -> CoreResult<ArchiveStateReport> {
     if !game_dir.is_dir() {
         return Err(CoreError::game_dir_invalid(format!(
             "not a directory: {}",
@@ -1869,7 +2006,8 @@ pub fn detect_archive_state(
     let backup_dir_exists = match ensure_real_backup_dir(game_dir) {
         Ok(value) => value,
         Err(_) => {
-            let check = check_archive(game_dir, game, game_mod);
+            let check =
+                check_archive_impl(game_dir, game, game_mod, None, mode, cache.as_deref_mut());
             return Ok(ArchiveStateReport {
                 status: InstallStatus::BackupDamaged,
                 mode: Some(InstallMode::Archive),
@@ -1895,7 +2033,8 @@ pub fn detect_archive_state(
     let manifest = match read_manifest_strict(game_dir) {
         Ok(manifest) => manifest,
         Err(_) => {
-            let check = check_archive(game_dir, game, game_mod);
+            let check =
+                check_archive_impl(game_dir, game, game_mod, None, mode, cache.as_deref_mut());
             return Ok(ArchiveStateReport {
                 status: InstallStatus::BackupDamaged,
                 mode: Some(InstallMode::Archive),
@@ -1922,7 +2061,7 @@ pub fn detect_archive_state(
             check: None,
         });
     }
-    let check = check_archive(game_dir, game, game_mod);
+    let check = check_archive_impl(game_dir, game, game_mod, None, mode, cache);
     let backup_failed = check
         .items
         .iter()
