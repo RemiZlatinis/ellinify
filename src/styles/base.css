@@ -8,6 +8,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--color-bg);
+  scrollbar-gutter: stable;
   scrollbar-color: var(--color-border-strong) transparent;
   scrollbar-width: thin;
 }
@@ -23,7 +25,8 @@ html {
 
 *::-webkit-scrollbar-thumb {
   background: var(--color-border-strong);
-  border: 2px solid var(--color-bg);
+  background-clip: padding-box;
+  border: 2px solid transparent;
   border-radius: var(--radius-pill);
 }
 
@@ -35,12 +38,14 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
   font-weight: 400;
   line-height: var(--leading-normal);
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -48,6 +53,7 @@ body {
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -160,7 +166,7 @@ hr {
 }
 
 ::selection {
-  background: var(--color-primary-soft);
+  background: var(--color-selection);
   color: var(--color-text);
 }
 
@@ -202,7 +208,20 @@ hr {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-btn,
+  .ui-icon-btn {
+    border-color: ButtonText;
+  }
+
+  :focus-visible {
+    outline-color: Highlight;
   }
 }

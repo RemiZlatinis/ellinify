@@ -4,14 +4,31 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-header {
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  background: var(--color-bg);
+  background: var(--color-header);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-header {
+    background: var(--color-bg);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header {
+    background: var(--color-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .app-header__inner {
@@ -27,6 +44,7 @@
 
 .app-brand {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 10px;
   padding: 4px 0;
@@ -36,6 +54,7 @@
 
 .app-brand__wordmark-img {
   display: block;
+  flex: 0 0 auto;
   height: 21px;
   width: auto;
   transition: opacity var(--transition-fast);
@@ -61,6 +80,7 @@
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 550;
+  white-space: nowrap;
   transition: color var(--transition-fast);
 }
 
@@ -95,7 +115,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary);
   color: var(--color-primary-on);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -147,7 +167,12 @@
 /* Page-level helpers for feature screens */
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
+}
+
+.page > * {
+  min-width: 0;
 }
 
 .page-header {
@@ -227,5 +252,26 @@
 @media (max-width: 520px) {
   .app-nav__item svg {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-header__inner {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .app-brand__wordmark-img {
+    display: none;
+  }
+
+  .app-nav__item {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .app-nav__item--active::after {
+    right: 8px;
+    left: 8px;
   }
 }

@@ -4,12 +4,15 @@
 
   /* Colors */
   --color-bg: #141414;
+  --color-header: rgba(20, 20, 20, 0.86);
   --color-surface: #1c1c1c;
   --color-surface-2: #252525;
   --color-surface-3: #303030;
   --color-surface-inset: #0e0e0e;
   --color-border: #393939;
   --color-border-strong: #585858;
+  /* Interactive control boundaries need >=3:1 against all surfaces (WCAG 1.4.11). */
+  --color-control-border: #707070;
   --color-text: #f4ecdb;
   --color-text-soft: #dad2c1;
   --color-muted: #b2ab9e;
@@ -44,13 +47,18 @@
   --color-danger-line: rgba(230, 112, 82, 0.3);
 
   --color-focus: #7fe0ee;
+  --color-selection: rgba(44, 185, 210, 0.28);
   --color-backdrop: rgba(20, 20, 20, 0.76);
+
+  /* SVG checkmark for selected radios; stroke matches --color-primary-on. */
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23031c22' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
   /* Typography */
   --font-display: "GFS Didot", "Noto Serif", Georgia, serif;
   --font-sans: "Commissioner Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.84375rem;
   --text-base: 0.9375rem;

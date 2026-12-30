@@ -92,6 +92,7 @@
   color: var(--color-text-soft);
   font-size: 0.8125rem;
   line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
 }
 
 .about-details {
@@ -102,6 +103,7 @@
 
 .about-details summary {
   width: fit-content;
+  padding-block: 2px;
   cursor: pointer;
   color: var(--color-primary);
   font-size: var(--text-sm);
@@ -140,6 +142,7 @@
   font-size: var(--text-xs);
   line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .about-no-telemetry {

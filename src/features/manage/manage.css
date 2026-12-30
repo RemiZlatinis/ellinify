@@ -50,7 +50,7 @@
 .manage__meta-item dt {
   margin-bottom: 3px;
   color: var(--color-muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 
@@ -109,7 +109,8 @@
   align-items: center;
   gap: 7px;
   width: fit-content;
-  padding: 2px 0;
+  min-height: 28px;
+  padding: 4px 0;
   list-style: none;
   color: var(--color-text-soft);
   font-size: var(--text-sm);
@@ -135,7 +136,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface-2);
   color: var(--color-muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -223,4 +224,22 @@
   border-radius: var(--radius-inset);
   color: var(--color-text-soft);
   font-size: var(--text-xs);
+}
+
+@media (max-width: 460px) {
+  .manage__meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .manage__meta-item:nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .manage__details-toggle {
+    min-height: 36px;
+    padding: 6px 0;
+  }
 }
