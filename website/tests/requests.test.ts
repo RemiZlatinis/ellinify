@@ -244,6 +244,7 @@ describe("requests page source files", () => {
 
   test("RequestForm.astro has accessible fields, fallback link and helper wiring", () => {
     const form = readWebsite("src/components/RequestForm.astro");
+    const formBehavior = readWebsite("src/scripts/request-form.ts");
     expect(form).toContain("<form");
     expect(form).toContain('name="gameTitle"');
     expect(form).toContain('name="steamUrl"');
@@ -258,11 +259,11 @@ describe("requests page source files", () => {
     expect(form).toContain("Άνοιγμα αιτήματος στο GitHub");
     expect(form).toContain("Αντιγραφή κειμένου");
     expect(form).toContain("Το αίτημα γίνεται δημόσιο θέμα στο GitHub");
-    expect(form).toContain("buildIssueUrl");
-    expect(form).toContain("buildIssueText");
-    expect(form).toContain("validateRequestForm");
     expect(form).toContain("buildIssueTemplateUrl");
-    expect(form).toContain("navigator.clipboard");
+    expect(formBehavior).toContain("buildIssueUrl");
+    expect(formBehavior).toContain("buildIssueText");
+    expect(formBehavior).toContain("validateRequestForm");
+    expect(formBehavior).toContain("navigator.clipboard");
     expect(form).not.toContain("innerHTML =");
   });
 });
