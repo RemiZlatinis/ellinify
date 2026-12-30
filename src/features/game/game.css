@@ -870,6 +870,11 @@
   font-size: var(--text-sm);
 }
 
+.game-error__summary {
+  display: grid;
+  gap: 10px;
+}
+
 .game-error__title {
   color: var(--color-text);
   font-weight: 600;
@@ -987,7 +992,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-phase--active .game-phase__icon svg {
+  .game-phase--active .game-phase__icon svg,
+  .game-confirm .ui-spinner,
+  .game-progress .ui-spinner {
     animation: none;
+  }
+
+  .game-progress .ui-progress__fill,
+  .game-details__chevron {
+    transition: none;
   }
 }

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Check, Circle, LoaderCircle, Shield } from "lucide-react";
 import { Alert, Button, Dialog, ProgressBar } from "@/components/ui";
 import { el } from "@/i18n/el";
@@ -77,6 +78,7 @@ export function InstallFlowDialog({
   onChangeFolder,
   onClose,
 }: InstallFlowDialogProps) {
+  const errorSummaryId = useId();
   if (phase.kind === "idle") return null;
 
   if (phase.kind === "running") {
@@ -91,7 +93,7 @@ export function InstallFlowDialog({
     const total = progress?.totalBytes ?? null;
 
     return (
-      <Dialog open onClose={onClose} title={title} size="lg" dismissible={false}>
+      <Dialog key="running" open onClose={onClose} title={title} size="lg" dismissible={false}>
         <div className="game-progress">
           <ol className="game-phases" aria-label={el.a11y.phaseList}>
             {MAIN_PHASES.map((item, index) => {
@@ -112,17 +114,26 @@ export function InstallFlowDialog({
                     )}
                   </span>
                   <span className="game-phase__label">{el.phases[item]}</span>
+                  {state === "complete" && (
+                    <span className="visually-hidden"> — {el.common.success}</span>
+                  )}
                 </li>
               );
             })}
           </ol>
 
           <div className="game-progress__bar">
-            <ProgressBar value={percent} label={el.a11y.progress} showValue />
+            <ProgressBar
+              value={percent}
+              label={el.a11y.progress}
+              valueText={`${el.phases[currentPhase]} — ${Math.round(percent)}%`}
+              showValue
+            />
           </div>
 
           {downloaded !== null && (
-            <p className="game-progress__bytes" aria-label={el.a11y.downloadProgress}>
+            <p className="game-progress__bytes">
+              <span className="visually-hidden">{el.a11y.downloadProgress}: </span>
               {total !== null
                 ? `${formatBytes(downloaded)} / ${formatBytes(total)}`
                 : formatBytes(downloaded)}
@@ -131,6 +142,7 @@ export function InstallFlowDialog({
 
           <p className="game-progress__style">{gameCopy.style.selected(phase.styleName)}</p>
           <p className="game-progress__message" role="status" aria-live="polite" aria-atomic="true">
+            <span className="visually-hidden">{el.phases[currentPhase]}: </span>
             {message}
           </p>
           <p className="game-progress__note">{gameCopy.install.dontClose}</p>
@@ -142,6 +154,7 @@ export function InstallFlowDialog({
   if (phase.kind === "success") {
     return (
       <Dialog
+        key="success"
         open
         onClose={onDone}
         title={gameCopy.install.successTitle}
@@ -168,10 +181,12 @@ export function InstallFlowDialog({
     canRestartAsAdmin && error.code === "GAME_DIR_NOT_WRITABLE" && onRestartAsAdmin !== undefined;
   return (
     <Dialog
+      key="error"
       open
       onClose={onClose}
       title={gameCopy.install.errorTitle}
       size="lg"
+      describedBy={errorSummaryId}
       footer={
         <>
           <Button variant="primary" onClick={onRetry}>
@@ -197,12 +212,14 @@ export function InstallFlowDialog({
       }
     >
       <div className="game-error">
-        <p className="game-error__title">{error.title}</p>
-        <p>{error.message}</p>
-        <p className="game-error__hint">{error.hint}</p>
-        {showRestartAdmin && (
-          <p className="game-error__hint">{gameCopy.install.restartAdminNote}</p>
-        )}
+        <div id={errorSummaryId} className="game-error__summary">
+          <p className="game-error__title">{error.title}</p>
+          <p>{error.message}</p>
+          <p className="game-error__hint">{error.hint}</p>
+          {showRestartAdmin && (
+            <p className="game-error__hint">{gameCopy.install.restartAdminNote}</p>
+          )}
+        </div>
         {restartError && (
           <Alert tone="danger" icon={false}>
             {restartError}
