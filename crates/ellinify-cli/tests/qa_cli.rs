@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use ellinify_core::testkit;
 use serde_json::{json, Value};
@@ -10,13 +11,17 @@ use serde_json::{json, Value};
 const SOM: &str = "shadow-of-mordor-goty";
 const SOW: &str = "shadow-of-war";
 
+static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
 struct TempDir(PathBuf);
 
 impl TempDir {
     fn new() -> Self {
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let base = std::env::temp_dir().join(format!(
-            "ellinify-qa-cli-{}-{}",
+            "ellinify-qa-cli-{}-{}-{}",
             std::process::id(),
+            seq,
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()

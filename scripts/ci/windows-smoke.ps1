@@ -130,8 +130,8 @@ Wait-Until -TimeoutSeconds 60 -FailureMessage "Uninstaller did not remove $appEx
 Wait-Until -TimeoutSeconds 30 -FailureMessage "Uninstaller did not remove $uninstaller within 30s" -Condition {
     -not (Test-Path -LiteralPath $uninstaller)
 }
-if (Test-Path -LiteralPath $uninstallKey) {
-    throw "Uninstall registry key still present after uninstall: $uninstallKey"
+Wait-Until -TimeoutSeconds 30 -FailureMessage "Uninstall registry key still present after uninstall: $uninstallKey" -Condition {
+    -not (Test-Path -LiteralPath $uninstallKey)
 }
 
 Write-Host "Windows smoke test passed: install, launch, app data dirs, and uninstall OK."
