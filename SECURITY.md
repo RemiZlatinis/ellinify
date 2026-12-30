@@ -7,7 +7,7 @@ reports are taken seriously.
 
 Please report vulnerabilities **privately** through GitHub's private vulnerability reporting:
 <https://github.com/RemiZlatinis/ellinify/security/advisories/new>. If private reporting is
-unavailable, contact the maintainer listed on the repository profile rather than opening a public
+unavailable to you, email the maintainer at `remizlatinis@gmail.com` instead of opening a public
 issue with exploit details.
 
 Include:
@@ -76,8 +76,11 @@ Full threat model and protections: [`docs/security.md`](docs/security.md).
   only backend-resolved app/game/backup directories. Network access is limited to catalog and
   payload downloads. Logs contain paths and hashes, never file contents.
 - **Windows elevation.** The app never auto-elevates. Protected folders fail with
-  `GAME_DIR_NOT_WRITABLE` and a Greek hint to run as administrator or pick a writable folder. The
-  app is unsigned in v1 (SmartScreen warning expected).
+  `GAME_DIR_NOT_WRITABLE` and a Greek hint to run as administrator or pick a writable folder.
+  Current 0.1.x releases are unsigned (SmartScreen warning expected; code signing is a future
+  step).
 
 Residual risks (unsigned binaries, running as administrator, local catalog override, game updates
-reverting edits, in-game verification pending) are listed in [`docs/security.md`](docs/security.md).
+reverting edits, manual Windows 10/11 QA still pending) are listed in
+[`docs/security.md`](docs/security.md). In-game confirmation was done manually by the operator on
+real games; automated tests use fake game folders only.

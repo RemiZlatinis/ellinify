@@ -53,6 +53,9 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Linux `.deb` (v0.1.4):**
   [`Ellinify_0.1.4_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.4/Ellinify_0.1.4_amd64.deb)
   (x86_64, για Debian/Ubuntu· χωρίς υπογραφή).
+- **Linux `.rpm` (v0.1.4):**
+  [`Ellinify-0.1.4-1.x86_64.rpm`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.4/Ellinify-0.1.4-1.x86_64.rpm)
+  (x86_64· χωρίς υπογραφή). Όλα τα assets του release συνοδεύονται από `SHA256SUMS.txt`.
 - **Arch Linux (AUR):**
   [`ellinify-bin`](https://aur.archlinux.org/packages/ellinify-bin) (`yay -S ellinify-bin` ή
   `paru -S ellinify-bin`). Πακέτο prebuilt από το release `.deb`, συντηρείται από τον δημιουργό.
@@ -100,6 +103,7 @@ catalog/             Source games/mods, JSON schemas, credits, payload index
 scripts/             payloads fetch/verify, catalog validate/build, fixtures, parity harness,
                      release verifier, CI tests
 assets/brand/        Logo, mark, icon, OG sources
+packaging/aur/       Arch Linux AUR package (ellinify-bin PKGBUILD)
 docs/                Contracts, UX copy, architecture, install engine, security, testing,
                      catalog authoring, CI/release/deploy docs, ADRs
 evidence/            Per-workstream test logs
@@ -174,22 +178,24 @@ pieces fit together.
 
 ### Environment limitation (this container)
 
-- The Tauri shell (`src-tauri`) was compiled locally in this container for the v0.1.0 AppImage
-  build and tested natively under Xvfb with the live GitHub catalog (fake Steam home,
-  `libfuse2t64`). The v0.1.2 Linux/Windows assets are built by the tag-triggered release workflow
-  (`evidence/release-0.1.2.md`). `src-tauri` stays excluded from the root Cargo workspace; CI's
-  `tauri` job still checks `cargo check` on Linux/Windows.
-- Windows-only code (registry lookup, Windows paths, restart-as-admin) is isolated and tested
-  with injected environments on Linux; it is not executed on a real Windows machine in this
-  container. The CI/release workflows build the NSIS installer and run
-  `scripts/ci/windows-smoke.ps1` (silent install, launch, data dirs, silent uninstall) on
-  `windows-latest`; that job has not run locally here.
+- `src-tauri` stays excluded from the root Cargo workspace, so the local gate (`bun run check`)
+  does not compile the Tauri shell. CI's `tauri` job checks it on Linux and Windows; the v0.1.4
+  CI run passed all 8 jobs including `windows-smoke` (`evidence/release-0.1.4.md`).
+- Linux AppImages from 0.1.x builds were smoke-tested locally under Xvfb with a fake Steam home
+  and the live catalog. Current v0.1.4 assets (`.AppImage`, `.deb`, `.rpm`, NSIS) are built by
+  the tag-triggered release workflow on GitHub and verified against `SHA256SUMS.txt`
+  (`evidence/release-0.1.4.md`); `.deb`/`.rpm` bundles are not built locally.
+- Windows-only code (registry lookup, Windows paths, restart-as-admin) is tested with injected
+  environments on Linux and is not executed on a real Windows machine in this container. The
+  CI/release workflows build the NSIS installer and run `scripts/ci/windows-smoke.ps1` (silent
+  install, launch, data dirs, silent uninstall) on `windows-latest`. A manual Windows 10/11 QA
+  pass on a real PC/VM is the only remaining operator step
+  ([`docs/windows-build.md`](docs/windows-build.md)).
 - No real Steam/game installation is used. All engine tests use temporary fake game trees and the
   real payload files extracted from the downloaded v0.2.0 zips; the native smoke test used fake
   Steam games under `/tmp/opencode/nativehome`.
-- GitHub Actions/release workflows are only run on GitHub; the AppImage and Windows installer
-  are unsigned by decision for this early-stage project. The v0.1.2 assets are built by the
-  tag-triggered release workflow; see `evidence/release-0.1.2.md`.
+- GitHub Actions/release workflows only run on GitHub. Binaries are unsigned by decision for
+  this early-stage project (SmartScreen warning expected on Windows).
 
 ### Project status
 
@@ -213,14 +219,15 @@ pieces fit together.
 - Payload pipeline: `scripts/payloads/fetch.ts` downloads the two v0.2.0 zips from the mod
   repositories' GitHub Releases and verifies sha256/size/files; zips are gitignored and verified
   against `catalog/payloads/index.json`.
-- Static Greek website (home, games, safety, requests, credits, 404) with built-site verifier,
-  prefilled GitHub game-request flow, catalog + local payload download mirrors, deploy docs.
-- Linux AppImage `Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256
-  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`,
-  unsigned), built locally and tested natively under Xvfb with the live catalog: both fake games
-  detected, «Ενημέρωση όλων» clicked → both manifests updated to mod `0.2.0`, style `full`,
-  status `installed`. Evidence: `evidence/appimage-release.md`, `evidence/appimage/`,
-  `docs/screenshots/appimage-*.png`.
+- Static Greek website (home, games, download, safety, requests, credits, 404) with built-site
+  verifier, smart platform selector on the hero/download page, prefilled GitHub game-request
+  flow, catalog + local payload download mirrors, deploy docs.
+- Linux AppImage builds (0.1.x) were built locally and smoke-tested natively under Xvfb with the
+  live catalog and a fake Steam home: both fake games detected, «Ενημέρωση όλων» clicked → both
+  manifests updated to mod `0.2.0`, style `full`, status `installed`. Evidence:
+  `evidence/appimage-release.md`, `evidence/appimage/`, `docs/screenshots/appimage-*.png`.
+  Current v0.1.4 assets are built by the tag-triggered release workflow and verified against
+  `SHA256SUMS.txt` (`evidence/release-0.1.4.md`).
 - Release v0.1.2 (theme 06 «Off-Black · Teal»): app + website now use neutral black `#141414`
   surfaces with the owl logo's teal/amber/coral/olive/cream palette; OG image regenerated.
   Version `0.1.2` across manifests/lockfiles/UI/mock/website link; local `bun run check` passes

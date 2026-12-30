@@ -241,7 +241,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## Rust crates
 
 Direct dependencies of the workspace crates and Tauri shell, with versions and licenses as
-recorded in `Cargo.lock` / `src-tauri/Cargo.lock` and crates.io metadata (checked 2026-12-29).
+recorded in `Cargo.lock` / `src-tauri/Cargo.lock` and crates.io metadata (checked 2026-12-30).
 Ellinify's own crates (`ellinify-core`, `ellinify-api`, `ellinify-cli`, `ellinify-app`) are MIT.
 Each transitive crate remains under its own license as listed in its package metadata and the
 committed lockfiles.
@@ -254,7 +254,7 @@ committed lockfiles.
 | `sha2` | 0.10.9 | core | MIT OR Apache-2.0 |
 | `hex` | 0.4.3 | core | MIT OR Apache-2.0 |
 | `semver` | 1.0.28 | core | MIT OR Apache-2.0 |
-| `zip` | 2.6.1 | core | MIT |
+| `zip` | 9.10.1 | core | MIT |
 | `flate2` | 1.2.0 | core | MIT OR Apache-2.0 |
 | `reqwest` | 0.12.28 | core, api | MIT OR Apache-2.0 |
 | `url` | 2.5.9 | core | MIT OR Apache-2.0 |
@@ -277,7 +277,7 @@ committed lockfiles.
 ## JavaScript / TypeScript packages
 
 Direct dependencies from root and `website/package.json`, with licenses from installed package
-metadata (`node_modules/**/package.json`, checked 2026-12-29). Transitive packages remain under
+metadata (`node_modules/**/package.json`, checked 2026-12-30). Transitive packages remain under
 their own licenses in `bun.lock`; build/test-only packages are listed for completeness and are not
 shipped in the desktop app bundle.
 
