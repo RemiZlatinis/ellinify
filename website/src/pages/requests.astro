@@ -7,19 +7,29 @@ import Icon from "../components/Icon.astro";
 import RequestForm from "../components/RequestForm.astro";
 import { GITHUB_URL } from "../config";
 import { buildIssueTemplateUrl } from "../scripts/requests";
+import { breadcrumbJsonLd, websiteJsonLd } from "../content/site";
 
 const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
 const pageTitle = "Ζήτα ένα παιχνίδι";
 const pageDescription =
-  "Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Δες τη λίστα ελέγχου και στείλε αίτημα μέσω GitHub.";
+  "Θέλεις ελληνική μετάφραση για παιχνίδι που δεν είναι στη λίστα του Ellinify; Δες τη λίστα ελέγχου και στείλε αίτημα μέσω GitHub.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [websiteJsonLd(), breadcrumbJsonLd("Αιτήματα", "/requests/")],
+};
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription}>
+  <script
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+  />
   <Section class="requests-hero">
     <p class="eyebrow">Αιτήματα</p>
     <h1>{pageTitle}</h1>
     <p class="lead">
-      Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Στείλε μας αίτημα. Ο
+      Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Στείλε αίτημα. Ο
       δημιουργός αποφασίζει ποια παιχνίδια θα μπουν, με βάση τη ζήτηση και το αν είναι εφικτό.
     </p>
   </Section>
@@ -38,8 +48,8 @@ const pageDescription =
             Η μετάφραση αφορά μόνο κείμενο. Δεν αλλάζουμε φωνή ή ήχο: η αγγλική φωνή μένει αγγλική.
           </p>
           <p class="request-promise">
-            Κανένα αίτημα δεν είναι υπόσχεση. <strong>Δεν υπόσχεται κάθε αίτημα</strong> — ο
-            δημιουργός αποφασίζει τι μπορεί να φτιάξει σωστά και με ασφάλεια.
+            <strong>Δεν υπόσχεται κάθε αίτημα</strong> — ο δημιουργός αποφασίζει τι μπορεί να φτιάξει
+            σωστά και με ασφάλεια.
           </p>
           <p>
             Δες πρώτα τα <a href="/games/">υποστηριζόμενα παιχνίδια</a> και διάβασε τι αλλάζει στη
@@ -62,7 +72,8 @@ const pageDescription =
             </li>
             <li>Κατά προτίμηση κυκλοφορεί στο Steam.</li>
             <li>
-              Δεν είναι αποκλειστικά online και δεν έχει anti-cheat που εμποδίζει αλλαγές αρχείων.
+              Δεν είναι αποκλειστικά online και δεν έχει σύστημα κατά της εξαπάτησης (anti-cheat) που
+              εμποδίζει αλλαγές αρχείων.
             </li>
             <li>Ο δημιουργός έχει τον χρόνο να φτιάξει και να δοκιμάσει τη μετάφραση.</li>
             <li>Καταλαβαίνεις ότι το αίτημα είναι πρόταση, όχι υπόσχεση.</li>

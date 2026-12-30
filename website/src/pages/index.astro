@@ -19,7 +19,7 @@ import {
   HOME_GAMES_COPY,
   HOME_FAQ,
 } from "../content/home";
-import { DOWNLOAD_CTA, ROUTES } from "../content/site";
+import { APP_VERSION, DOWNLOAD_CTA, ROUTES, SITE_ORIGIN } from "../content/site";
 import { DOWNLOAD_COPY } from "../content/download";
 import { getGames } from "../content/games";
 
@@ -27,21 +27,24 @@ import { GITHUB_URL, WINDOWS_DOWNLOAD_URL, SITE_URL } from "../config";
 
 const games = getGames();
 const pageDescription =
-  "Ελληνικές μεταφράσεις για παιχνίδια PC: το Ellinify εγκαθιστά με ασφάλεια ελληνικό κείμενο σε παιχνίδια Steam, με αντίγραφο ασφαλείας και επαναφορά. Δωρεάν και ανοιχτού κώδικα.";
+  "Ελληνικές μεταφράσεις για παιχνίδια PC στο Ellinify: Shadow of Mordor και Shadow of War στα ελληνικά, με αντίγραφο ασφαλείας και επαναφορά. Δωρεάν.";
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
+      "@id": `${SITE_ORIGIN}/#software`,
       name: APP_NAME,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Linux, Windows",
+      inLanguage: "el-GR",
+      isAccessibleForFree: true,
       description: pageDescription,
       url: `${SITE_URL}/`,
       downloadUrl: WINDOWS_DOWNLOAD_URL,
-      softwareVersion: "0.1.4",
+      softwareVersion: APP_VERSION,
       license: "https://opensource.org/license/mit",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", url: WINDOWS_DOWNLOAD_URL },
       sameAs: [GITHUB_URL],
     },
     {

@@ -4,11 +4,11 @@ import Button from "../components/Button.astro";
 import Logo from "../components/Logo.astro";
 import { ROUTES } from "../content/site";
 
-const description = "Η διεύθυνση που άνοιξες δεν υπάρχει ή άλλαξε. Γύρνα στην αρχική ή δες τα παιχνίδια.";
+const description =
+  "Η διεύθυνση που άνοιξες δεν υπάρχει ή άλλαξε. Γύρνα στην αρχική σελίδα ή δες τα παιχνίδια.";
 ---
 
-<BaseLayout title="Η σελίδα δεν βρέθηκε" description={description} canonicalPath="/404/">
-  <meta name="robots" content="noindex" slot="head" />
+<BaseLayout title="Η σελίδα δεν βρέθηκε" description={description} canonicalPath="/404/" noindex>
 
   <section class="not-found" aria-labelledby="not-found-title">
     <div class="container not-found-inner">
@@ -19,9 +19,9 @@ const description = "Η διεύθυνση που άνοιξες δεν υπάρ
       <h1 id="not-found-title">Η σελίδα δεν βρέθηκε</h1>
       <p class="lead not-found-lead">Η διεύθυνση που άνοιξες δεν υπάρχει ή άλλαξε.</p>
       <div class="not-found-actions">
-        <Button href={ROUTES.home} variant="primary">Αρχική</Button>
-        <Button href={ROUTES.games} variant="secondary">Παιχνίδια</Button>
-        <Button href={ROUTES.requests} variant="ghost">Αιτήματα</Button>
+        <Button href={ROUTES.home} variant="primary">Γύρνα στην αρχική</Button>
+        <Button href={ROUTES.games} variant="secondary">Δες τα παιχνίδια</Button>
+        <Button href={ROUTES.requests} variant="ghost">Ζήτα ένα παιχνίδι</Button>
       </div>
     </div>
   </section>
