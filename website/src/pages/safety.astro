@@ -6,13 +6,40 @@ import PageIntro from "../components/sections/PageIntro.astro";
 import Faq from "../components/sections/Faq.astro";
 import CtaBand from "../components/sections/CtaBand.astro";
 import { SAFETY_INTRO, SAFETY_SECTIONS, SAFETY_FAQ } from "../content/safety";
-import { DOWNLOAD_CTA, EXTERNAL_LINKS, ROUTES } from "../content/site";
+import {
+  DOWNLOAD_CTA,
+  EXTERNAL_LINKS,
+  ROUTES,
+  breadcrumbJsonLd,
+  websiteJsonLd,
+} from "../content/site";
 
 const pageDescription =
-  "Πώς λειτουργεί η ασφάλεια στο Ellinify: τι αλλάζει στον φάκελο του παιχνιδιού, αντίγραφο ασφαλείας, επαναφορά ίδια byte με byte, επαλήθευση αρχείων στο Steam και ιδιωτικότητα.";
+  "Ασφάλεια στο Ellinify: τι αλλάζει στον φάκελο του παιχνιδιού, αντίγραφο ασφαλείας, επαναφορά byte με byte και ιδιωτικότητα χωρίς τηλεμετρία.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    websiteJsonLd(),
+    {
+      "@type": "FAQPage",
+      inLanguage: "el-GR",
+      mainEntity: SAFETY_FAQ.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+    breadcrumbJsonLd("Ασφάλεια", "/safety/"),
+  ],
+};
 ---
 
 <BaseLayout title={SAFETY_INTRO.title} description={pageDescription}>
+  <script
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+  />
   <PageIntro
     eyebrow={SAFETY_INTRO.eyebrow}
     title={SAFETY_INTRO.title}

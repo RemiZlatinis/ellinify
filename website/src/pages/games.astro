@@ -6,15 +6,45 @@ import Icon from "../components/Icon.astro";
 import PageIntro from "../components/sections/PageIntro.astro";
 import DownloadButtons from "../components/sections/DownloadButtons.astro";
 import { GAMES_PAGE_COPY, getGames } from "../content/games";
-import { ROUTES } from "../content/site";
+import { ROUTES, SITE_ORIGIN, breadcrumbJsonLd, websiteJsonLd } from "../content/site";
 
 const games = getGames();
 const copy = GAMES_PAGE_COPY;
 const pageDescription =
-  "Παιχνίδια με ελληνική μετάφραση κειμένων στο Ellinify: Shadow of Mordor και Shadow of War, για όλες τις εκδόσεις τους. Πλατφόρμες, έκδοση, περιορισμοί και τι αλλάζει σε κάθε παιχνίδι.";
+  "Παιχνίδια με ελληνική μετάφραση στο Ellinify: Shadow of Mordor και Shadow of War για όλες τις εκδόσεις. Δες έκδοση, περιορισμούς και τι αλλάζει.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    websiteJsonLd(),
+    {
+      "@type": "ItemList",
+      name: "Παιχνίδια με ελληνική μετάφραση στο Ellinify",
+      inLanguage: "el-GR",
+      itemListElement: games.map((game, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "VideoGame",
+          "@id": `${SITE_ORIGIN}/games/#${game.id}`,
+          name: game.title.replace(/™/g, ""),
+          alternateName: game.titleEl,
+          description: game.summaryEl,
+          gamePlatform: [...game.platformLabels],
+          inLanguage: "el-GR",
+        },
+      })),
+    },
+    breadcrumbJsonLd("Παιχνίδια", "/games/"),
+  ],
+};
 ---
 
 <BaseLayout title={copy.title} description={pageDescription}>
+  <script
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+  />
   <PageIntro eyebrow={copy.eyebrow} title={copy.title} lead={copy.intro} />
 
   <Section>

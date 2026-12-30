@@ -54,7 +54,7 @@ export const DOWNLOAD_COPY = {
   },
   allOptionsLink: "Όλες οι επιλογές λήψης",
   note: "Για Windows 10/11 (x64), Linux AppImage (glibc ≥ 2.39), πακέτο .deb (x86_64) και Arch Linux (AUR).",
-  warningStrong: "Νέο έργο — ανυπόγραφος installer:",
+  warningStrong: "Νέο έργο — ανυπόγραφο πρόγραμμα εγκατάστασης:",
   warningBody:
     "το Windows SmartScreen μπορεί να δείξει προειδοποίηση. Πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Για απορίες στείλε μήνυμα στο",
 } as const;

@@ -6,12 +6,42 @@ import Icon from "../components/Icon.astro";
 import PageIntro from "../components/sections/PageIntro.astro";
 import DownloadButtons from "../components/sections/DownloadButtons.astro";
 import { DOWNLOAD_PAGE } from "../content/download";
+import { APP_NAME, GITHUB_URL, WINDOWS_DOWNLOAD_URL } from "../config";
+import { APP_VERSION, SITE_ORIGIN, breadcrumbJsonLd, websiteJsonLd } from "../content/site";
 
 const pageDescription =
-  "Λήψεις του Ellinify για Windows και Linux: Windows installer, Linux AppImage, πακέτο .deb για Debian/Ubuntu και πακέτο ellinify-bin στο AUR για Arch Linux. Έλεγχος με SHA-256 και οδηγίες.";
+  "Λήψεις Ellinify για Windows και Linux: Windows installer, AppImage, πακέτο .deb και AUR για Arch Linux. Έλεγχος με SHA-256.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    websiteJsonLd(),
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_ORIGIN}/#software`,
+      name: APP_NAME,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Linux, Windows",
+      inLanguage: "el-GR",
+      isAccessibleForFree: true,
+      description: pageDescription,
+      url: `${SITE_ORIGIN}/download/`,
+      downloadUrl: WINDOWS_DOWNLOAD_URL,
+      softwareVersion: APP_VERSION,
+      license: "https://opensource.org/license/mit",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", url: WINDOWS_DOWNLOAD_URL },
+      sameAs: [GITHUB_URL],
+    },
+    breadcrumbJsonLd("Λήψεις", "/download/"),
+  ],
+};
 ---
 
 <BaseLayout title={DOWNLOAD_PAGE.title} description={pageDescription}>
+  <script
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+  />
   <PageIntro
     eyebrow={DOWNLOAD_PAGE.eyebrow}
     title={DOWNLOAD_PAGE.title}

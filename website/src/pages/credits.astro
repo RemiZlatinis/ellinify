@@ -11,13 +11,23 @@ import {
   SOFTWARE_CREDITS,
   DISCLAIMER,
 } from "../content/credits";
+import { breadcrumbJsonLd, websiteJsonLd } from "../content/site";
 
 const pageDescription =
-  "Ευχαριστίες και άδειες του Ellinify: MIT άδεια, μεταφραστές, γραμματοσειρές DejaVu, Commissioner και GFS Didot, κορεάτικο και βιετναμέζικο fan patch, Tauri, React, Astro και αποποίηση ευθυνών.";
+  "Ευχαριστίες και άδειες του Ellinify: άδεια MIT, μεταφραστές, γραμματοσειρές DejaVu, Commissioner και GFS Didot, και αποποίηση ευθυνών.";
 const externalNote = " (Ανοίγει σε νέα καρτέλα)";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [websiteJsonLd(), breadcrumbJsonLd("Ευχαριστίες", "/credits/")],
+};
 ---
 
 <BaseLayout title={CREDITS_INTRO.title} description={pageDescription}>
+  <script
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
+  />
   <PageIntro
     eyebrow={CREDITS_INTRO.eyebrow}
     title={CREDITS_INTRO.title}
@@ -127,7 +137,7 @@ const externalNote = " (Ανοίγει σε νέα καρτέλα)";
       }
     </ul>
     <p class="software-note">
-      Πλήρη κείμενα αδειών: βλ. αρχεία LICENSE και THIRD_PARTY_NOTICES του αποθετηρίου.
+      Πλήρη κείμενα αδειών βρίσκεις στα αρχεία LICENSE και THIRD_PARTY_NOTICES του αποθετηρίου.
     </p>
   </Section>
 
