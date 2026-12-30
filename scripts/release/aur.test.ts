@@ -47,27 +47,24 @@ describe("AUR packaging (ellinify-bin)", () => {
     expect(srcinfo).toContain("\npkgname = ellinify-bin\n");
   });
 
-  test("sources point at the versioned GitHub release asset, tag LICENSE and icon files", () => {
+  test("sources point at the versioned GitHub release asset, tag LICENSE and icon file", () => {
     const debSource = `ellinify-${version}.deb::https://github.com/RemiZlatinis/ellinify/releases/download/v${version}/Ellinify_${version}_amd64.deb`;
     const licenseSource = `ellinify-LICENSE::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/LICENSE`;
-    const icon64Source = `ellinify-64.png::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/src-tauri/icons/64x64.png`;
     const icon1024Source = `ellinify-1024.png::https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${version}/assets/brand/icon-1024.png`;
     expect(pkgbuild).toContain("Ellinify_${pkgver}_amd64.deb");
     expect(pkgbuild).toContain(
       "https://raw.githubusercontent.com/RemiZlatinis/ellinify/v${pkgver}/LICENSE",
     );
-    expect(pkgbuild).toContain("src-tauri/icons/64x64.png");
     expect(pkgbuild).toContain("assets/brand/icon-1024.png");
     expect(srcinfo).toContain(`\tsource = ${debSource}\n`);
     expect(srcinfo).toContain(`\tsource = ${licenseSource}\n`);
-    expect(srcinfo).toContain(`\tsource = ${icon64Source}\n`);
     expect(srcinfo).toContain(`\tsource = ${icon1024Source}\n`);
   });
 
   test("checksums match .SRCINFO and upstream repo LICENSE", () => {
     const pkgbuildSums = checksumsFromPkgbuild(pkgbuild);
     const srcinfoSums = checksumsFromSrcinfo(srcinfo);
-    expect(pkgbuildSums).toHaveLength(4);
+    expect(pkgbuildSums).toHaveLength(3);
     expect(srcinfoSums).toEqual(pkgbuildSums);
     expect(pkgbuildSums).toContain(sha256Hex(readFileSync(join(ROOT, "LICENSE"))));
   });

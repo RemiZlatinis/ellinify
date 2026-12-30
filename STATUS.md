@@ -1,23 +1,26 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.4` (release prep) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.4` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
 
 **Distribution (2026-12-30):** AUR package `ellinify-bin` published at
 <https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit
-`d627801`), then `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
-bundler layout (`evidence/icon-fix.md`); future bundles ship exact scale-1 PNG sizes via
-`scripts/brand/build_icons.ts`. Arch container build/install/launch/namcap/REUSE evidence in
+`d627801`), `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
+bundler layout (`evidence/icon-fix.md`), and `0.1.4-1` (AUR commit `ffb38cf`) with the v0.1.4
+release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
+package adds matching scale-2 hicolor dirs. Arch container build/namcap evidence in
 [`evidence/aur-packaging.md`](evidence/aur-packaging.md).
-Website now has a `/download/` page and a smart platform selector on the hero/CTA (Windows
+Website has a `/download/` page and a smart platform selector on the hero/CTA (Windows
 installer, Linux AppImage, Linux `.deb`, Arch AUR) with no-JS fallback; header/footer links,
 sitemap, Vercel redirect, README and tests updated (`evidence/downloads-distribution.md`).
 
-**v0.1.4 — fast startup + hero refresh + HiDPI icons (2026-12-30, preparing):** archive-mode state
-loading uses metadata-only checks (`get_app_state`/`refresh_detection` no longer hash GB archives);
-explicit «Έλεγχος» keeps SHA-256 verification with a persistent `hash-cache.json` keyed by
-size+mtime; homepage hero redesigned with translation-style panel and top-aligned preview; exact
-16–256px HiDPI icons from `icon-1024.png` plus AUR hicolor icon layout fix. Details:
-[`evidence/release-0.1.4.md`](evidence/release-0.1.4.md) (to be written after publish).
+**v0.1.4 — fast startup + hero refresh + HiDPI icons (2026-12-30, released):** merged PR #1
+(`b2ad1f6`) with fast archive-mode state detection and cached explicit SHA-256 verification;
+refreshed homepage hero with translation-style panel (`91950e5`); exact 16–256px HiDPI icons
+from `icon-1024.png` plus AUR hicolor fix (`504d9df`). Local `bun run check` PASS (285 Rust, 343
+UI, 76 scripts, 77 site); `verify_rc` 21/21 PASS. CI run 52754699617 passed all 8 jobs; release
+workflow run 52754741085 succeeded; `v0.1.4` published as Latest `2026-12-30T13:05:35Z`; live
+site shows v0.1.4 links; AUR `ellinify-bin 0.1.4-1` pushed. Details:
+[`evidence/release-0.1.4.md`](evidence/release-0.1.4.md).
 
 **v0.1.3 — Windows readiness (2026-12-30, released):** Greek branded NSIS installer
 (`nsis-greek.nsh` + icon + uninstall hook), `restart_as_admin` command + «Άνοιξε ως διαχειριστής»
@@ -78,17 +81,16 @@ workflow draft build remain operator steps; v0.1.1 assets are not built locally 
 ## Pending (operator / by design)
 
 1. **Manual Windows 10/11 QA (only remaining Windows step):** CI passed real silent
-   install/launch/uninstall on `windows-latest` and release smoke passed for `v0.1.3`; run the
+   install/launch/uninstall on `windows-latest` and release smoke passed for `v0.1.4`; run the
    real-PC checklist in [`docs/windows-build.md`](docs/windows-build.md) (Steam detection,
    restart-as-admin UAC, fake-game install/restore). Code signing remains optional future work.
-2. **GitHub CI/release workflows:** CI run 52735876394 passed all 8 jobs including
-   `windows-smoke`; release run 52736943723 succeeded; `v0.1.3` published and `SHA256SUMS.txt`
+2. **GitHub CI/release workflows:** CI run 52754699617 passed all 8 jobs including
+   `windows-smoke`; release run 52754741085 succeeded; `v0.1.4` published and `SHA256SUMS.txt`
    verified.
 3. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
-   domain), updated with both v0.1.3 download links + SmartScreen/contact note. Keep the GitHub
-   `catalog` release mirror updated with
-   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. The new `/download/` page
-   and smart selector deploy with the next Vercel build; after deploy verify them live.
+   domain), updated with v0.1.4 download links + SmartScreen/contact note, `/download/` page and
+   smart selector verified live. Keep the GitHub `catalog` release mirror updated with
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 
 ## Not implemented / by design
 
@@ -116,7 +118,7 @@ compromised (app signing is the missing trust anchor). See `docs/security.md`.
   executed locally; Linux/Windows bundles are **unsigned**.
 - **Windows not executed locally**; Windows runtime/registry/NSIS/UAC behavior covered by
   injected tests, static review, Windows CI (`rust`/`tauri`), the `windows-smoke` CI/release job
-  (passed on `windows-latest` for `v0.1.3`), and the Greek NSIS local `makensis` check. A manual
+  (passed on `windows-latest` for `v0.1.4`), and the Greek NSIS local `makensis` check. A manual
   Windows 10/11 QA pass on a real PC/VM is still required. Automated gates use fake game folders
   only; in-game confirmation was done manually by the operator on real games. Signing skipped by
   early-stage decision.

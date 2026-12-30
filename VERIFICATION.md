@@ -148,15 +148,17 @@ re-run passed 21/21.
   asset upload is performed by the coordinator after this commit.
 - **Windows not executed locally.** Registry/Steam detection, path handling, NSIS install, and
   UAC/elevation behavior are covered by injected unit tests, static review, CI config, and the
-  Windows `windows-smoke` job — now **passed** on `windows-latest` (CI run 52735876394;
-  `v0.1.3` release smoke run 52736943723). Greek NSIS strings compile with `makensis` locally; a
-  manual Windows 10/11 QA pass on a real PC/VM is still required.
+  Windows `windows-smoke` job — now **passed** on `windows-latest` (CI run 52754699617;
+  `v0.1.4` release smoke run 52754741085; earlier v0.1.3 runs 52735876394/52736943723). Greek
+  NSIS strings compile with `makensis` locally; a manual Windows 10/11 QA pass on a real PC/VM is
+  still required.
 - **No real game launch / no real Steam folder touched by the automated gate.** All install/restore
   tests use fake game trees and the real v0.2.0 payload files; the native AppImage smoke test used
   a fake Steam home under `/tmp/opencode/nativehome`. In-game confirmation was done manually by
   the operator on real games.
-- **CI/release workflows executed for v0.1.2 and v0.1.3** — CI 52735876394 all 8 jobs passed
-  including `windows-smoke`; release 52736943723 succeeded. Binaries are unsigned by decision
+- **CI/release workflows executed for v0.1.2, v0.1.3, and v0.1.4** — CI 52754699617 all 8 jobs
+  passed including `windows-smoke`; release 52754741085 succeeded; `v0.1.4` published with
+  verified `SHA256SUMS.txt` (`evidence/release-0.1.4.md`). Binaries are unsigned by decision
   for this early-stage project (SmartScreen/Smart App Control warnings explained on
   site/README/FAQ; signing is optional future work).
 - **Parity harness needs the independent mod repo checkouts + Python 3** (available locally;
@@ -178,19 +180,20 @@ re-run passed 21/21.
    and live site verified (`evidence/release-0.1.2.md`).
 2. **Windows readiness:** DONE in `v0.1.3` — Greek installer, restart-as-admin, path
    normalization, SmartScreen/contact explanation, `windows-smoke` CI/release pass, release
-   published, live site updated (`evidence/release-0.1.3.md`). Only remaining step: manual
-   Windows 10/11 QA on a real PC/VM ([`docs/windows-build.md`](docs/windows-build.md)); code
-   signing skipped for now.
+   published, live site updated (`evidence/release-0.1.3.md`). **Release v0.1.4:** DONE —
+   PR #1 merged, tag `v0.1.4` released via run 52754741085, live site + AUR `0.1.4-1` updated
+   (`evidence/release-0.1.4.md`). Only remaining step: manual Windows 10/11 QA on a real PC/VM
+   ([`docs/windows-build.md`](docs/windows-build.md)); code signing skipped for now.
 3. **In-game confirmation:** done manually by the operator on real games; keep copy honest about
    what was verified manually vs on simulated folders in automated tests.
 4. **GitHub settings:** Actions `GITHUB_TOKEN` has `contents: write` and release workflow runs
    succeeded; create the `game-request` label if not already present; keep blank issues enabled.
 5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
-   domain), updated with v0.1.3 download links + SmartScreen/email note (no “σύντομα”). Keep the
-   GitHub `catalog` release mirror updated with
+   domain), updated with v0.1.4 download links + SmartScreen/email note (no “σύντομα”), `/download/`
+   page and smart selector live. Keep the GitHub `catalog` release mirror updated with
    `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-6. **Run CI/release on GitHub:** DONE for `v0.1.2` and `v0.1.3` (CI run 52735876394, Release run
-   52736943723); continue monitoring future tags.
+6. **Run CI/release on GitHub:** DONE for `v0.1.2`, `v0.1.3`, and `v0.1.4` (CI run 52754699617,
+   Release run 52754741085); continue monitoring future tags.
 
 For catalog updates (including mod updates): bump the mod repo release, update catalog mod JSON +
 `PAYLOAD_SOURCES`/`catalog/payloads/index.json` URLs/hashes/sizes, build, and upload the new

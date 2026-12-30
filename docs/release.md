@@ -145,24 +145,37 @@ Windows bundles, ran the Windows smoke test, and drafted `v0.1.3`; published as 
 AppImage 85,445,112 B; `.deb` 7,537,920 B; `.rpm` 7,542,426 B; `SHA256SUMS.txt` verified.
 Published `v0.1.2` assets remain on their release page (see `evidence/release-0.1.2.md`).
 
+Release workflow run
+[52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085) built Linux +
+Windows bundles, ran the Windows smoke test, and drafted `v0.1.4`; published as Latest
+`2026-12-30T13:05:35Z`. Full details + asset hashes:
+[`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md). `v0.1.4` Windows NSIS `.exe`
+= 4,141,632 B, sha256 `8d1c3d25daefeaa84c61aff7df67e3920773458a22be15fbef2405eae50b2649`;
+AppImage 85,522,936 B; `.deb` 7,622,292 B; `.rpm` 7,630,082 B; `SHA256SUMS.txt` verified.
+CI run [52754699617](https://github.com/RemiZlatinis/ellinify/actions/runs/52754699617) passed
+all 8 jobs on main `dbb8926`.
+
 ## AUR package (`ellinify-bin`)
 
 The Arch User Repository package is `ellinify-bin` (`x86_64`), because AUR rules require the
 `-bin` suffix for prebuilt deliverables when sources are available; it provides/conflicts with
 `ellinify`. Published 2026-12-30 at <https://aur.archlinux.org/packages/ellinify-bin>:
-`0.1.3-1` initial upload (AUR commit `d627801`), then `0.1.3-2` (AUR commit `3588eda`) fixing the
-hicolor icon layout for HiDPI desktops (Tauri 2.13 misplaces `128x128@2x.png` at `256x256@2` and
-omits `128x128@2`/`256x256`; see [`brand.md`](brand.md#linux-hicolor-icon-sizes) and
+`0.1.3-1` initial upload (AUR commit `d627801`), `0.1.3-2` (AUR commit `3588eda`) fixing the
+hicolor icon layout for HiDPI desktops, and `0.1.4-1` (AUR commit `ffb38cf`) for the v0.1.4
+release (Tauri 2.13 misplaced `128x128@2x.png` at `256x256@2` and omitted
+`128x128@2`/`256x256`; see [`brand.md`](brand.md#linux-hicolor-icon-sizes) and
 [`../evidence/icon-fix.md`](../evidence/icon-fix.md)). The canonical
 package files live in `packaging/aur/ellinify-bin/` and are copied verbatim into the AUR git
 repository (`ssh://aur@aur.archlinux.org/ellinify-bin.git`, branch `master`):
 
 - `PKGBUILD` — downloads the release `.deb` (`Ellinify_<pkgver>_amd64.deb`), the tag `LICENSE`,
-  and (for 0.1.3) the tag `64x64.png` + `icon-1024.png`, verifies `sha256sums`, extracts the `.deb`
-  `data.tar.gz` with `bsdtar`, installs `/usr` (binary `ellinify-app`, desktop entry, hicolor
-  icons, gstreamer asset plugin), installs a spec-correct hicolor icon set (scale-1 sizes plus
-  `16x16@2`/`32x32@2`/`64x64@2`/`128x128@2`/`256x256@2`/`512x512@2` with double-resolution files)
-  and installs the upstream MIT license to `/usr/share/licenses/ellinify-bin/LICENSE`.
+  and the tag `icon-1024.png` (0.1.3 packages also used `64x64.png`), verifies `sha256sums`,
+  extracts the `.deb` `data.tar.gz` with `bsdtar`, installs `/usr` (binary `ellinify-app`,
+  desktop entry, hicolor icons, gstreamer asset plugin), installs a spec-correct hicolor icon
+  set (scale-1 sizes plus `16x16@2`/`32x32@2`/`64x64@2`/`128x128@2`/`256x256@2`/`512x512@2`
+  with double-resolution files; for 0.1.4+ the scale-2 dirs are derived from the deb's exact
+  scale-1 icons + `icon-1024.png`) and installs the upstream MIT license to
+  `/usr/share/licenses/ellinify-bin/LICENSE`.
 - `.SRCINFO` — generated with `makepkg --printsrcinfo > .SRCINFO`.
 - `LICENSE` (0BSD, Arch packaging license) + `REUSE.toml` + `LICENSES/0BSD.txt` — package
   source licensing per current Arch rules (`pkgctl license check` passes).
@@ -246,11 +259,15 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 
 ## Operator TODOs
 
-- **Release v0.1.4+:** use the version bump checklist above; tag push triggers the workflow
-  (Linux/Windows builds, Windows smoke, draft release), then review/publish manually.
-- **AUR package (`ellinify-bin`):** DONE — `ellinify-bin 0.1.3-1` published at
-  <https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`); packaging files
-  verified in an Arch container and kept in `packaging/aur/ellinify-bin/`
+- **Release v0.1.4:** DONE — PR #1 merged (`b2ad1f6`); tag `v0.1.4` triggered release workflow
+  run [52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085) (Linux
+  `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe` with smoke test, `SHA256SUMS.txt`), published as
+  Latest `2026-12-30T13:05:35Z`; live site verified with v0.1.4 download links
+  (`evidence/release-0.1.4.md`). Future releases: use the version bump checklist above.
+- **AUR package (`ellinify-bin`):** DONE — `ellinify-bin 0.1.4-1` published at
+  <https://aur.archlinux.org/packages/ellinify-bin> (AUR commit `ffb38cf`; earlier `0.1.3-1`
+  `d627801`, `0.1.3-2` `3588eda`); packaging files verified in an Arch container and kept in
+  `packaging/aur/ellinify-bin/`
   ([`../evidence/aur-packaging.md`](../evidence/aur-packaging.md)). Future releases: follow
   [Updating the AUR package](#updating-the-aur-package-for-a-release).
 - **Release v0.1.3 (Windows readiness):** DONE — tag `v0.1.3` triggered release workflow run

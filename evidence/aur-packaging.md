@@ -70,7 +70,26 @@ Container packages: `base-devel`, `namcap`, `git`, `devtools`, `reuse`, runtime 
   `gtk-update-icon-cache --validate /usr/share/icons/hicolor` passed.
 - Root cause + verification details: [`icon-fix.md`](icon-fix.md).
 
+## 0.1.4-1 package
+
+- Pushed AUR commit `ffb38cf` (`Update to 0.1.4`) on 2026-12-30; AUR remote `master` verified at
+  `ffb38cf`.
+- `pkgver=0.1.4`, `pkgrel=1`; sources: release `.deb` (sha256
+  `5abc2b68fe380c55f89e59733d2f94ff755eb29747e6051033c1db7887332ade`), tag `LICENSE`
+  (`943a22d0…`), tag `icon-1024.png` (`4b08a9b2…`). Dropped the 0.1.3-only `64x64.png` source
+  because the v0.1.4 `.deb` now bundles exact scale-1 hicolor icons 16–512px.
+- `package()` copies `/usr` and adds scale-2 dirs `16x16@2`…`256x256@2` from the deb's matching
+  scale-1 files plus `512x512@2` from `icon-1024.png`.
+- Arch container (`archlinux:base`, `makepkg --nodeps --noconfirm`): built
+  `ellinify-bin-0.1.4-1-x86_64.pkg.tar.zst` (6,710,463 B) with all source checksums passing;
+  `namcap PKGBUILD` clean; package warnings same benign linker/unused-lib set as 0.1.3;
+  `makepkg --printsrcinfo` matches committed `.SRCINFO`; package file list verified to contain
+  hicolor 16–512 + `@2` icon set.
+- Full release record: [`release-0.1.4.md`](release-0.1.4.md). AUR web/RPC version may lag
+  pushes; git `refs/heads/master` is authoritative.
+
 ## Not verified
 
 - Interactive GUI use and installing a game on Arch were not exercised; only launch under Xvfb
-  and package checks above.
+  and package checks above (0.1.4 package build checked with makepkg/namcap; Xvfb smoke was run
+  for 0.1.3-1/0.1.3-2).
