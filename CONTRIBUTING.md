@@ -19,12 +19,14 @@ bun run test:ui
 bun run test:scripts
 ```
 
-In this container the Tauri native dependencies are installed and `src-tauri` was compiled
-locally for the Linux AppImage (`bun run tauri build --bundles appimage`, tested under Xvfb with
-the live catalog); it stays excluded from the root Cargo workspace and is also checked in CI.
-Windows paths/registry code is tested with injected environments only. Never modify the
-independent mod repository checkouts (used read-only by the parity harness), any real Steam/game
-folder, or the old legacy monorepo.
+The Tauri shell (`src-tauri`) stays excluded from the root Cargo workspace and is not compiled
+by `bun run check`; compile it only with the native dependencies listed in the README
+quickstart — CI also checks it on Linux and Windows. Earlier 0.1.x Linux AppImages were
+smoke-tested locally under Xvfb with a fake Steam home and the live catalog (see
+`evidence/appimage-release.md`); current release assets are built by the tag-triggered release
+workflow. Windows paths/registry code is tested with injected environments only. Never modify
+the independent mod repository checkouts (used read-only by the parity harness), any real
+Steam/game folder, or the old legacy monorepo.
 
 ## Workflow
 
@@ -78,7 +80,8 @@ project's MIT license (see [`LICENSE`](LICENSE)).
 **Astro website (`website/`)**
 
 - Static output only (`output: "static"`, Greek `<html lang="el">`), semantic HTML, no hydration
-  framework or external CDNs. Vanilla JS only for the menu and game-request form.
+  framework or external CDNs. Vanilla JS only for the menu, the download platform selector, and
+  the game-request form.
 - All copy Greek, matching `docs/ux-copy.md`; links use trailing slashes. After adding/changing
   pages run `bun run site:test` (includes `website/scripts/verify_site.ts`).
 - Generated catalog/download copies under `website/public/` and `website/src/generated/` are
