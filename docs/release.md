@@ -244,9 +244,9 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 
 ## Current release and follow-up
 
-- **Current release:** v0.1.4 is published; its CI and release runs passed, and the website links
-  the current assets. See [`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md).
-- **AUR:** `ellinify-bin 0.1.4-1` is published. For the next release, follow
+- **Current release:** v0.1.6 is published; its CI and release runs passed, and the website links
+  the current assets. See [`../evidence/release-0.1.6.md`](../evidence/release-0.1.6.md).
+- **AUR:** `ellinify-bin 0.1.6-1` is published. For the next release, follow
   [Updating the AUR package](#updating-the-aur-package-for-a-release); packaging evidence is in
   [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md).
 - **Manual Windows QA:** still pending on a real Windows 10/11 PC or VM. Use the checklist in

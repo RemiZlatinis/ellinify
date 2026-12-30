@@ -18,7 +18,12 @@ Date: 2026-12-30 · Base: v0.1.5 (`fb999db` docs commit) + library grid/UX updat
 - Visual check in browser (mock data, 1280px + 480px): grid/banners, update-available card
   (amber pill + «Νέα έκδοση» badge + nav counter + update-all banner), game-page hero.
 
-## Release flow
-- Tag `v0.1.6` triggers `.github/workflows/release.yml`: Linux deb/rpm/AppImage,
-  Windows NSIS with smoke test, `SHA256SUMS.txt`, draft release → published after checksum review.
-- AUR: `ellinify-bin 0.1.6-1` updated after publishing (see `docs/release.md`).
+## Release flow (executed 2026-12-30)
+- Commit `772f0c7`, tag `v0.1.6` pushed. CI run 52813345769 success; release run 52813350183
+  success (Linux deb/rpm/AppImage + Windows NSIS smoke, `SHA256SUMS.txt`, draft release).
+- All 4 downloaded assets verified with `sha256sum -c SHA256SUMS.txt` (all OK) before publishing:
+  deb `1b6f8a20…`, AppImage `25b8adc8…`, rpm `8ca4acdc…`, exe `fac6e4e2…`.
+- Published: <https://github.com/RemiZlatinis/ellinify/releases/tag/v0.1.6>
+- AUR: `ellinify-bin 0.1.6-1` pushed to `ssh://aur@aur.archlinux.org/ellinify-bin.git`
+  (AUR commit `0d19e99`, via jump host `main`); deb sha256 taken from the verified
+  `SHA256SUMS.txt`. AUR HEAD verified via `git ls-remote` (RPC cache lagged behind).

@@ -1,8 +1,8 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.6` · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.6` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
 
-**v0.1.6 — library grid + visible update check (2026-12-30):** games are now a card grid with
+**v0.1.6 — library grid + visible update check (2026-12-30, released):** games are now a card grid with
 bundled Steam banner artwork; the catalog is re-checked in the background at startup (visible
 «Έλεγχος ενημερώσεων…») and the header «Έλεγχος ξανά» now refreshes the catalog too, so available
 translation updates show immediately (amber pill + «Νέα έκδοση» badge + update-all banner).
@@ -21,7 +21,8 @@ passes (see [`evidence/release-0.1.5.md`](evidence/release-0.1.5.md)).
 <https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit
 `d627801`), `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
 bundler layout (`evidence/icon-fix.md`), and `0.1.4-1` (AUR commit `ffb38cf`) with the v0.1.4
-release, and `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
+release, `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release, and `0.1.6-1`
+(AUR commit `0d19e99`) with the v0.1.6 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
 package adds matching scale-2 hicolor dirs. Arch container build/namcap evidence in
 [`evidence/aur-packaging.md`](evidence/aur-packaging.md).
 Website has a `/download/` page and a smart platform selector on the hero/CTA (Windows
