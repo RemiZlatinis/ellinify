@@ -33,10 +33,11 @@ without JavaScript.
 
 ## Follow-ups
 
-1. **P2 — Fresh-checkout gate order.** Before the site build, `bun run site:typecheck` failed because
-   the ignored generated file `website/src/generated/catalog.json` did not exist. It passed after
-   `bun run site:test` generated the catalog. The root `check` script currently runs
-   `site:typecheck` before `site:build`; generate the catalog first or reorder the gate.
+1. **P2 — Standalone site typecheck needs a generated catalog.** Before the site build,
+   `bun run site:typecheck` failed because the ignored generated file
+   `website/src/generated/catalog.json` did not exist. It passed after `bun run site:test`
+   generated the catalog. The root `check` script is unaffected (it runs `catalog:build`
+   before `site:typecheck`); only the standalone command needs `bun run catalog:build` first.
 2. **P3 — Request sign-in expectation.** The GitHub issue-template URL redirects anonymous visitors
    to sign-in. Consider stating that a GitHub account is needed to publish a request.
 3. **P3 — Copy fallback hint.** `bun run site:typecheck` reports two deprecation hints for

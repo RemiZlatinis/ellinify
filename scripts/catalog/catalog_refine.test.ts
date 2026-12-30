@@ -341,7 +341,7 @@ describe("catalog refine: source and semantic validation", () => {
       const result = validateCatalog(fixture.root);
       expectValidationError(result, /changelog date .* is after released_at/);
       expect(result.errors.join("\n")).toMatch(
-        /latest changelog date .* does not match released_at/,
+        /changelog date for version .* does not match released_at/,
       );
     });
     withFixture((fixture) => {
@@ -356,7 +356,7 @@ describe("catalog refine: source and semantic validation", () => {
       mod.version = "0.2.0";
       writeJson(fixtureModPath(fixture), mod);
       const result = validateCatalog(fixture.root);
-      expectValidationError(result, /latest changelog version .* does not match mod version/);
+      expectValidationError(result, /changelog_el must include an entry for mod version/);
       expect(result.errors.join("\n")).toMatch(
         /changelog_el must include an entry for mod version/,
       );
@@ -542,7 +542,7 @@ describe("catalog refine: payload and zip limits", () => {
       replacePayloadIndex(fixture, zip, files);
       expectValidationError(
         validateCatalog(fixture.root),
-        /payload archive has 257 entries, more than the limit of 256/,
+        /payload archive has more than 256 entries \(limit\)/,
       );
     });
     withFixture((fixture) => {

@@ -159,7 +159,7 @@ describe("design tokens and shared files", () => {
       "#393939",
       "#272626",
       "#e6eaec",
-      "#98a7ad",
+      "#9db0b9",
       "#909598",
       "#00babe",
       "#52cce0",
@@ -174,7 +174,7 @@ describe("design tokens and shared files", () => {
       expect(css).toContain(token);
     }
     expect(css).toContain("color-scheme: dark");
-    expect(css).toContain("rgba(44, 185, 210, 0.13)");
+    expect(css).toContain("rgba(0, 186, 190, 0.13)");
     expect(css).toContain("rgba(235, 179, 97, 0.12)");
     expect(css).toContain("--radius-card: 16px");
     expect(css).toContain("--radius-control: 10px");

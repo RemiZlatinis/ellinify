@@ -196,17 +196,15 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
       </header>
       <main id="main-content" ref={mainRef} className="app-main" tabIndex={-1}>
         <div className="app-container">
-          <ErrorBoundary>
-            <Suspense
-              fallback={
-                <p className="page-meta" role="status">
-                  {el.app.loading}
-                </p>
-              }
-            >
-              {page}
-            </Suspense>
-          </ErrorBoundary>
+          <Suspense
+            fallback={
+              <p className="page-meta" role="status">
+                {el.app.loading}
+              </p>
+            }
+          >
+            <ErrorBoundary>{page}</ErrorBoundary>
+          </Suspense>
         </div>
       </main>
       <footer className="app-footer">

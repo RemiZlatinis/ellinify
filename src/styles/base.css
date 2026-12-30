@@ -10,7 +10,7 @@ html {
   text-size-adjust: 100%;
   background: var(--color-bg);
   scrollbar-gutter: stable;
-  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-color: var(--color-control-border) transparent;
   scrollbar-width: thin;
 }
 
@@ -24,7 +24,7 @@ html {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
+  background: var(--color-control-border);
   background-clip: padding-box;
   border: 2px solid transparent;
   border-radius: var(--radius-pill);

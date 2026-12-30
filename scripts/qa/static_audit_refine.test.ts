@@ -214,7 +214,7 @@ describe("static audit refinements", () => {
     const token = `ghp_${"A".repeat(36)}`;
     const findings = findSecrets([
       sourceFile("src/config.ts", `const token = "${token}";`),
-      sourceFile("src/key.pem", "-----BEGIN PRIVATE KEY-----"),
+      sourceFile("src/key.pem", `-----${"BEGIN PRIVATE KEY"}-----`),
     ]);
     expect(findings).toHaveLength(2);
     expect(findings.join(" ")).toContain("GitHub token");

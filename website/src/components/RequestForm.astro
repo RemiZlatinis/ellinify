@@ -30,7 +30,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
         aria-describedby="request-game-title-error"
         data-field="gameTitle"
       />
-      <p id="request-game-title-error" class="field-error" data-error-for="gameTitle" hidden></p>
+      <p id="request-game-title-error" class="field-error" role="alert" data-error-for="gameTitle" hidden></p>
     </div>
 
     <div class="field">
@@ -49,7 +49,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
       <p id="request-steam-hint" class="field-hint">
         Αντίγραψε τη διεύθυνση από τη σελίδα του παιχνιδιού στο Steam.
       </p>
-      <p id="request-steam-url-error" class="field-error" data-error-for="steamUrl" hidden></p>
+      <p id="request-steam-url-error" class="field-error" role="alert" data-error-for="steamUrl" hidden></p>
     </div>
 
     <div class="field">
@@ -62,7 +62,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
         placeholder="Πες μας ό,τι βοηθά: γλώσσα, έκδοση, αν ξέρεις ότι υπάρχει μετάφραση, πόσο μεγάλο είναι το κείμενο."
         aria-describedby="request-notes-error"
         data-field="notes"></textarea>
-      <p id="request-notes-error" class="field-error" data-error-for="notes" hidden></p>
+      <p id="request-notes-error" class="field-error" role="alert" data-error-for="notes" hidden></p>
     </div>
 
     <div class="request-actions">
@@ -94,11 +94,12 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
         rows="10"
         readonly
         placeholder="Η προεπισκόπηση του αιτήματος θα εμφανιστεί εδώ."
+        aria-describedby="request-privacy"
         data-request-preview></textarea>
     </div>
   </div>
 
-  <p class="request-privacy">
+  <p id="request-privacy" class="request-privacy">
     Το αίτημα γίνεται δημόσιο θέμα στο GitHub. Μη βάλεις προσωπικά δεδομένα.
   </p>
 
@@ -111,6 +112,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
       <p>
         <a href={templateIssueUrl} target="_blank" rel="noopener noreferrer">
           Άνοιγμα φόρμας αιτήματος στο GitHub
+          <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
         </a>
       </p>
     </div>
@@ -153,7 +155,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .field textarea {
     width: 100%;
     padding: 0.7rem 0.85rem;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-control-border);
     border-radius: var(--radius-control);
     background: var(--color-bg);
     color: var(--color-text);
@@ -168,7 +170,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .field input::placeholder,
   .field textarea::placeholder {
     color: var(--color-muted);
-    opacity: 0.72;
+    opacity: 0.8;
   }
 
   .field input:hover,

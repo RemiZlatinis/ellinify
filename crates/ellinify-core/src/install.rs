@@ -1450,15 +1450,17 @@ fn install_overlay_impl(
             }
         }
         // Commit point passed: drop the superseded backup moved aside at the
-        // start of a superseding reinstall. On failure the journal rollback
-        // renames it back into place.
+        // start of a superseding reinstall. Removal is best-effort: the new
+        // install is already verified, so a leftover `.superseded-*` dir is
+        // harmless, while failing here would roll back over a partially
+        // deleted backup and corrupt the pristine copy.
         if let Some(old) = journal.superseded_to.clone() {
-            fs::remove_dir_all(&old).map_err(|error| {
-                CoreError::install_failed(format!(
+            if let Err(error) = fs::remove_dir_all(&old) {
+                tracing::warn!(
                     "failed to remove superseded backup {}: {error}",
                     old.display()
-                ))
-            })?;
+                );
+            }
             journal.superseded_to = None;
         }
         Ok(InstallReport {

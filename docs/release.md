@@ -10,9 +10,10 @@ The CI checks are documented in [CI](ci.md); the production website flow is in
 - `push` of tags matching `v*`
 - `workflow_dispatch` (manual; must run on a `v*` tag ref, otherwise jobs are skipped)
 
-Top-level permissions are `contents: write` so the release job can create the draft release and
-upload assets with the default `GITHUB_TOKEN` (`GH_TOKEN: ${{ github.token }}`). Both build jobs
-also guard with `startsWith(github.ref, 'refs/tags/v')`.
+Top-level permissions are `contents: read`; only the release job elevates to
+`contents: write` so it can create the draft release and upload assets with the default
+`GITHUB_TOKEN` (`GH_TOKEN: ${{ github.token }}`). Both build jobs also guard with
+`startsWith(github.ref, 'refs/tags/v')`.
 
 ## Versioning
 

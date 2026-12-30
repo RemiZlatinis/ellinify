@@ -835,7 +835,6 @@ subheadline.
 - `folderPath`: `Διαδρομή φακέλου`
 - `websiteMenu` / `websiteMenuOpen` / `websiteMenuClose`: `Μενού ιστότοπου` / `Άνοιγμα μενού` / `Κλείσιμο μενού`
 - `currentPage`: `Τρέχουσα σελίδα`
-- `fileInputHint`: `Μπορείς να επικολλήσεις τον σύνδεσμο Steam.`
 
 ## 7. Review checklist for every PR with copy
 

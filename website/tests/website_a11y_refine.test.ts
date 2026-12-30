@@ -99,12 +99,13 @@ describe("a11y: layout, focus, motion and header source guarantees", () => {
     const header = readSrc("src/components/Header.astro");
     expect(header).toContain("data-label-open={SITE_COPY.menuOpen}");
     expect(header).toContain("data-label-close={SITE_COPY.menuClose}");
-    expect(header).toContain("toggle.dataset.labelOpen");
-    expect(header).toContain("toggle.dataset.labelClose");
-    expect(header).toContain('event.key === "Escape"');
-    expect(header).toContain("toggle.focus()");
-    expect(header).toContain('addEventListener("pointerdown"');
-    expect(header).toContain('addEventListener("focusout"');
+    const headerScript = readSrc("src/scripts/header.ts");
+    expect(headerScript).toContain("toggle.dataset.labelOpen");
+    expect(headerScript).toContain("toggle.dataset.labelClose");
+    expect(headerScript).toContain('"Escape"');
+    expect(headerScript).toContain("toggle.focus()");
+    expect(headerScript).toContain('addEventListener("click"');
+    expect(headerScript).toContain('addEventListener("focusout"');
     expect(header).toMatch(/\.nav-toggle\s*\{[^}]*display:\s*none/);
     expect(header).toMatch(
       /\.site-header\[data-menu-ready="true"\]\s+\.nav-toggle\s*\{[^}]*display:\s*inline-flex/,
@@ -172,10 +173,11 @@ describe("a11y: request form source guarantees", () => {
     expect(form.match(/role="alert"/g)?.length).toBe(3);
     expect(form).toContain('id="request-privacy"');
     expect(form).toContain('aria-describedby="request-privacy"');
-    expect(form).toContain("if (errorEl.textContent !== nextText) errorEl.textContent = nextText;");
-    expect(form).toContain('inputEl.setAttribute("aria-invalid", "true")');
-    expect(form).toContain('inputEl.removeAttribute("aria-invalid")');
-    expect(form).toContain("focusFirstInvalid()");
+    const formScript = readSrc("src/scripts/request-form.ts");
+    expect(formScript).toContain("if (errorEl.textContent !== nextText) errorEl.textContent = nextText;");
+    expect(formScript).toContain('inputEl.setAttribute("aria-invalid", "true")');
+    expect(formScript).toContain('inputEl.removeAttribute("aria-invalid")');
+    expect(formScript).toContain("focusFirstInvalid()");
     expect(form).toMatch(
       /<a href=\{templateIssueUrl\} target="_blank" rel="noopener noreferrer">[\s\S]*?Άνοιγμα φόρμας αιτήματος στο GitHub[\s\S]*?Ανοίγει σε νέα καρτέλα/,
     );

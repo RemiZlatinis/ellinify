@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ChevronDown,
   CircleCheck,
@@ -142,6 +142,15 @@ export function ManageSection({ gameId }: ManageSectionProps) {
   // Focus target after a successful check clears the error notice (and its
   // retry button), so keyboard focus does not drop to <body>.
   const checkButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [pendingCheckFocus, setPendingCheckFocus] = useState(false);
+
+  // The check button is disabled while checking; focus it once enabled
+  // again (focusing a disabled button is a no-op).
+  useEffect(() => {
+    if (!pendingCheckFocus || checking) return;
+    setPendingCheckFocus(false);
+    checkButtonRef.current?.focus();
+  }, [checking, pendingCheckFocus]);
 
   const [checkError, setCheckError] = useState<DescribedError | null>(null);
   const [restoreError, setRestoreError] = useState<DescribedError | null>(null);
@@ -183,7 +192,7 @@ export function ManageSection({ gameId }: ManageSectionProps) {
       await actions.checkMod(gameId);
       setCheckError(null);
       setDetailsOpen(true);
-      checkButtonRef.current?.focus();
+      setPendingCheckFocus(true);
     } catch (error) {
       setCheckError(describeError(error));
     }

@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   lstatSync,
+  realpathSync,
+  statSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -52,14 +54,32 @@ export interface WorkDirOptions {
  * Rejected: filesystem root, the repo (outside target/), home and its
  * ancestors, the temp dir itself, legacy mod repos, and system dirs.
  */
+/** Canonicalize a path through symlinks (nearest existing ancestor + remainder). */
+function canonicalizePath(p: string): string {
+  const resolved = resolve(p);
+  let ancestor = resolved;
+  const rest: string[] = [];
+  while (!existsSync(ancestor)) {
+    const parent = parse(ancestor).root === ancestor ? ancestor : resolve(ancestor, "..");
+    if (parent === ancestor) break;
+    rest.unshift(relative(parent, ancestor));
+    ancestor = parent;
+  }
+  try {
+    return join(realpathSync(ancestor), ...rest);
+  } catch {
+    return resolved;
+  }
+}
+
 export function validateWorkDir(workDir: string, options: WorkDirOptions = {}): string {
   if (!workDir?.trim()) {
     throw new Error("refusing unsafe parity work dir: empty path");
   }
-  const resolved = resolve(workDir.trim());
+  const resolved = canonicalizePath(resolve(workDir.trim()));
   const repoRoot = resolve(options.repoRoot ?? REPO_ROOT);
   const homeDir = resolve(options.homeDir ?? homedir());
-  const tmpDir = resolve(options.tmpDir ?? tmpdir());
+  const tmpDir = canonicalizePath(resolve(options.tmpDir ?? tmpdir()));
   const forbidden = (options.forbiddenRoots ?? [SOM_MOD_ROOT, SOW_MOD_ROOT]).map((p) =>
     resolve(p),
   );
@@ -72,7 +92,7 @@ export function validateWorkDir(workDir: string, options: WorkDirOptions = {}): 
   }
   if (resolved === tmpDir) refuse("the temp directory itself");
   if (isStrictInside(resolved, tmpDir)) return resolved;
-  if (isStrictInside(resolved, join(repoRoot, "target"))) return resolved;
+  if (isStrictInside(resolved, join(canonicalizePath(repoRoot), "target"))) return resolved;
   if (isSameOrInside(resolved, repoRoot) || isSameOrInside(repoRoot, resolved)) {
     refuse("inside the repository outside target/ (or an ancestor of it)");
   }
@@ -188,7 +208,7 @@ export function findMissingLegacyInputs(tools: LegacyToolPaths[]): string[] {
       );
       continue;
     }
-    if (!lstatSync(tool.root).isDirectory()) {
+    if (!statSync(tool.root).isDirectory()) {
       missing.push(`${tool.kind}: legacy mod repository is not a directory: ${tool.root}`);
       continue;
     }
@@ -197,7 +217,7 @@ export function findMissingLegacyInputs(tools: LegacyToolPaths[]): string[] {
     }
     if (!existsSync(tool.payloadDir)) {
       missing.push(`${tool.kind}: legacy payload dir missing: ${tool.payloadDir}`);
-    } else if (!lstatSync(tool.payloadDir).isDirectory()) {
+    } else if (!statSync(tool.payloadDir).isDirectory()) {
       missing.push(`${tool.kind}: legacy payload dir is not a directory: ${tool.payloadDir}`);
     } else if (readdirSync(tool.payloadDir).length === 0) {
       missing.push(`${tool.kind}: legacy payload dir is empty: ${tool.payloadDir}`);

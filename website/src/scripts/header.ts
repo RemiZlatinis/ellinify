@@ -34,6 +34,12 @@ export function enhanceSiteHeader(
     toggle.focus();
   });
 
+  header.addEventListener("focusout", (event) => {
+    if (!isOpen) return;
+    const next = (event as FocusEvent).relatedTarget;
+    if (next instanceof Node && !header.contains(next)) setOpen(false);
+  });
+
   document.addEventListener("click", (event) => {
     if (isOpen && event.target && !header.contains(event.target as Node)) setOpen(false);
   });

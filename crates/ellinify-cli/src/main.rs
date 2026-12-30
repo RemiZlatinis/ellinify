@@ -194,23 +194,37 @@ fn main() -> ExitCode {
     }
 }
 
+/// CLI directory flags may be relative; core path resolution requires
+/// absolute `ELLINIFY_*_DIR` values, so absolutize against the CWD here.
+fn absolutize(dir: &std::path::Path) -> PathBuf {
+    if dir.is_absolute() {
+        dir.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(dir))
+            .unwrap_or_else(|_| dir.to_path_buf())
+    }
+}
+
 fn build_service(cli: &Cli) -> Result<AppService, CliError> {
     let mut env = AppEnv::from_process().map_err(ApiError::from_core)?;
     if let Some(dir) = &cli.config_dir {
         env.vars.insert(
             ENV_CONFIG_DIR.to_string(),
-            dir.to_string_lossy().into_owned(),
+            absolutize(dir).to_string_lossy().into_owned(),
         );
     }
     if let Some(dir) = &cli.cache_dir {
         env.vars.insert(
             ENV_CACHE_DIR.to_string(),
-            dir.to_string_lossy().into_owned(),
+            absolutize(dir).to_string_lossy().into_owned(),
         );
     }
     if let Some(dir) = &cli.log_dir {
-        env.vars
-            .insert(ENV_LOG_DIR.to_string(), dir.to_string_lossy().into_owned());
+        env.vars.insert(
+            ENV_LOG_DIR.to_string(),
+            absolutize(dir).to_string_lossy().into_owned(),
+        );
     }
     let paths = AppPaths::from_env(&env).map_err(ApiError::from_core)?;
     let mut service = AppService::new(paths);

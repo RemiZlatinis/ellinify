@@ -14,7 +14,7 @@
   /* Interactive control boundaries need >=3:1 against all surfaces (WCAG 1.4.11). */
   --color-control-border: #707070;
   --color-text: #e6eaec;
-  --color-text-soft: #98a7ad;
+  --color-text-soft: #9db0b9;
   --color-muted: #909598;
 
   --color-primary: #00babe;
@@ -58,6 +58,7 @@
   --font-sans: "Commissioner Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
 
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.84375rem;
   --text-base: 0.9375rem;

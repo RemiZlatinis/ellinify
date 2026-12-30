@@ -764,11 +764,44 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           }
         }
         let extracted: Record<string, Uint8Array>;
+        const guardIssues: string[] = [];
+        let seenEntries = 0;
+        let declaredBytes = 0;
         try {
-          extracted = unzipSync(zipBytes);
+          extracted = unzipSync(zipBytes, {
+            filter: (file) => {
+              seenEntries += 1;
+              declaredBytes += file.originalSize;
+              const fileType = (file.attrs >>> 16) & 0o170000;
+              if (fileType !== 0 && fileType !== 0o100000) {
+                guardIssues.push(`non-regular zip entry ${file.name}`);
+                return false;
+              }
+              if (seenEntries > MAX_PAYLOAD_ENTRIES) {
+                if (seenEntries === MAX_PAYLOAD_ENTRIES + 1) {
+                  guardIssues.push(
+                    `payload archive has more than ${MAX_PAYLOAD_ENTRIES} entries (limit)`,
+                  );
+                }
+                return false;
+              }
+              if (declaredBytes > MAX_PAYLOAD_TOTAL_BYTES) {
+                if (declaredBytes - file.originalSize <= MAX_PAYLOAD_TOTAL_BYTES) {
+                  guardIssues.push(
+                    `payload archive uncompressed size exceeds the limit of ${MAX_PAYLOAD_TOTAL_BYTES} bytes`,
+                  );
+                }
+                return false;
+              }
+              return true;
+            },
+          });
         } catch (error) {
           addIssue(issues, entryFile, `archive is not a valid zip: ${archive}: ${errorMessage(error)}`);
           return;
+        }
+        for (const guard of guardIssues) {
+          addIssue(issues, entryFile, `payload archive guard: ${guard} in ${archive}`);
         }
         const extractedNames = Object.keys(extracted);
         if (extractedNames.length > MAX_PAYLOAD_ENTRIES) {
@@ -1089,19 +1122,6 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
             });
           }
         });
-        const firstEntry = raw.changelog_el[0];
-        if (
-          isRecord(firstEntry) &&
-          typeof raw.version === "string" &&
-          typeof firstEntry.version === "string" &&
-          firstEntry.version !== raw.version
-        ) {
-          addIssue(
-            issues,
-            `${file}#/changelog_el/0/version`,
-            `latest changelog version ${JSON.stringify(firstEntry.version)} does not match mod version ${JSON.stringify(raw.version)}`,
-          );
-        }
         if (
           typeof raw.version === "string" &&
           !raw.changelog_el.some(
@@ -1114,16 +1134,19 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
             `changelog_el must include an entry for mod version ${JSON.stringify(raw.version)}`,
           );
         }
+        const currentEntryIndex = raw.changelog_el.findIndex(
+          (entryRaw) => isRecord(entryRaw) && entryRaw.version === raw.version,
+        );
         if (
-          isRecord(firstEntry) &&
+          currentEntryIndex >= 0 &&
           typeof raw.released_at === "string" &&
-          typeof firstEntry.date === "string" &&
-          firstEntry.date !== raw.released_at
+          typeof raw.changelog_el[currentEntryIndex]?.date === "string" &&
+          raw.changelog_el[currentEntryIndex]!.date !== raw.released_at
         ) {
           addIssue(
             issues,
-            `${file}#/changelog_el/0/date`,
-            `latest changelog date ${JSON.stringify(firstEntry.date)} does not match released_at ${JSON.stringify(raw.released_at)}`,
+            `${file}#/changelog_el/${currentEntryIndex}/date`,
+            `changelog date for version ${JSON.stringify(raw.version)} does not match released_at ${JSON.stringify(raw.released_at)}`,
           );
         }
       }

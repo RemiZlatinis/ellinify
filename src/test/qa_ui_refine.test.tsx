@@ -133,8 +133,8 @@ describe("QA refine: design tokens and contrast", () => {
   });
 
   it("matches the brand selection and translucent header tokens", () => {
-    expect(tokens.selection).toEqual({ kind: "rgba", r: 44, g: 185, b: 210, a: 0.28 });
-    expect(tokens.header).toEqual({ kind: "rgba", r: 20, g: 20, b: 20, a: 0.86 });
+    expect(tokens.selection).toEqual({ kind: "rgba", r: 0, g: 186, b: 190, a: 0.28 });
+    expect(tokens.header).toEqual({ kind: "rgba", r: 13, g: 13, b: 13, a: 0.86 });
     expect(css["src/styles/base.css"]).toMatch(/::selection\s*\{[^}]*background:\s*var\(--color-selection\)/s);
     expect(css["src/styles/shell.css"]).toMatch(/\.app-header\s*\{[^}]*background:\s*var\(--color-header\)/s);
     expect(css["src/styles/shell.css"]).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\)/);

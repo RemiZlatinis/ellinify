@@ -72,7 +72,8 @@ export function enhanceRequestForm(
     runtime.openIssue ??
     ((url: string) => {
       if (!view) throw new Error("Browser window is unavailable");
-      view.open(url, "_blank", "noopener,noreferrer");
+      const opened = view.open(url, "_blank", "noopener,noreferrer");
+      if (!opened) throw new Error("Popup blocked");
     });
   let submitted = false;
 
@@ -101,7 +102,8 @@ export function enhanceRequestForm(
     );
     const visible = Boolean(message) && show;
     if (errorEl) {
-      errorEl.textContent = visible ? (message ?? "") : "";
+      const nextText = visible ? (message ?? "") : "";
+      if (errorEl.textContent !== nextText) errorEl.textContent = nextText;
       errorEl.hidden = !visible;
     }
     if (inputEl) {

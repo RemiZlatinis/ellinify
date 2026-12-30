@@ -25,7 +25,7 @@ prepare() {
   for data_tar in "${srcdir}"/data.tar.*; do
     [[ -f $data_tar ]] || continue
     found=1
-    bsdtar -xf "$data_tar" -C "${srcdir}/"
+    bsdtar -xf "$data_tar" -C "${srcdir}/" || return 1
   done
   (( found )) || {
     echo "error: no data.tar.* found in ${srcdir}" >&2

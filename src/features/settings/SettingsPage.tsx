@@ -36,6 +36,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   const chooseButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const catalogRefreshRef = useRef<HTMLButtonElement | null>(null);
   const pendingFolderFocusRef = useRef<string | null>(null);
+  const pendingCatalogFocusRef = useRef(false);
 
   // The clear button unmounts on success; focus its folder button once the
   // busy flag clears (focusing a disabled button would be a no-op).
@@ -45,6 +46,14 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     pendingFolderFocusRef.current = null;
     chooseButtonRefs.current[gameId]?.focus();
   }, [gameActions, clearedGames]);
+
+  // The retry button is disabled while refreshing; focus it once enabled
+  // again (focusing a disabled button is a no-op).
+  useEffect(() => {
+    if (!pendingCatalogFocusRef.current || ctx?.refreshingCatalog) return;
+    pendingCatalogFocusRef.current = false;
+    catalogRefreshRef.current?.focus();
+  }, [ctx?.refreshingCatalog, refreshSuccess]);
 
   const setGameError = (gameId: string, error: DescribedError | undefined) => {
     setGameErrors((current) => ({ ...current, [gameId]: error }));
@@ -93,7 +102,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     try {
       await ctx.actions.refreshCatalog();
       setRefreshSuccess(true);
-      catalogRefreshRef.current?.focus();
+      pendingCatalogFocusRef.current = true;
     } catch (error) {
       setRefreshError(describeError(error));
     }

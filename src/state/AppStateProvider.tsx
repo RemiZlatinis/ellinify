@@ -134,6 +134,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       disposed = true;
       mountedRef.current = false;
       stateRequestSeqRef.current += 1;
+      stateCommitSeqRef.current = stateRequestSeqRef.current;
       errorRequestSeqRef.current += 1;
       visibleLoadRequestRef.current += 1;
       activeFolderRequestsRef.current.clear();
@@ -235,6 +236,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       cancelled = true;
       // Invalidate an in-flight load on unmount / StrictMode remount.
       stateRequestSeqRef.current += 1;
+      stateCommitSeqRef.current = stateRequestSeqRef.current;
     };
   }, [autoLoad, load, loadState]);
 

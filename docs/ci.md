@@ -11,8 +11,9 @@ The local test layers are listed in [Testing](testing.md); manual Windows checks
 - `pull_request`
 - `workflow_dispatch` (manual run)
 
-Top-level permissions are minimal: `contents: read`. No secrets are used in CI, and no
-caching is configured (Bun/Rust toolchains and dependencies are fetched on each run).
+Top-level permissions are minimal: `contents: read` (the release job elevates to
+`contents: write`). No secrets are used in CI. Bun dependencies are cached between runs
+(`actions/cache` on `~/.bun/install/cache`); Rust toolchains are still fetched per run.
 
 Both workflows are validated locally by `bun test scripts/ci`
 (`scripts/ci/validate_workflows.test.ts` + `validate_nsis_language.test.ts`): YAML parsing with
