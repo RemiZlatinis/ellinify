@@ -1,9 +1,10 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
 
-use crate::config::{BACKUP_DIR, BACKUP_FILES_DIR, MANIFEST_FILE};
+use crate::config::{BACKUP_DIR, BACKUP_FILES_DIR, MANIFEST_FILE, OVERLAY_DIR};
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
     atomic_write_bytes, path_is_within, safe_game_file_path, sha256_bytes, sha256_file,
@@ -190,10 +191,17 @@ pub fn validate_manifest(manifest: &BackupManifest) -> CoreResult<()> {
         validate_sha("archcfg.original_sha256", &archcfg.original_sha256)?;
         validate_sha("archcfg.installed_sha256", &archcfg.installed_sha256)?;
     }
+    let mut backed_up_paths = BTreeSet::new();
     for item in &manifest.backed_up {
         validate_rel_path("backed_up.path", &item.path)?;
         validate_backup_rel("backed_up.backup", &item.backup)?;
         validate_sha("backed_up.sha256", &item.sha256)?;
+        if !backed_up_paths.insert(item.path.clone()) {
+            return Err(damaged(format!(
+                "manifest backed_up contains duplicate path: {:?}",
+                item.path
+            )));
+        }
     }
     for (name, hash) in &manifest.payloads {
         if !is_safe_file_name(name) {
@@ -203,13 +211,28 @@ pub fn validate_manifest(manifest: &BackupManifest) -> CoreResult<()> {
         }
         validate_sha("payloads.sha256", &hash.sha256)?;
     }
+    let mut created_paths = BTreeSet::new();
     for item in &manifest.created {
         validate_rel_path("created.path", &item.path)?;
+        // Restore deletes created files whose hash matches, so they must
+        // never point outside the overlay the app created them in.
+        if !item.path.starts_with(&format!("{OVERLAY_DIR}/")) {
+            return Err(damaged(format!(
+                "manifest created.path must live under {OVERLAY_DIR}/: {:?}",
+                item.path
+            )));
+        }
         validate_sha("created.sha256", &item.sha256)?;
         if !is_safe_file_name(&item.payload) {
             return Err(damaged(format!(
                 "manifest created.payload is not a safe file name: {:?}",
                 item.payload
+            )));
+        }
+        if !created_paths.insert(item.path.clone()) {
+            return Err(damaged(format!(
+                "manifest created contains duplicate path: {:?}",
+                item.path
             )));
         }
     }

@@ -904,10 +904,18 @@ fn install_overlay_impl(
                 .archcfg
                 .as_ref()
                 .ok_or_else(|| CoreError::backup_damaged("manifest has no archcfg record"))?;
-            if current_sha == archcfg.original_sha256 || current_sha == archcfg.installed_sha256 {
+            // The marker line is ours: an edited config whose non-marker bytes
+            // still equal the pristine original keeps that backup. Otherwise
+            // the marker-stripped edited config becomes the new baseline, so
+            // a later restore removes the marker but preserves user edits.
+            let stripped_current = strip_marker_lines(&current_config).0;
+            if current_sha == archcfg.original_sha256
+                || current_sha == archcfg.installed_sha256
+                || stripped_current == info.original_bytes
+            {
                 (info.original_bytes.clone(), false)
             } else {
-                (current_config.clone(), true)
+                (stripped_current, true)
             }
         }
         None => (current_config.clone(), false),
@@ -1440,6 +1448,18 @@ fn install_overlay_impl(
                     failed.join(", ")
                 )));
             }
+        }
+        // Commit point passed: drop the superseded backup moved aside at the
+        // start of a superseding reinstall. On failure the journal rollback
+        // renames it back into place.
+        if let Some(old) = journal.superseded_to.clone() {
+            fs::remove_dir_all(&old).map_err(|error| {
+                CoreError::install_failed(format!(
+                    "failed to remove superseded backup {}: {error}",
+                    old.display()
+                ))
+            })?;
+            journal.superseded_to = None;
         }
         Ok(InstallReport {
             game_id: game.id.clone(),
