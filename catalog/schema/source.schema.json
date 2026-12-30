@@ -31,11 +31,11 @@
     },
     "safeRelativePath": {
       "type": "string",
-      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_+-][A-Za-z0-9._+-]*(?:/[A-Za-z0-9_+-][A-Za-z0-9._+-]*)*$"
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_+-](?:[A-Za-z0-9_+-]|\\.[A-Za-z0-9_+-])*(?:/[A-Za-z0-9_+-](?:[A-Za-z0-9_+-]|\\.[A-Za-z0-9_+-])*)*$"
     },
     "safeGlob": {
       "type": "string",
-      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_*+-][A-Za-z0-9._*+-]*(?:/[A-Za-z0-9_*+-][A-Za-z0-9._*+-]*)*$"
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_*+-](?:[A-Za-z0-9_*+-]|\\.[A-Za-z0-9_*+-])*(?:/[A-Za-z0-9_*+-](?:[A-Za-z0-9_*+-]|\\.[A-Za-z0-9_*+-])*)*$"
     },
     "fileName": {
       "type": "string",
@@ -87,6 +87,7 @@
         },
         "steam_dir_hints": {
           "type": "array",
+          "minItems": 1,
           "uniqueItems": true,
           "items": {
             "type": "string",
@@ -174,6 +175,7 @@
         },
         "mods": {
           "type": "array",
+          "minItems": 1,
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/id"
@@ -336,6 +338,7 @@
         "items_el": {
           "type": "array",
           "minItems": 1,
+          "uniqueItems": true,
           "items": {
             "type": "string",
             "minLength": 1
@@ -405,6 +408,7 @@
         },
         "changelog_el": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "$ref": "#/$defs/changelogEntry"
           }

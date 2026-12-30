@@ -30,6 +30,7 @@
     },
     "games": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "$ref": "#/$defs/builtGame"
       }
@@ -59,11 +60,11 @@
     },
     "safeRelativePath": {
       "type": "string",
-      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_+-][A-Za-z0-9._+-]*(?:/[A-Za-z0-9_+-][A-Za-z0-9._+-]*)*$"
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_+-](?:[A-Za-z0-9_+-]|\\.[A-Za-z0-9_+-])*(?:/[A-Za-z0-9_+-](?:[A-Za-z0-9_+-]|\\.[A-Za-z0-9_+-])*)*$"
     },
     "safeGlob": {
       "type": "string",
-      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_*+-][A-Za-z0-9._*+-]*(?:/[A-Za-z0-9_*+-][A-Za-z0-9._*+-]*)*$"
+      "pattern": "^(?!/)(?!.*\\\\)(?!.*//)[A-Za-z0-9_*+-](?:[A-Za-z0-9_*+-]|\\.[A-Za-z0-9_*+-])*(?:/[A-Za-z0-9_*+-](?:[A-Za-z0-9_*+-]|\\.[A-Za-z0-9_*+-])*)*$"
     },
     "fileName": {
       "type": "string",
@@ -175,7 +176,7 @@
         },
         "size": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         }
       }
     },
@@ -199,7 +200,7 @@
         },
         "size": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "files": {
           "type": "array",
@@ -472,6 +473,7 @@
         },
         "mods": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "$ref": "#/$defs/builtMod"
           }

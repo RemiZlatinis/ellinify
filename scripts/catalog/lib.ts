@@ -18,6 +18,7 @@ import type {
   BuiltCatalog,
   BuiltGame,
   BuiltMod,
+  CompatArchiveKind,
   PayloadFile,
   PayloadIndex,
   PayloadSpec,
@@ -29,11 +30,19 @@ export const DEFAULT_REPO_ROOT = resolve(import.meta.dir, "..", "..");
 export const DEFAULT_SITE_URL = "https://ellinify.remiservices.uk";
 export const APP_MIN_VERSION = "0.1.0";
 export const ARCHCFG_REL = "x64/default.archcfg";
+export const OVERLAY_DIR = "el_overlay";
 export const OVERLAY_LINE = "..\\el_overlay";
+export const CREDITS_DIR = "catalog/credits/";
+export const MAX_PAYLOAD_ENTRIES = 256;
+export const MAX_PAYLOAD_TOTAL_BYTES = 200 * 1024 * 1024;
 
 export const GAME_STRATEGIES: Readonly<Record<string, ArchCfgStrategy>> = {
   "shadow-of-mordor-goty": "append_end",
   "shadow-of-war": "insert_after_hotchunk",
+};
+
+export const GAME_COMPAT_ARCHIVE_MODES: Readonly<Record<string, CompatArchiveKind>> = {
+  "shadow-of-mordor-goty": "som-archive",
 };
 
 export interface CatalogPaths {
@@ -184,8 +193,13 @@ export function pathIsInside(parent: string, child: string): boolean {
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 }
 
+const SAFE_PATH_SEGMENT_RE = /^[A-Za-z0-9_+-](?:[A-Za-z0-9_+-]|\.[A-Za-z0-9_+-])*$/;
+const SAFE_GLOB_SEGMENT_RE = /^[A-Za-z0-9_*+-](?:[A-Za-z0-9_*+-]|\.[A-Za-z0-9_*+-])*$/;
+const SEMVER_RE =
+  /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+
 export function isSafeFileName(value: string): boolean {
-  return /^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$/.test(value);
+  return SAFE_PATH_SEGMENT_RE.test(value);
 }
 
 export function isSafeRelativePath(value: string): boolean {
@@ -193,6 +207,30 @@ export function isSafeRelativePath(value: string): boolean {
     return false;
   }
   return value.split("/").every((segment) => isSafeFileName(segment));
+}
+
+export function isSafeGlob(value: string): boolean {
+  if (value.length === 0 || value.startsWith("/") || value.includes("\\") || value.includes("//")) {
+    return false;
+  }
+  return value.split("/").every((segment) => SAFE_GLOB_SEGMENT_RE.test(segment));
+}
+
+export function isValidSemver(value: string): boolean {
+  return SEMVER_RE.test(value);
+}
+
+export function isHttpUrl(value: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+  if (parsed.hostname.length === 0) return false;
+  if (parsed.username.length > 0 || parsed.password.length > 0) return false;
+  return true;
 }
 
 export function isSafeArchiveName(value: string): boolean {
@@ -301,6 +339,10 @@ export function expectedStrategyForGame(gameId: string): ArchCfgStrategy | undef
   return GAME_STRATEGIES[gameId];
 }
 
+export function expectedCompatArchiveModeForGame(gameId: string): CompatArchiveKind | undefined {
+  return GAME_COMPAT_ARCHIVE_MODES[gameId];
+}
+
 export type Ajv2020Instance = InstanceType<typeof Ajv2020>;
 export type Validator = ReturnType<Ajv2020Instance["compile"]>;
 
@@ -323,10 +365,23 @@ export function readSchemaJson(filePath: string): Record<string, unknown> {
   return value;
 }
 
-export function formatAjvErrors(errors: readonly { instancePath?: string; message?: string }[]): string[] {
+export interface AjvErrorLike {
+  instancePath?: string;
+  message?: string;
+  params?: Record<string, unknown>;
+}
+
+export function formatAjvErrors(errors: readonly AjvErrorLike[]): string[] {
   return errors.map((error) => {
     const rawPath = error.instancePath ?? "";
     const path = rawPath.length > 0 ? rawPath.replace(/^\//, "").replace(/\//g, ".") : "(root)";
+    const additionalProperty =
+      typeof error.params?.additionalProperty === "string"
+        ? error.params.additionalProperty
+        : undefined;
+    if (additionalProperty !== undefined && (error.message ?? "").includes("additional properties")) {
+      return `${path}: unknown property ${JSON.stringify(additionalProperty)}`;
+    }
     return `${path}: ${error.message ?? "invalid"}`;
   });
 }
@@ -426,7 +481,7 @@ function addIssue(issues: ValidationIssue[], file: string, message: string): voi
 function addSchemaIssues(
   issues: ValidationIssue[],
   file: string,
-  errors: readonly { instancePath?: string; message?: string }[] | null | undefined,
+  errors: readonly AjvErrorLike[] | null | undefined,
 ): void {
   for (const message of formatAjvErrors(errors ?? [])) addIssue(issues, file, message);
 }
@@ -467,7 +522,7 @@ function validateRecipeSemantics(
         addIssue(issues, clFile, `line must be ${JSON.stringify(OVERLAY_LINE)}, got ${JSON.stringify(cl.line)}`);
       }
     }
-    if (cl.require_crlf === false) {
+    if (cl.require_crlf !== true) {
       addIssue(issues, clFile, "require_crlf must be true");
     }
     if (typeof cl.strategy === "string") {
@@ -489,6 +544,7 @@ function validateRecipeSemantics(
     addIssue(issues, `${file}#/recipe/styles`, "recipe.styles must not be empty");
   }
   const styleIds = new Set<string>();
+  const styleNames = new Set<string>();
   recipe.styles.forEach((styleRaw, styleIndex) => {
     if (!isRecord(styleRaw)) return;
     const styleFile = `${file}#/recipe/styles/${styleIndex}`;
@@ -499,8 +555,14 @@ function validateRecipeSemantics(
       }
       styleIds.add(styleId);
     }
-    if (typeof styleRaw.name_el === "string" && styleRaw.name_el.trim().length === 0) {
-      addIssue(issues, styleFile, "style name_el must not be empty");
+    if (typeof styleRaw.name_el === "string") {
+      if (styleRaw.name_el.trim().length === 0) {
+        addIssue(issues, styleFile, "style name_el must not be empty");
+      }
+      if (styleNames.has(styleRaw.name_el)) {
+        addIssue(issues, styleFile, `duplicate recipe style name: ${JSON.stringify(styleRaw.name_el)}`);
+      }
+      styleNames.add(styleRaw.name_el);
     }
     if (typeof styleRaw.description_el === "string" && styleRaw.description_el.trim().length === 0) {
       addIssue(issues, styleFile, "style description_el must not be empty");
@@ -525,14 +587,32 @@ function validateRecipeSemantics(
       if (dest !== undefined) {
         if (!isSafeRelativePath(dest)) {
           addIssue(issues, itemFile, `dest is not a safe relative path: ${JSON.stringify(dest)}`);
-        } else if (dests.has(dest)) {
-          addIssue(issues, itemFile, `duplicate recipe destination: ${JSON.stringify(dest)}`);
+        } else {
+          if (!dest.startsWith(`${OVERLAY_DIR}/`)) {
+            addIssue(issues, itemFile, `dest must stay inside ${JSON.stringify(`${OVERLAY_DIR}/`)}: ${JSON.stringify(dest)}`);
+          }
+          if (dests.has(dest)) {
+            addIssue(issues, itemFile, `duplicate recipe destination: ${JSON.stringify(dest)}`);
+          }
         }
         dests.add(dest);
       }
     });
     if (isRecord(styleRaw.compat_archive_mode)) {
       const compat = styleRaw.compat_archive_mode;
+      const compatFile = `${styleFile}/compat_archive_mode`;
+      if (typeof gameId === "string" && GAME_STRATEGIES[gameId] !== undefined) {
+        const expectedCompat = expectedCompatArchiveModeForGame(gameId);
+        if (expectedCompat === undefined) {
+          addIssue(issues, compatFile, `compat_archive_mode is not supported for game ${JSON.stringify(gameId)}`);
+        } else if (typeof compat.kind === "string" && compat.kind !== expectedCompat) {
+          addIssue(
+            issues,
+            compatFile,
+            `kind ${JSON.stringify(compat.kind)} is wrong for game ${JSON.stringify(gameId)} (expected ${JSON.stringify(expectedCompat)})`,
+          );
+        }
+      }
       if (Array.isArray(compat.required_payload_files)) {
         const seen = new Set<string>();
         compat.required_payload_files.forEach((nameRaw, index) => {
@@ -618,6 +698,9 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           }
           archives.add(archive);
         }
+        if (typeof entryRaw.size === "number" && entryRaw.size <= 0) {
+          addIssue(issues, entryFile, "payload size must be greater than 0");
+        }
         const filesRaw = Array.isArray(entryRaw.files) ? entryRaw.files : [];
         const filesByName = new Map<string, { sha256: string; size: number }>();
         filesRaw.forEach((fileRaw, fileIndex) => {
@@ -629,6 +712,9 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           if (name === undefined) return;
           if (!isSafeFileName(name)) {
             addIssue(issues, fileItem, `payload file name is not safe: ${JSON.stringify(name)}`);
+          }
+          if (typeof fileRaw.size === "number" && fileRaw.size <= 0) {
+            addIssue(issues, fileItem, "payload file size must be greater than 0");
           }
           if (filesByName.has(name)) {
             addIssue(issues, fileItem, `duplicate payload file name ${JSON.stringify(name)}`);
@@ -650,6 +736,14 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           zipBytes = new Uint8Array(readFileSync(archivePath));
         } catch (error) {
           addIssue(issues, entryFile, `could not read archive ${archive}: ${errorMessage(error)}`);
+          return;
+        }
+        if (zipBytes.length > MAX_PAYLOAD_TOTAL_BYTES) {
+          addIssue(
+            issues,
+            entryFile,
+            `archive ${archive} size exceeds the limit of ${MAX_PAYLOAD_TOTAL_BYTES} bytes`,
+          );
           return;
         }
         if (typeof entryRaw.size === "number" && zipBytes.length !== entryRaw.size) {
@@ -677,10 +771,26 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           return;
         }
         const extractedNames = Object.keys(extracted);
+        if (extractedNames.length > MAX_PAYLOAD_ENTRIES) {
+          addIssue(
+            issues,
+            entryFile,
+            `payload archive has ${extractedNames.length} entries, more than the limit of ${MAX_PAYLOAD_ENTRIES}`,
+          );
+        }
+        let totalExtractedBytes = 0;
         for (const name of extractedNames) {
           if (!isSafeFileName(name)) {
             addIssue(issues, entryFile, `archive contains unsafe entry name ${JSON.stringify(name)}`);
           }
+          totalExtractedBytes += extracted[name]?.length ?? 0;
+        }
+        if (totalExtractedBytes > MAX_PAYLOAD_TOTAL_BYTES) {
+          addIssue(
+            issues,
+            entryFile,
+            `payload uncompressed size ${totalExtractedBytes} exceeds the limit of ${MAX_PAYLOAD_TOTAL_BYTES} bytes`,
+          );
         }
         const sortedExtracted = [...extractedNames].sort(compareStrings);
         const sortedExpected = [...filesByName.keys()].sort(compareStrings);
@@ -725,6 +835,7 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
   const rawGames: RawGameEntry[] = [];
   const gameIds = new Set<string>();
   const gameModRefs = new Map<string, Set<string>>();
+  const storeAppIds = new Map<string, string>();
 
   const gameFiles = collectGameFiles(paths);
   if (!existsSync(paths.gamesDir) || !statSync(paths.gamesDir).isDirectory()) {
@@ -755,6 +866,7 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
           addIssue(issues, file, "platforms must not be empty");
         }
         if (Array.isArray(raw.mods)) {
+          if (raw.mods.length === 0) addIssue(issues, file, "mods must not be empty");
           const refs = new Set<string>();
           raw.mods.forEach((modIdRaw, index) => {
             if (typeof modIdRaw !== "string") return;
@@ -764,6 +876,81 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
             refs.add(modIdRaw);
           });
           gameModRefs.set(id, refs);
+        }
+      }
+      for (const field of ["title", "title_el", "summary_el"] as const) {
+        const value = raw[field];
+        if (typeof value === "string" && value.trim().length === 0) {
+          addIssue(issues, file, `${field} must not be empty`);
+        }
+      }
+      if (Array.isArray(raw.stores)) {
+        const storeKinds = new Set<string>();
+        raw.stores.forEach((storeRaw, index) => {
+          if (!isRecord(storeRaw)) return;
+          const storeFile = `${file}#/stores/${index}`;
+          const store = typeof storeRaw.store === "string" ? storeRaw.store : undefined;
+          if (store !== undefined) {
+            if (storeKinds.has(store)) {
+              addIssue(issues, storeFile, `duplicate store ${JSON.stringify(store)}`);
+            }
+            storeKinds.add(store);
+          }
+          const appId = typeof storeRaw.app_id === "string" ? storeRaw.app_id : undefined;
+          const hints = Array.isArray(storeRaw.steam_dir_hints) ? storeRaw.steam_dir_hints : [];
+          if (store === "steam") {
+            if (appId === undefined) {
+              addIssue(issues, `${storeFile}/app_id`, "steam store requires a string app_id");
+            }
+            if (hints.length === 0) {
+              addIssue(
+                issues,
+                `${storeFile}/steam_dir_hints`,
+                "steam store requires at least one steam_dir_hints entry",
+              );
+            }
+          }
+          const seenHints = new Set<string>();
+          hints.forEach((hintRaw, hintIndex) => {
+            if (typeof hintRaw !== "string") return;
+            if (hintRaw.trim().length === 0) {
+              addIssue(
+                issues,
+                `${storeFile}/steam_dir_hints/${hintIndex}`,
+                "steam_dir_hints entry must not be empty",
+              );
+            }
+            if (seenHints.has(hintRaw)) {
+              addIssue(
+                issues,
+                `${storeFile}/steam_dir_hints/${hintIndex}`,
+                `duplicate steam_dir_hints entry ${JSON.stringify(hintRaw)}`,
+              );
+            }
+            seenHints.add(hintRaw);
+          });
+          if (store !== undefined && appId !== undefined) {
+            const appKey = `${store}:${appId}`;
+            const existing = storeAppIds.get(appKey);
+            if (existing !== undefined && existing !== file) {
+              addIssue(
+                issues,
+                storeFile,
+                `duplicate ${store} app_id ${JSON.stringify(appId)} (already used by ${existing})`,
+              );
+            } else {
+              storeAppIds.set(appKey, file);
+            }
+          }
+        });
+      }
+      if (isRecord(raw.validation) && Array.isArray(raw.validation.strong_markers)) {
+        if (!raw.validation.strong_markers.includes(ARCHCFG_REL)) {
+          addIssue(
+            issues,
+            `${file}#/validation/strong_markers`,
+            `strong_markers must include ${JSON.stringify(ARCHCFG_REL)}`,
+          );
         }
       }
     }
@@ -799,6 +986,22 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
     const gameId = isRecord(raw) && typeof raw.game_id === "string" ? raw.game_id : undefined;
     const id = isRecord(raw) && typeof raw.id === "string" ? raw.id : undefined;
     if (isRecord(raw)) {
+      for (const field of ["name_el", "summary_el", "license"] as const) {
+        const value = raw[field];
+        if (typeof value === "string" && value.trim().length === 0) {
+          addIssue(issues, file, `${field} must not be empty`);
+        }
+      }
+      if (Array.isArray(raw.notes_el)) {
+        raw.notes_el.forEach((noteRaw, index) => {
+          if (typeof noteRaw === "string" && noteRaw.trim().length === 0) {
+            addIssue(issues, `${file}#/notes_el/${index}`, "note must not be empty");
+          }
+        });
+      }
+      if (typeof raw.version === "string" && !isValidSemver(raw.version)) {
+        addIssue(issues, file, `version is not valid semver: ${JSON.stringify(raw.version)}`);
+      }
       if (gameId !== undefined && id !== undefined) {
         const key = `${gameId}/${id}`;
         if (modKeys.has(key)) {
@@ -834,20 +1037,106 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
         addIssue(issues, file, `released_at is not a valid date: ${JSON.stringify(raw.released_at)}`);
       }
       if (Array.isArray(raw.changelog_el)) {
+        const seenChangelogVersions = new Set<string>();
+        const releasedAt =
+          typeof raw.released_at === "string" && isValidDateString(raw.released_at)
+            ? raw.released_at
+            : undefined;
         raw.changelog_el.forEach((entryRaw, index) => {
-          if (!isRecord(entryRaw) || typeof entryRaw.date !== "string") return;
-          if (!isValidDateString(entryRaw.date)) {
-            addIssue(
-              issues,
-              `${file}#/changelog_el/${index}`,
-              `date is not a valid date: ${JSON.stringify(entryRaw.date)}`,
-            );
+          if (!isRecord(entryRaw)) return;
+          const entryFile = `${file}#/changelog_el/${index}`;
+          if (typeof entryRaw.version === "string") {
+            if (!isValidSemver(entryRaw.version)) {
+              addIssue(
+                issues,
+                `${entryFile}/version`,
+                `version is not valid semver: ${JSON.stringify(entryRaw.version)}`,
+              );
+            }
+            if (seenChangelogVersions.has(entryRaw.version)) {
+              addIssue(
+                issues,
+                `${entryFile}/version`,
+                `duplicate changelog version ${JSON.stringify(entryRaw.version)}`,
+              );
+            }
+            seenChangelogVersions.add(entryRaw.version);
+          }
+          if (typeof entryRaw.date === "string") {
+            if (!isValidDateString(entryRaw.date)) {
+              addIssue(
+                issues,
+                `${entryFile}/date`,
+                `date is not a valid date: ${JSON.stringify(entryRaw.date)}`,
+              );
+            } else if (releasedAt !== undefined && entryRaw.date > releasedAt) {
+              addIssue(
+                issues,
+                `${entryFile}/date`,
+                `changelog date ${JSON.stringify(entryRaw.date)} is after released_at ${JSON.stringify(releasedAt)}`,
+              );
+            }
+          }
+          if (Array.isArray(entryRaw.items_el)) {
+            entryRaw.items_el.forEach((itemRaw, itemIndex) => {
+              if (typeof itemRaw === "string" && itemRaw.trim().length === 0) {
+                addIssue(
+                  issues,
+                  `${entryFile}/items_el/${itemIndex}`,
+                  "changelog item must not be empty",
+                );
+              }
+            });
           }
         });
+        const firstEntry = raw.changelog_el[0];
+        if (
+          isRecord(firstEntry) &&
+          typeof raw.version === "string" &&
+          typeof firstEntry.version === "string" &&
+          firstEntry.version !== raw.version
+        ) {
+          addIssue(
+            issues,
+            `${file}#/changelog_el/0/version`,
+            `latest changelog version ${JSON.stringify(firstEntry.version)} does not match mod version ${JSON.stringify(raw.version)}`,
+          );
+        }
+        if (
+          typeof raw.version === "string" &&
+          !raw.changelog_el.some(
+            (entryRaw) => isRecord(entryRaw) && entryRaw.version === raw.version,
+          )
+        ) {
+          addIssue(
+            issues,
+            `${file}#/changelog_el`,
+            `changelog_el must include an entry for mod version ${JSON.stringify(raw.version)}`,
+          );
+        }
+        if (
+          isRecord(firstEntry) &&
+          typeof raw.released_at === "string" &&
+          typeof firstEntry.date === "string" &&
+          firstEntry.date !== raw.released_at
+        ) {
+          addIssue(
+            issues,
+            `${file}#/changelog_el/0/date`,
+            `latest changelog date ${JSON.stringify(firstEntry.date)} does not match released_at ${JSON.stringify(raw.released_at)}`,
+          );
+        }
       }
       if (isRecord(raw.payload)) {
         const payloadId = typeof raw.payload.id === "string" ? raw.payload.id : undefined;
         const payloadArchive = typeof raw.payload.archive === "string" ? raw.payload.archive : undefined;
+        if (typeof raw.payload.url === "string" && !isHttpUrl(raw.payload.url)) {
+          addIssue(
+            issues,
+            `${file}#/payload/url`,
+            `payload.url must be an absolute http(s) URL with a host: ${JSON.stringify(raw.payload.url)}`,
+          );
+        }
         let matchedEntry: PayloadLookupEntry | undefined;
         if (payloadId !== undefined && payloadArchive !== undefined) {
           matchedEntry = payloadLookup.find(
@@ -885,22 +1174,42 @@ export function validateCatalog(rootOrPaths?: string | CatalogPaths): Validation
         const creditsPath = safeResolve(paths.repoRoot, raw.credits_ref);
         if (creditsPath === null) {
           addIssue(issues, file, `credits_ref is not a safe relative path: ${JSON.stringify(raw.credits_ref)}`);
-        } else if (!existsSync(creditsPath) || !statSync(creditsPath).isFile()) {
-          addIssue(issues, file, `credits_ref file not found: ${raw.credits_ref}`);
         } else {
-          try {
-            const content = readFileSync(creditsPath, "utf8");
-            if (content.trim().length === 0) {
-              addIssue(issues, file, `credits_ref file is empty: ${raw.credits_ref}`);
+          if (!raw.credits_ref.startsWith(CREDITS_DIR) || !raw.credits_ref.endsWith(".md")) {
+            addIssue(
+              issues,
+              `${file}#/credits_ref`,
+              `credits_ref must be a .md file under ${CREDITS_DIR}: ${JSON.stringify(raw.credits_ref)}`,
+            );
+          }
+          if (!existsSync(creditsPath) || !statSync(creditsPath).isFile()) {
+            addIssue(issues, file, `credits_ref file not found: ${raw.credits_ref}`);
+          } else {
+            try {
+              const content = readFileSync(creditsPath, "utf8");
+              if (content.trim().length === 0) {
+                addIssue(issues, file, `credits_ref file is empty: ${raw.credits_ref}`);
+              }
+            } catch (error) {
+              addIssue(issues, file, `credits_ref file could not be read: ${raw.credits_ref}: ${errorMessage(error)}`);
             }
-          } catch (error) {
-            addIssue(issues, file, `credits_ref file could not be read: ${raw.credits_ref}: ${errorMessage(error)}`);
           }
         }
       }
       if (isRecord(raw.backup)) {
         if (typeof raw.backup.dir === "string" && !isSafeFileName(raw.backup.dir)) {
           addIssue(issues, file, `backup.dir is not a safe directory name: ${JSON.stringify(raw.backup.dir)}`);
+        }
+        if (
+          typeof raw.backup.dir === "string" &&
+          Array.isArray(raw.backup.legacy_dirs) &&
+          raw.backup.legacy_dirs.includes(raw.backup.dir)
+        ) {
+          addIssue(
+            issues,
+            `${file}#/backup/legacy_dirs`,
+            `legacy_dirs must not include backup.dir ${JSON.stringify(raw.backup.dir)}`,
+          );
         }
         if (Array.isArray(raw.backup.legacy_dirs)) {
           const seen = new Set<string>();
@@ -1094,8 +1403,8 @@ function buildOutputs(
   }
   for (const game of catalog.games) {
     for (const mod of game.mods) {
-      if (!/^https?:\/\//.test(mod.payload.url)) {
-        throw new Error(`built payload URL must be http(s): ${mod.payload.url}`);
+      if (!isHttpUrl(mod.payload.url)) {
+        throw new Error(`built payload URL must be an absolute http(s) URL with a host: ${mod.payload.url}`);
       }
     }
   }
@@ -1158,6 +1467,7 @@ export function writeGeneratedOutputs(outputs: GeneratedOutputs): void {
     paths.distDownloadsDir,
     paths.websiteCatalogDir,
     paths.websiteDownloadsDir,
+    paths.websiteGeneratedDir,
   ]) {
     removeDir(dir);
   }
@@ -1203,6 +1513,7 @@ export function checkCatalogOutputs(options: BuildOptions = {}): CheckResult {
     paths.distDownloadsDir,
     paths.websiteCatalogDir,
     paths.websiteDownloadsDir,
+    paths.websiteGeneratedDir,
   ];
   const expected = outputs.files;
   const checked = new Set<string>();
