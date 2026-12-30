@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Αίτημα παιχνιδιού στο GitHub
+  - name: Αίτημα παιχνιδιού στη φόρμα του GitHub
     url: https://github.com/RemiZlatinis/ellinify/issues/new?template=game-request.yml
-    about: Άνοιξε έτοιμη φόρμα αιτήματος με τη λίστα ελέγχου πριν υποβάλεις παιχνίδι.
+    about: Άνοιξε την έτοιμη φόρμα αιτήματος με τη λίστα ελέγχου πριν προτείνεις παιχνίδι.

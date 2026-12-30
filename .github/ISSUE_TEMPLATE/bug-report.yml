@@ -1,0 +1,94 @@
+name: Αναφορά σφάλματος
+description: Ανέφερε πρόβλημα στην εφαρμογή, την εγκατάσταση ή τη σελίδα.
+title: "Σφάλμα: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ευχαριστούμε για την αναφορά! Πες μας τι πήγε στραβά με απλά βήματα.
+
+        Μη γράφεις προσωπικά δεδομένα, διακριτικά (tokens) ή αρχεία του παιχνιδιού σου. Το θέμα είναι δημόσιο.
+        Αν βρήκες ευπάθεια ασφάλειας, μη ανοίξεις δημόσιο θέμα: διάβασε το [SECURITY.md](https://github.com/RemiZlatinis/ellinify/blob/main/SECURITY.md) και στείλε [ιδιωτική αναφορά](https://github.com/RemiZlatinis/ellinify/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Έκδοση Ellinify
+      description: Τη βρίσκεις στο «Σχετικά» ή στο όνομα του αρχείου λήψης. Για πρόβλημα στη σελίδα, γράψε «ιστοσελίδα».
+      placeholder: "π.χ. 0.1.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Λειτουργικό σύστημα
+      description: Πού έτρεξες την εφαρμογή;
+      options:
+        - Windows
+        - Linux (AppImage)
+        - Linux (.deb)
+        - Linux (.rpm)
+        - Arch (AUR)
+        - Άλλο
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Παιχνίδι (προαιρετικό)
+      description: Μόνο αν το πρόβλημα αφορά συγκεκριμένο παιχνίδι.
+      placeholder: "π.χ. Middle-earth: Shadow of Mordor"
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Τι πήγε στραβά;
+      description: Τι περίμενες να γίνει και τι έγινε τελικά;
+      placeholder: "Π.χ. Πάτησα «Εγκατάσταση» και είδα σφάλμα..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Βήματα για να το ξαναφτιάξουμε
+      description: Γράψε τα βήματα με σειρά. Μη βάλεις πραγματικές διαδρομές με το όνομά σου.
+      placeholder: |
+        1. Άνοιξε την εφαρμογή
+        2. Διάλεξε παιχνίδι
+        3. Πάτησε «Έλεγχος»
+    validations:
+      required: true
+  - type: dropdown
+    id: safety-impact
+    attributes:
+      label: Επηρεάζει αντίγραφα ασφαλείας ή επαναφορά;
+      description: Διάλεξε «Δεν ξέρω» αν δεν είσαι σίγουρος.
+      options:
+        - Δεν ξέρω
+        - Όχι
+        - Ναι — φαίνεται να άλλαξαν ή να χάθηκαν αρχεία
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Αρχεία καταγραφής ή στιγμιότυπο (προαιρετικό)
+      description: Επικόλλησε σχετικές γραμμές ή δώσε σύνδεσμο εικόνας. Σβήσε ονόματα χρήστη, διαδρομές και προσωπικά δεδομένα.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Έλεγχοι πριν την αποστολή
+      description: Επιβεβαίωσε ότι ισχύουν όλα τα παρακάτω πριν στείλεις την αναφορά.
+      options:
+        - label: Δοκίμασα την πιο πρόσφατη έκδοση από τα Releases.
+          required: true
+        - label: Διάβασα τις οδηγίες και τις συχνές ερωτήσεις πριν γράψω.
+          required: true
+        - label: Δεν είναι ευπάθεια ασφάλειας· αν ήταν, θα έστελνα ιδιωτική αναφορά.
+          required: true
+        - label: Έβγαλα προσωπικά δεδομένα, διακριτικά και πραγματικά αρχεία παιχνιδιών από το κείμενο.
+          required: true
