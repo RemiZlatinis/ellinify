@@ -71,6 +71,11 @@ workflow draft build remain operator steps; v0.1.1 assets are not built locally 
    domain), updated with both v0.1.3 download links + SmartScreen/contact note. Keep the GitHub
    `catalog` release mirror updated with
    `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+4. **AUR package (`ellinify-bin`):** packaging files ready under `packaging/aur/ellinify-bin/` and
+   verified in an Arch container (build, install, launch, `namcap`, REUSE; see
+   [`evidence/aur-packaging.md`](evidence/aur-packaging.md)). One-time push to
+   `ssh://aur@aur.archlinux.org/ellinify-bin.git` is an operator step (needs a matching AUR SSH
+   key and port 22). After publish, add the AUR link to README/website downloads.
 
 ## Not implemented / by design
 

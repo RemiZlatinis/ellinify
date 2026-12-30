@@ -23,6 +23,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
   - `src-tauri/Cargo.toml`
   - `crates/*/Cargo.toml` (when crate versions change) and committed lockfiles (`Cargo.lock`,
     `src-tauri/Cargo.lock`)
+  - AUR package: `packaging/aur/ellinify-bin/` (`pkgver`, `sha256sums`, `.SRCINFO`) is updated
+    after the GitHub release is published — see [AUR package](#aur-package-ellinify-bin)
   - `website/src/config.ts` (`WINDOWS_DOWNLOAD_URL` and `LINUX_DOWNLOAD_URL` asset names) and
     `website/src/pages/index.astro` (`softwareVersion`)
   - `website/tests/content.test.ts` / `website/tests/foundation.test.ts` if they assert the
@@ -78,6 +80,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 6. Review the draft release on GitHub: check asset names, release notes, and verify checksums
    (`sha256sum -c SHA256SUMS.txt` after downloading all assets into one directory).
 7. Publish the draft manually when satisfied. There is no auto-publish step.
+8. After publishing, update the AUR package (`ellinify-bin`) — see
+   [AUR package](#aur-package-ellinify-bin).
 
 Manual dispatch: `gh workflow run release.yml --ref v0.1.3`. Re-running on a tag whose draft
 release already exists will fail at `gh release create`; delete the draft release first (or
@@ -137,6 +141,62 @@ Windows bundles, ran the Windows smoke test, and drafted `v0.1.3`; published as 
 AppImage 85,445,112 B; `.deb` 7,537,920 B; `.rpm` 7,542,426 B; `SHA256SUMS.txt` verified.
 Published `v0.1.2` assets remain on their release page (see `evidence/release-0.1.2.md`).
 
+## AUR package (`ellinify-bin`)
+
+The Arch User Repository package is `ellinify-bin` (`x86_64`), because AUR rules require the
+`-bin` suffix for prebuilt deliverables when sources are available; it provides/conflicts with
+`ellinify`. The canonical package files live in `packaging/aur/ellinify-bin/` and are copied
+verbatim into the AUR git repository (`ssh://aur@aur.archlinux.org/ellinify-bin.git`, branch
+`master`):
+
+- `PKGBUILD` — downloads the release `.deb` (`Ellinify_<pkgver>_amd64.deb`) and the tag `LICENSE`,
+  verifies `sha256sums`, extracts the `.deb` `data.tar.gz` with `bsdtar`, installs `/usr` (binary
+  `ellinify-app`, desktop entry, hicolor icons, gstreamer asset plugin) and installs the upstream
+  MIT license to `/usr/share/licenses/ellinify-bin/LICENSE`.
+- `.SRCINFO` — generated with `makepkg --printsrcinfo > .SRCINFO`.
+- `LICENSE` (0BSD, Arch packaging license) + `REUSE.toml` + `LICENSES/0BSD.txt` — package
+  source licensing per current Arch rules (`pkgctl license check` passes).
+
+Runtime `depends`: `cairo dbus gdk-pixbuf2 glib2 glibc gtk3 hicolor-icon-theme libgcc libsoup3
+webkit2gtk-4.1` (matches the direct ELF dependencies of the `.deb`; `namcap` reports no missing
+dependencies). The package was built, installed and smoke-launched under Xvfb in an
+`archlinux:base` container; `namcap`, `desktop-file-validate` and `pkgctl license check` passed.
+Details: [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md).
+`scripts/release/aur.test.ts` (part of `bun run test:scripts`) keeps the AUR files in sync with
+the app version, release URL, upstream `LICENSE` checksum and required 0BSD files.
+
+### One-time AUR setup
+
+The AUR account `Remi` exists; the SSH public key saved in the AUR profile must match the private
+key used to push (multiple keys can be added on the AUR account page). AUR write access is SSH on
+port 22 only. From a machine/network that can reach port 22:
+
+```fish
+git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/ellinify-bin.git
+cd ellinify-bin
+cp /path/to/ellinify/packaging/aur/ellinify-bin/PKGBUILD /path/to/ellinify/packaging/aur/ellinify-bin/.SRCINFO /path/to/ellinify/packaging/aur/ellinify-bin/LICENSE /path/to/ellinify/packaging/aur/ellinify-bin/REUSE.toml .
+cp -r /path/to/ellinify/packaging/aur/ellinify-bin/LICENSES .
+git add PKGBUILD .SRCINFO LICENSE REUSE.toml LICENSES
+git commit -m "Initial upload: ellinify-bin 0.1.3-1"
+git push
+```
+
+The clone of a new package name prints an empty-repository warning; the first push creates the
+AUR package page. AUR only accepts pushes to `master`.
+
+### Updating the AUR package for a release
+
+1. After the GitHub release is published, bump `pkgver` in
+   `packaging/aur/ellinify-bin/PKGBUILD` (reset/increment `pkgrel` per Arch rules).
+2. Update `sha256sums`: the `.deb` value from the release `SHA256SUMS.txt`, the `LICENSE` value
+   from the tag `LICENSE` (usually unchanged; `sha256sum LICENSE`).
+3. On Arch (`base-devel` + `devtools`), regenerate `.SRCINFO`:
+   `cd packaging/aur/ellinify-bin && makepkg --printsrcinfo > .SRCINFO`.
+4. Validate in Arch: `makepkg --nodeps` (or `makepkg -s`), `namcap PKGBUILD *.pkg.tar.zst`,
+   `pkgctl license check`; from the repo root run `bun test scripts/release/aur.test.ts`.
+5. Copy the updated files into the AUR clone, commit (`Update to X.Y.Z`), and push.
+6. After the first AUR publish, add the AUR link/install note to README/website downloads.
+
 ## Unsigned builds (early-stage policy)
 
 Release bundles are **unsigned by decision** while the project is new (2026-12-30):
@@ -175,6 +235,11 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 
 - **Release v0.1.4+:** use the version bump checklist above; tag push triggers the workflow
   (Linux/Windows builds, Windows smoke, draft release), then review/publish manually.
+- **AUR package (`ellinify-bin`):** packaging files are ready and verified in an Arch container
+  (`packaging/aur/ellinify-bin/`, [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md)).
+  One-time operator step: push to `ssh://aur@aur.archlinux.org/ellinify-bin.git` from a machine
+  whose SSH key matches the AUR profile and that can reach port 22 (see
+  [AUR package](#aur-package-ellinify-bin)). After publish, add the AUR link to README/website.
 - **Release v0.1.3 (Windows readiness):** DONE — tag `v0.1.3` triggered release workflow run
   52736943723 (Linux `.deb`/`.rpm`/`.AppImage`, Windows Greek NSIS `.exe` with smoke test,
   `SHA256SUMS.txt`), published as Latest `2026-12-30T11:14:30Z`; live site verified with both
