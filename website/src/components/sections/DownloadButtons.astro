@@ -16,6 +16,7 @@ interface Props {
   align?: "start" | "center";
   class?: string;
   note?: boolean;
+  requirements?: boolean;
   idPrefix?: string;
   showAllLink?: boolean;
 }
@@ -25,6 +26,7 @@ const {
   align = "start",
   class: className,
   note = false,
+  requirements = note,
   idPrefix = "download",
   showAllLink = true,
 } = Astro.props;
@@ -85,6 +87,14 @@ const panelId = (platform: "windows" | "linux") => `${idPrefix}-panel-${platform
       </Button>
     </div>
     <p class="smart-platform-note">{DOWNLOAD_COPY.windows.note}</p>
+    {
+      note && (
+        <p class="download-warning">
+          <strong>{DOWNLOAD_COPY.warningStrong}</strong> {DOWNLOAD_COPY.warningBody}{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        </p>
+      )
+    }
   </div>
 
   <div
@@ -123,17 +133,9 @@ const panelId = (platform: "windows" | "linux") => `${idPrefix}-panel-${platform
   }
 
   {
-    note && (
+    requirements && (
       <p class="download-note">
         {DOWNLOAD_COPY.note}
-      </p>
-    )
-  }
-  {
-    note && (
-      <p class="download-warning">
-        <strong>{DOWNLOAD_COPY.warningStrong}</strong> {DOWNLOAD_COPY.warningBody}{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     )
   }

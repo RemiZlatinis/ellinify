@@ -12,6 +12,11 @@ export interface PreviewItem {
   readonly label: string;
 }
 
+export interface PreviewStyle {
+  readonly name: string;
+  readonly detail: string;
+}
+
 export const HOME_HERO = {
   title: "Ελληνικά στα παιχνίδια σου.",
   tagline: "Χωρίς κόπο, χωρίς ρίσκο.",
@@ -25,6 +30,16 @@ export const HOME_HERO = {
     { icon: "restore", label: "Επαναφορά στην αρχική κατάσταση" },
     { icon: "check", label: "Έλεγχος ακεραιότητας σε κάθε αρχείο" },
   ] satisfies readonly PreviewItem[],
+  previewStyles: [
+    {
+      name: "Πλήρη ελληνικά",
+      detail: "Όλα τα κείμενα: μενού, HUD, υπότιτλοι, αντικείμενα, οδηγίες.",
+    },
+    {
+      name: "Μόνο υπότιτλοι & διάλογοι",
+      detail: "Τα μενού, το HUD, τα αντικείμενα και οι οδηγίες μένουν αγγλικά.",
+    },
+  ] satisfies readonly PreviewStyle[],
 } as const;
 
 export const CREATOR_COPY = {
