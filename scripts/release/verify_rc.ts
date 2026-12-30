@@ -15,6 +15,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -31,7 +32,7 @@ export const RC_CATALOG_GENERATED_AT = "2026-12-28T00:00:00Z";
 export const EVIDENCE_DIR = join(REPO_ROOT, "evidence", "rc");
 export const WORK_DIR = join(REPO_ROOT, "target", "rc-work");
 export const SITE_DIST_DIR = join(REPO_ROOT, "website", "dist");
-export const CLI_BIN = join(REPO_ROOT, "target", "debug", "ellinify-cli");
+export const CLI_BIN = join(REPO_ROOT, "target", "debug", executableName("ellinify-cli"));
 
 const CATALOG_URL = `${RC_SITE_URL}/catalog/v1/catalog.json`;
 const SOM_GAME_ID = "shadow-of-mordor-goty";
@@ -45,15 +46,11 @@ const EXPECTED_PAYLOAD_BY_ARCHIVE = new Map(
 
 const HOME_DIR = process.env.HOME ?? homedir();
 const CARGO_BIN_DIR = join(HOME_DIR, ".cargo", "bin");
-const CARGO_EXE = join(CARGO_BIN_DIR, "cargo");
+const CARGO_EXE = join(CARGO_BIN_DIR, executableName("cargo"));
 const CARGO_BIN = existsSync(CARGO_EXE) ? CARGO_EXE : "cargo";
-const RUSTC_BIN = existsSync(join(CARGO_BIN_DIR, "rustc"))
-  ? join(CARGO_BIN_DIR, "rustc")
-  : "rustc";
-const RUSTFMT_BIN = existsSync(join(CARGO_BIN_DIR, "rustfmt"))
-  ? join(CARGO_BIN_DIR, "rustfmt")
-  : "rustfmt";
-const BASE_PATH = `${CARGO_BIN_DIR}:${process.env.PATH ?? ""}`;
+const RUSTC_BIN = resolveToolBinary("rustc", CARGO_BIN_DIR);
+const RUSTFMT_BIN = resolveToolBinary("rustfmt", CARGO_BIN_DIR);
+const BASE_PATH = buildSearchPath(CARGO_BIN_DIR, process.env.PATH);
 const BUN_BIN = process.execPath;
 
 // ---------------------------------------------------------------------------
@@ -64,9 +61,86 @@ export function sha256Hex(data: Uint8Array | string): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
+export function pathDelimiterFor(platform: string = process.platform): string {
+  return platform === "win32" ? ";" : ":";
+}
+
+/** Append `.exe` on Windows so cargo-installed tools and the CLI resolve correctly. */
+export function executableName(name: string, platform: string = process.platform): string {
+  if (platform === "win32" && !name.toLowerCase().endsWith(".exe")) return `${name}.exe`;
+  return name;
+}
+
+/** Prepend the cargo bin dir using the platform PATH delimiter, dropping empty/duplicate entries. */
+export function buildSearchPath(
+  cargoBinDir: string,
+  currentPath: string | undefined,
+  platform: string = process.platform,
+): string {
+  const delimiter = pathDelimiterFor(platform);
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  const add = (part: string): void => {
+    if (part.length === 0 || seen.has(part)) return;
+    seen.add(part);
+    parts.push(part);
+  };
+  add(cargoBinDir);
+  if (currentPath !== undefined && currentPath.length > 0) {
+    for (const part of currentPath.split(delimiter)) add(part);
+  }
+  return parts.join(delimiter);
+}
+
+export function resolveToolBinary(
+  name: string,
+  cargoBinDir: string,
+  platform: string = process.platform,
+  exists: (candidate: string) => boolean = existsSync,
+): string {
+  const candidate = join(cargoBinDir, executableName(name, platform));
+  return exists(candidate) ? candidate : name;
+}
+
 export function tailText(text: string, maxChars = 1600): string {
-  if (text.length <= maxChars) return text;
-  return `...(truncated ${text.length - maxChars} chars)...\n${text.slice(-maxChars)}`;
+  const limit = Math.max(0, Math.floor(maxChars));
+  if (text.length <= limit) return text;
+  const omitted = text.length - limit;
+  if (limit === 0) return `...(truncated ${omitted} chars)...`;
+  return `...(truncated ${omitted} chars)...\n${text.slice(-limit)}`;
+}
+
+/** First non-empty line, whitespace-collapsed and length-bounded, for concise error lines. */
+export function summarizeError(error: string | null | undefined, maxChars = 240): string {
+  const firstLine =
+    (error ?? "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? "(no error message)";
+  const collapsed = firstLine.replace(/\s+/g, " ");
+  if (maxChars <= 0) return "";
+  if (collapsed.length <= maxChars) return collapsed;
+  if (maxChars <= 3) return collapsed.slice(0, maxChars);
+  return `${collapsed.slice(0, maxChars - 3)}...`;
+}
+
+export interface CheckCounts {
+  total: number;
+  passed: number;
+  failed: number;
+}
+
+export function aggregateCheckCounts(items: ReadonlyArray<CheckCounts>): CheckCounts {
+  let total = 0;
+  let passed = 0;
+  let failed = 0;
+  for (const item of items) {
+    total += item.total;
+    passed += item.passed;
+    failed += item.failed;
+  }
+  return { total, passed, failed };
 }
 
 /** Count marker lines (`..\el_overlay` or `../el_overlay`, trimmed, case-insensitive). */
@@ -125,6 +199,7 @@ export function resolveDistFile(distDir: string, pathname: string): string | nul
   }
   if (!decoded.startsWith("/")) return null;
   if (decoded.includes("\0") || decoded.includes("\\")) return null;
+  if (decoded.split("/").includes("..")) return null;
   let rel = decoded.replace(/^\/+/, "");
   if (rel.length === 0 || decoded.endsWith("/")) {
     rel = `${rel}index.html`;
@@ -135,6 +210,9 @@ export function resolveDistFile(distDir: string, pathname: string): string | nul
   if (!existsSync(target)) return null;
   try {
     if (!statSync(target).isFile()) return null;
+    const realRoot = realpathSync(root);
+    const realTarget = realpathSync(target);
+    if (realTarget !== realRoot && !realTarget.startsWith(`${realRoot}${sep}`)) return null;
   } catch {
     return null;
   }
@@ -185,6 +263,7 @@ export function isExpectedModReleaseUrl(url: string): boolean {
 
 /** Built catalog payload URL must stay an external GitHub Releases URL, not the site URL. */
 export function isExternalModReleaseUrl(url: string, archive: string): boolean {
+  if (archive.length === 0 || archive.includes("/")) return false;
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -192,7 +271,10 @@ export function isExternalModReleaseUrl(url: string, archive: string): boolean {
     return false;
   }
   if (parsed.protocol !== "https:") return false;
+  if (parsed.username.length > 0 || parsed.password.length > 0) return false;
   if (parsed.hostname !== "github.com") return false;
+  if (parsed.port.length > 0) return false;
+  if (parsed.search.length > 0 || parsed.hash.length > 0) return false;
   if (!parsed.pathname.startsWith("/RemiZlatinis/")) return false;
   if (!parsed.pathname.includes(`/releases/download/v${MOD_VERSION}/`)) return false;
   return parsed.pathname.endsWith(`/${archive}`);
@@ -231,10 +313,6 @@ function parseJsonText(text: string, what: string): unknown {
   } catch (error) {
     throw new Error(`invalid JSON for ${what}: ${error instanceof Error ? error.message : String(error)}`);
   }
-}
-
-function readJsonFile(filePath: string): unknown {
-  return parseJsonText(readFileSync(filePath, "utf8"), filePath);
 }
 
 function buildEnv(extraEnv?: Record<string, string>): Record<string, string> {
@@ -304,6 +382,9 @@ class StepContext {
   readonly commands: string[] = [];
   readonly notes: string[] = [];
   details: JsonObject = {};
+  private checksTotal = 0;
+  private checksPassed = 0;
+  private checksFailed = 0;
 
   constructor(id: string, title: string) {
     this.id = id;
@@ -337,17 +418,32 @@ class StepContext {
     this.echo(`$ ${display}`);
 
     const startMs = performance.now();
-    const proc = Bun.spawn([binary, ...args], {
-      cwd: options.cwd ?? REPO_ROOT,
-      env,
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
+    const proc = (() => {
+      try {
+        return Bun.spawn([binary, ...args], {
+          cwd: options.cwd ?? REPO_ROOT,
+          env,
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+      } catch (spawnError) {
+        const detail = spawnError instanceof Error ? spawnError.message : String(spawnError);
+        throw new Error(`failed to start command: ${display}: ${detail}`);
+      }
+    })();
+    const { stdout, stderr, code } = await (async () => {
+      try {
+        const [out, err, exitCode] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        return { stdout: out, stderr: err, code: exitCode };
+      } catch (runError) {
+        const detail = runError instanceof Error ? runError.message : String(runError);
+        throw new Error(`failed while reading command output: ${display}: ${detail}`);
+      }
+    })();
     const durationMs = Math.round(performance.now() - startMs);
     this.echo(`  exit=${code} (${durationMs}ms)`);
     if (stdout.trim().length > 0) {
@@ -365,8 +461,17 @@ class StepContext {
   }
 
   check(condition: unknown, message: string): asserts condition {
-    assertCondition(condition, message);
+    this.checksTotal += 1;
+    if (!condition) {
+      this.checksFailed += 1;
+      throw new Error(`assertion failed: ${message}`);
+    }
+    this.checksPassed += 1;
     this.log(`  [ok] ${message}`);
+  }
+
+  checkCounts(): CheckCounts {
+    return { total: this.checksTotal, passed: this.checksPassed, failed: this.checksFailed };
   }
 }
 
@@ -378,6 +483,7 @@ interface StepSummary {
   status: StepStatus;
   durationMs: number;
   logFile: string;
+  checks: CheckCounts;
   commands: string[];
   notes: string[];
   details: JsonObject;
@@ -392,6 +498,7 @@ function writeStepLog(
   status: StepStatus,
   durationMs: number,
   error: string | null,
+  checks: CheckCounts,
 ): string {
   const logFile = join(EVIDENCE_DIR, `${ctx.id}.log`);
   const lines = [
@@ -402,16 +509,26 @@ function writeStepLog(
     `site_url: ${RC_SITE_URL}`,
     `source_date_epoch: ${RC_SOURCE_DATE_EPOCH}`,
     `duration_ms: ${durationMs}`,
+    `checks: ${checks.passed}/${checks.total} passed, ${checks.failed} failed`,
     "",
     ...ctx.lines,
     "",
     `=== status: ${status.toUpperCase()} ===`,
   ];
-  if (error !== null) lines.push(`error: ${error}`);
+  if (error !== null) {
+    lines.push("error:", indentBlock(error));
+  }
   if (ctx.notes.length > 0) {
     lines.push("notes:", ...ctx.notes.map((note) => `  - ${note}`));
   }
-  writeFileSync(logFile, `${lines.join("\n")}\n`);
+  try {
+    mkdirSync(EVIDENCE_DIR, { recursive: true });
+    writeFileSync(logFile, `${lines.join("\n")}\n`);
+  } catch (writeError) {
+    const message = writeError instanceof Error ? writeError.message : String(writeError);
+    console.error(`[WARN] failed to write step log ${logFile}: ${message}`);
+    ctx.notes.push(`log write failed: ${message}`);
+  }
   return relToRepo(logFile);
 }
 
@@ -435,28 +552,31 @@ async function runStep(
   } catch (caught) {
     status = "fail";
     error = caught instanceof Error ? caught.message : String(caught);
-    ctx.log(`[FAIL] ${error}`);
+    ctx.log(`[FAIL] ${summarizeError(error, 500)}`);
     details = ctx.details;
   }
   const durationMs = Math.round(performance.now() - startMs);
-  const logFile = writeStepLog(ctx, status, durationMs, error);
+  const checks = ctx.checkCounts();
+  const logFile = writeStepLog(ctx, status, durationMs, error, checks);
   const summary: StepSummary = {
     id,
     title,
     status,
     durationMs,
     logFile,
+    checks,
     commands: ctx.commands,
     notes: ctx.notes,
     details,
     error,
   };
   steps.push(summary);
+  const checkSuffix = checks.total > 0 ? `, ${checks.passed}/${checks.total} checks` : "";
   if (status === "pass") {
-    console.log(`[PASS] ${id} — ${title} (${durationMs}ms) -> ${logFile}`);
+    console.log(`[PASS] ${id} — ${title} (${durationMs}ms${checkSuffix}) -> ${logFile}`);
   } else {
-    console.log(`[FAIL] ${id} — ${title} (${durationMs}ms) -> ${logFile}`);
-    console.log(`       ${error}`);
+    console.log(`[FAIL] ${id} — ${title} (${durationMs}ms${checkSuffix}) -> ${logFile}`);
+    console.log(`       ${summarizeError(error, 300)}`);
   }
 }
 
@@ -496,6 +616,32 @@ let catalogInfo: {
 let websiteDistCatalogHash: string | null = null;
 let servedCatalog: JsonObject | null = null;
 let cliBuilt = false;
+
+function stopServer(): string | null {
+  if (server === null) return null;
+  const active = server;
+  server = null;
+  try {
+    active.stop(true);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+function resetRunState(): void {
+  const serverWarning = stopServer();
+  if (serverWarning !== null) {
+    console.error(`[WARN] failed to stop local site server: ${serverWarning}`);
+  }
+  steps.length = 0;
+  stepContexts.length = 0;
+  catalogInfo = null;
+  websiteDistCatalogHash = null;
+  servedCatalog = null;
+  cliBuilt = false;
+  for (const key of Object.keys(environmentVersions)) delete environmentVersions[key];
+}
 
 // ---------------------------------------------------------------------------
 // Fixture / JSON helpers for CLI E2E
@@ -1860,7 +2006,9 @@ interface VerifySummary {
   overall: "pass" | "fail";
   fatalError: string | null;
   counts: { total: number; pass: number; fail: number; skip: number };
-  failures: Array<{ id: string; error: string | null }>;
+  checks: CheckCounts;
+  cleanupWarnings: string[];
+  failures: Array<{ id: string; error: string | null; logFile: string }>;
   steps: StepSummary[];
 }
 
@@ -1868,13 +2016,16 @@ async function main(): Promise<number> {
   const startedAt = new Date().toISOString();
   const startMs = performance.now();
   let fatalError: string | null = null;
+  let summaryWritten = false;
+  const cleanupWarnings: string[] = [];
 
-  rmSync(EVIDENCE_DIR, { recursive: true, force: true });
-  mkdirSync(EVIDENCE_DIR, { recursive: true });
-  rmSync(WORK_DIR, { recursive: true, force: true });
-  mkdirSync(WORK_DIR, { recursive: true });
+  resetRunState();
 
   try {
+    rmSync(EVIDENCE_DIR, { recursive: true, force: true });
+    mkdirSync(EVIDENCE_DIR, { recursive: true });
+    rmSync(WORK_DIR, { recursive: true, force: true });
+    mkdirSync(WORK_DIR, { recursive: true });
     await runStep("00-environment-install", "Environment probe and frozen dependency install", stepEnvironment);
     await runStep("01-cargo-fmt", "cargo fmt --all --check", async (ctx) => {
       await ctx.run(CARGO_BIN, ["fmt", "--all", "--check"], { displayBinary: "cargo" });
@@ -1896,11 +2047,11 @@ async function main(): Promise<number> {
     await runStep("06-test-scripts", "bun run test:scripts (Bun tests incl. release helpers)", async (ctx) => {
       await ctx.run(BUN_BIN, ["run", "test:scripts"], { displayBinary: "bun" });
     });
-    await runStep("07-build-web", "bun run build:web (Vite dist/)", async (ctx) => {
+    await runStep("07-build-web", "bun run build:web (Vite dist/)", async (ctx: StepContext) => {
       await ctx.run(BUN_BIN, ["run", "build:web"], { displayBinary: "bun" });
       ctx.check(existsSync(join(REPO_ROOT, "dist", "index.html")), "dist/index.html exists after build:web");
     });
-    await runStep("08-payloads-fetch", "bun run payloads:fetch (GitHub Releases payload zips)", async (ctx) => {
+    await runStep("08-payloads-fetch", "bun run payloads:fetch (GitHub Releases payload zips)", async (ctx: StepContext) => {
       await ctx.run(BUN_BIN, ["run", "payloads:fetch"], { displayBinary: "bun" });
       for (const source of PAYLOAD_SOURCES) {
         const zipPath = join(REPO_ROOT, "catalog", "payloads", source.archive);
@@ -1935,14 +2086,23 @@ async function main(): Promise<number> {
     fatalError = error instanceof Error ? error.stack ?? error.message : String(error);
     console.error(`[FATAL] ${fatalError}`);
   } finally {
-    if (server !== null) {
-      server.stop(true);
-      server = null;
+    const serverStopWarning = stopServer();
+    if (serverStopWarning !== null) {
+      const warning = `failed to stop local site server: ${serverStopWarning}`;
+      cleanupWarnings.push(warning);
+      console.error(`[WARN] ${warning}`);
     }
     if (process.env.ELLINIFY_RC_KEEP_WORK === "1") {
       console.log(`[info] keeping work dir ${relToRepo(WORK_DIR)} (ELLINIFY_RC_KEEP_WORK=1)`);
     } else {
-      rmSync(WORK_DIR, { recursive: true, force: true });
+      try {
+        rmSync(WORK_DIR, { recursive: true, force: true });
+      } catch (cleanupError) {
+        const message = cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
+        const warning = `failed to remove work dir ${relToRepo(WORK_DIR)}: ${message}`;
+        cleanupWarnings.push(warning);
+        console.error(`[WARN] ${warning}`);
+      }
     }
     const finishedAt = new Date().toISOString();
     const durationMs = Math.round(performance.now() - startMs);
@@ -1952,10 +2112,11 @@ async function main(): Promise<number> {
       fail: steps.filter((step) => step.status === "fail").length,
       skip: steps.filter((step) => step.status === "skip").length,
     };
+    const checks = aggregateCheckCounts(steps.map((step) => step.checks));
     const overall: "pass" | "fail" =
       fatalError === null && counts.total > 0 && counts.fail === 0 ? "pass" : "fail";
     const summary: VerifySummary = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       tool: "scripts/release/verify_rc.ts",
       startedAt,
       finishedAt,
@@ -1978,28 +2139,45 @@ async function main(): Promise<number> {
       overall,
       fatalError,
       counts,
+      checks,
+      cleanupWarnings,
       failures: steps
         .filter((step) => step.status === "fail")
-        .map((step) => ({ id: step.id, error: step.error })),
+        .map((step) => ({ id: step.id, error: step.error, logFile: step.logFile })),
       steps,
     };
     const summaryPath = join(EVIDENCE_DIR, "summary.json");
-    writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
+    try {
+      mkdirSync(EVIDENCE_DIR, { recursive: true });
+      writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
+      summaryWritten = true;
+    } catch (writeError) {
+      const message = writeError instanceof Error ? writeError.message : String(writeError);
+      console.error(`[FATAL] failed to write summary ${relToRepo(summaryPath)}: ${message}`);
+    }
+    const failed = overall !== "pass" || !summaryWritten;
     console.log("");
-    console.log(`=== verify_rc ${overall.toUpperCase()} ===`);
+    console.log(`=== verify_rc ${failed ? "FAIL" : "PASS"} ===`);
     console.log(
       `steps: ${counts.pass}/${counts.total} passed, ${counts.fail} failed, ${counts.skip} skipped; duration=${durationMs}ms`,
     );
-    console.log(`summary: ${relToRepo(summaryPath)}`);
+    console.log(`checks: ${checks.passed}/${checks.total} passed, ${checks.failed} failed`);
+    if (summaryWritten) console.log(`summary: ${relToRepo(summaryPath)}`);
     if (summary.failures.length > 0) {
       for (const failure of summary.failures) {
-        console.log(`  FAILED ${failure.id}: ${failure.error}`);
+        console.log(
+          `  FAILED ${failure.id}: ${summarizeError(failure.error, 300)} -> ${failure.logFile}`,
+        );
       }
     }
-    if (overall !== "pass") process.exitCode = 1;
+    if (cleanupWarnings.length > 0) {
+      console.log(`cleanup warnings: ${cleanupWarnings.length} (see summary.json)`);
+    }
+    if (failed) process.exitCode = 1;
   }
 
-  const failed = fatalError !== null || steps.some((step) => step.status !== "pass");
+  const failed =
+    fatalError !== null || !summaryWritten || steps.some((step) => step.status !== "pass");
   return failed ? 1 : 0;
 }
 
