@@ -20,16 +20,12 @@ const jsonLd = {
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription}>
-<<<<<<< HEAD
   <script
     type="application/ld+json"
     slot="head"
     set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")}
   />
-  <Section class="requests-hero">
-=======
   <Section class="requests-hero" labelledBy="requests-title">
->>>>>>> origin/refine/w01-website-a11y
     <p class="eyebrow">Αιτήματα</p>
     <h1 id="requests-title">{pageTitle}</h1>
     <p class="lead">
