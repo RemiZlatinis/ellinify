@@ -63,7 +63,7 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Σελίδα λήψεων:** [`https://ellinify.remiservices.uk/download/`](https://ellinify.remiservices.uk/download/)
   με έξυπνο επιλογέα πλατφόρμας (Windows, Linux AppImage, `.deb`, AUR).
 - **Windows installer (v0.1.5):**
-  [`Ellinify_0.1.5_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.5/Ellinify_0.1.4_x64-setup.exe)
+  [`Ellinify_0.1.5_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.5/Ellinify_0.1.5_x64-setup.exe)
   (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο
   και ο installer δεν έχει ακόμα ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει
   προειδοποίηση: πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με
