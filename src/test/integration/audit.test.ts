@@ -218,8 +218,8 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
 describe("WCAG AA contrast for design token pairs", () => {
   it("computes the expected contrast ratios from the parsed tokens", () => {
     expect(rawHex("bg")).toBe("#141414");
-    expect(rawHex("text")).toBe("#f4ecdb");
-    expect(contrastRatio(rawHex("text"), rawHex("bg"))).toBeCloseTo(15.67, 1);
+    expect(rawHex("text")).toBe("#e6eaec");
+    expect(contrastRatio(rawHex("text"), rawHex("bg"))).toBeCloseTo(15.22, 1);
   });
 
   it.each(TEXT_PAIRS)(

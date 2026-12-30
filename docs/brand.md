@@ -47,14 +47,14 @@ makes the lookup exact; the AUR `PKGBUILD` additionally installs the proper `128
 | Role | Hex |
 |---|---|
 | Canvas (bg) | `#141414` |
-| Header backdrop | `rgba(20, 20, 20, 0.86)` |
+| Header backdrop | `rgba(13, 13, 13, 0.86)` |
 | Surface / surface-2 / surface-3 | `#1C1C1C` / `#252525` / `#303030` |
 | Inset | `#0E0E0E` |
-| Border / border-strong | `#393939` / `#585858` |
-| Text / text-soft / muted | `#F4ECDB` / `#DAD2C1` / `#B2AB9E` |
-| Primary (logo teal) / hover / active | `#2CB9D2` / `#52CCE0` / `#1FA3BA` |
-| Primary on-color | `#031C22` |
-| Accent (logo amber) / soft / text | `#EBB361` / `rgba(235, 179, 97, 0.12)` / `#F4CD96` |
+| Border / border-strong | `#393939` / `#272626` |
+| Text / text-soft / muted | `#E6EAEC` / `#98A7AD` / `#909598` |
+| Primary (logo teal) / hover / active | `#00BABE` / `#52CCE0` / `#1FA3BA` |
+| Primary on-color | `#020E11` |
+| Accent (logo amber) / soft / text | `#36D8D8` / `rgba(235, 179, 97, 0.12)` / `#F4CD96` |
 | Success (logo olive) / text | `#98B172` / `#BCD49D` |
 | Warning (logo amber) / text | `#EBB361` / `#F4CD96` |
 | Danger (logo coral) / hover / text / on | `#E67052` / `#F78A6E` / `#FFA894` / `#260C06` |
