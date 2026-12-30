@@ -6,6 +6,7 @@ pub mod config;
 pub mod detect;
 pub mod error;
 pub mod fsutil;
+pub mod hashcache;
 pub mod install;
 pub mod legacy;
 pub mod ltar05;

@@ -12,6 +12,7 @@ use ellinify_core::config;
 use ellinify_core::detect::{self, DetectEnv};
 use ellinify_core::error::{CoreError, CoreResult};
 use ellinify_core::fsutil::{display_path, safe_game_file_path, write_probe_writable};
+use ellinify_core::hashcache::HashCache;
 use ellinify_core::install::{self, InstallState};
 use ellinify_core::legacy;
 use ellinify_core::paths::{self, AppPaths};
@@ -68,27 +69,38 @@ pub struct AppService {
     paths: AppPaths,
     detect_env: DetectEnv,
     settings: Mutex<Settings>,
+    hash_cache: Mutex<HashCache>,
     catalog_override: Option<CatalogOverride>,
 }
 
 impl AppService {
     pub fn new(paths: AppPaths) -> Self {
         let loaded = settings::load_settings(&paths);
+        let hash_cache = Mutex::new(HashCache::load(paths.hash_cache_file()));
         Self {
             paths,
             detect_env: DetectEnv::from_system(),
             settings: Mutex::new(loaded.settings),
+            hash_cache,
             catalog_override: None,
         }
     }
 
     pub fn with_settings(paths: AppPaths, settings: Settings) -> Self {
+        let hash_cache = Mutex::new(HashCache::load(paths.hash_cache_file()));
         Self {
             paths,
             detect_env: DetectEnv::from_system(),
             settings: Mutex::new(settings),
+            hash_cache,
             catalog_override: None,
         }
+    }
+
+    fn lock_hash_cache(&self) -> std::sync::MutexGuard<'_, HashCache> {
+        self.hash_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub fn with_detect_env(mut self, detect_env: DetectEnv) -> Self {
@@ -736,7 +748,7 @@ impl AppService {
         let settings = self.settings_snapshot();
         self.active_dir(game, &settings)
             .map_err(ApiError::from_core)?;
-        Ok(self.build_state(&loaded.catalog, loaded.status))
+        Ok(self.build_state_verified(&loaded.catalog, loaded.status, Some(game.id.as_str())))
     }
 
     pub fn open_known_path(
@@ -801,13 +813,37 @@ impl AppService {
     }
 
     fn build_state(&self, catalog: &Catalog, status: CatalogStatus) -> AppStateView {
+        self.build_state_verified(catalog, status, None)
+    }
+
+    /// Builds the full app state. `verify_game_id` selects one game whose archive installation is
+    /// fully verified (SHA-256 through the persistent hash cache); every other game uses fast
+    /// metadata-only detection so loading the library never blocks on multi-GB hashing.
+    fn build_state_verified(
+        &self,
+        catalog: &Catalog,
+        status: CatalogStatus,
+        verify_game_id: Option<&str>,
+    ) -> AppStateView {
         let settings = self.settings_snapshot();
         let current_platform = Platform::current();
+        let mut cache_guard = verify_game_id.map(|_| self.lock_hash_cache());
         let games = catalog
             .games
             .iter()
-            .map(|game| self.build_game_view(game, &settings, current_platform))
+            .map(|game| {
+                let verify = verify_game_id == Some(game.id.as_str());
+                let cache = if verify {
+                    cache_guard.as_deref_mut()
+                } else {
+                    None
+                };
+                self.build_game_view(game, &settings, current_platform, verify, cache)
+            })
             .collect();
+        if let Some(cache) = cache_guard.as_mut() {
+            cache.save_if_dirty();
+        }
         AppStateView {
             app: self.app_info(),
             catalog: status,
@@ -820,6 +856,8 @@ impl AppService {
         game: &BuiltGame,
         settings: &Settings,
         current_platform: Option<Platform>,
+        verify_archive: bool,
+        mut hash_cache: Option<&mut HashCache>,
     ) -> GameView {
         let install = self.build_install_view(game, settings);
         let active_dir = match &install.active {
@@ -848,7 +886,13 @@ impl AppService {
                         ),
                     }
                 } else if let Some(dir) = &active_dir {
-                    self.detect_mod_state(dir, game, game_mod)
+                    self.detect_mod_state(
+                        dir,
+                        game,
+                        game_mod,
+                        verify_archive,
+                        hash_cache.as_deref_mut(),
+                    )
                 } else {
                     InstallStateView::not_installed()
                 };
@@ -933,9 +977,18 @@ impl AppService {
         game_dir: &Path,
         game: &BuiltGame,
         game_mod: &BuiltMod,
+        verify_archive: bool,
+        hash_cache: Option<&mut HashCache>,
     ) -> InstallStateView {
         if manifest_recipe_kind(game_dir) == Some(RecipeKind::Archive) {
-            return match archive::detect_archive_state(game_dir, game, game_mod) {
+            let detected = match (verify_archive, hash_cache) {
+                (true, Some(cache)) => {
+                    archive::detect_archive_state_cached(game_dir, game, game_mod, cache)
+                }
+                (true, None) => archive::detect_archive_state(game_dir, game, game_mod),
+                (false, _) => archive::detect_archive_state_fast(game_dir, game, game_mod),
+            };
+            return match detected {
                 Ok(report) => archive_state_to_view(report),
                 Err(error) => InstallStateView {
                     status: InstallStatus::BackupDamaged,

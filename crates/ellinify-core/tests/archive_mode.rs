@@ -1,14 +1,18 @@
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use ellinify_core::archive::{
-    check_archive, check_archive_with_style, detect_archive_state, install_archive,
+    check_archive, check_archive_fast, check_archive_with_style, detect_archive_state,
+    detect_archive_state_cached, detect_archive_state_fast, install_archive,
     install_archive_with_style, restore_archive, ARCHIVE_LOOSE_FILES,
 };
 #[cfg(unix)]
 use ellinify_core::fsutil::write_probe_writable;
 use ellinify_core::fsutil::{sha256_bytes, sha256_file};
+use ellinify_core::hashcache::HashCache;
 use ellinify_core::ltar05;
 use ellinify_core::testkit;
 use ellinify_core::types::{
@@ -1102,4 +1106,114 @@ fn archive_style_switch_full_subtitles_preserves_backup_and_restores() {
         assert_eq!(&fs::read(root.join(rel)).unwrap(), original);
     }
     assert!(!root.join("_ellinify_backup").exists());
+}
+
+fn flip_first_byte(path: &Path, restore_mtime: Option<std::time::SystemTime>) {
+    let mut file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .unwrap();
+    let old_mtime = fs::metadata(path).unwrap().modified().unwrap();
+    let mut first = [0_u8; 1];
+    std::io::Read::read_exact(&mut file, &mut first).unwrap();
+    first[0] ^= 0xFF;
+    file.seek(SeekFrom::Start(0)).unwrap();
+    file.write_all(&first).unwrap();
+    file.sync_all().unwrap();
+    file.set_modified(restore_mtime.unwrap_or(old_mtime))
+        .unwrap();
+}
+
+#[test]
+fn fast_state_detection_checks_metadata_and_full_check_catches_same_size_tamper() {
+    let temp = tempfile::tempdir().unwrap();
+    let files = testkit::fixture_payload_files_som();
+    let (game, game_mod, payload_dir) = som_fixture(temp.path(), &files, "0.1.0");
+    let fake = make_fake_game(&temp.path().join("game"), true);
+    let root = &fake.root;
+    install_archive(root, &game, &game_mod, &payload_dir).unwrap();
+
+    let fast = detect_archive_state_fast(root, &game, &game_mod).unwrap();
+    assert_eq!(fast.status, InstallStatus::Installed);
+    let fast_check = fast.check.as_ref().unwrap();
+    assert!(fast_check.ok);
+    let fast_archive_item = fast_check
+        .items
+        .iter()
+        .find(|item| item.id == "archive:ui_assets.arch05")
+        .unwrap();
+    assert_eq!(fast_archive_item.status, CheckItemStatus::Ok);
+    assert!(fast_archive_item
+        .detail
+        .as_deref()
+        .is_some_and(|detail| detail.contains("fast check")));
+    assert!(fast_check.items.iter().any(|item| item.id
+        == "archive_entry:ui_assets.arch05::interface\\bundles\\gfx\\font_latin.embb"));
+
+    // Same-size content tamper in a loose file is invisible to metadata-only detection.
+    let loose_rel = "game/globalbundles/globalresources_en.embb";
+    flip_first_byte(&root.join(loose_rel), None);
+    assert!(check_archive(root, &game, &game_mod)
+        .items
+        .iter()
+        .any(
+            |item| item.id == format!("loose:{loose_rel}") && item.status == CheckItemStatus::Fail
+        ));
+    let fast_check = check_archive_fast(root, &game, &game_mod);
+    assert!(fast_check.ok);
+    let fast_after = detect_archive_state_fast(root, &game, &game_mod).unwrap();
+    assert_eq!(fast_after.status, InstallStatus::Installed);
+    assert_eq!(
+        detect_archive_state(root, &game, &game_mod).unwrap().status,
+        InstallStatus::NeedsRepair
+    );
+
+    // A size change in a backup file is caught even by fast detection.
+    let backup_hot = root.join("_ellinify_backup/files/hotchunk_Patch.arch05");
+    let mut bytes = fs::read(&backup_hot).unwrap();
+    bytes.extend_from_slice(b"TAMPER");
+    fs::write(&backup_hot, bytes).unwrap();
+    assert_eq!(
+        detect_archive_state_fast(root, &game, &game_mod)
+            .unwrap()
+            .status,
+        InstallStatus::BackupDamaged
+    );
+}
+
+#[test]
+fn cached_state_detection_reuses_hashes_until_size_or_mtime_changes() {
+    let temp = tempfile::tempdir().unwrap();
+    let files = testkit::fixture_payload_files_som();
+    let (game, game_mod, payload_dir) = som_fixture(temp.path(), &files, "0.1.0");
+    let fake = make_fake_game(&temp.path().join("game"), true);
+    let root = &fake.root;
+    install_archive(root, &game, &game_mod, &payload_dir).unwrap();
+
+    let cache_path = temp.path().join("hash-cache.json");
+    let mut cache = HashCache::load(&cache_path);
+    let first = detect_archive_state_cached(root, &game, &game_mod, &mut cache).unwrap();
+    assert_eq!(first.status, InstallStatus::Installed);
+    cache.save_if_dirty();
+    assert!(cache_path.is_file());
+
+    // Same-size content change with restored mtime hits the cached digest.
+    let loose = root.join("game/globalbundles/globalresources_en.embb");
+    let old_mtime = fs::metadata(&loose).unwrap().modified().unwrap();
+    flip_first_byte(&loose, Some(old_mtime));
+    let mut cache = HashCache::load(&cache_path);
+    let cached_hit = detect_archive_state_cached(root, &game, &game_mod, &mut cache).unwrap();
+    assert_eq!(cached_hit.status, InstallStatus::Installed);
+
+    // Any mtime change invalidates the entry and forces re-hashing.
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&loose)
+        .unwrap()
+        .set_modified(old_mtime + Duration::from_secs(2))
+        .unwrap();
+    let mut cache = HashCache::load(&cache_path);
+    let cache_miss = detect_archive_state_cached(root, &game, &game_mod, &mut cache).unwrap();
+    assert_eq!(cache_miss.status, InstallStatus::NeedsRepair);
 }
