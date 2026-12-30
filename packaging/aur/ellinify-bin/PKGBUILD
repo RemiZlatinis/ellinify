@@ -19,7 +19,18 @@ sha256sums=('5abc2b68fe380c55f89e59733d2f94ff755eb29747e6051033c1db7887332ade'
             '4b08a9b20836b01ae5ab5df88d86506141646193ede004e969da83bfdbbc3da1')
 
 prepare() {
-  bsdtar -xf "${srcdir}/data.tar.gz" -C "${srcdir}/"
+  # makepkg unpacks the .deb into its data.tar.* member; the compression
+  # (gzip/xz/zstd) depends on the bundler, so accept any data.tar.*.
+  local data_tar found=0
+  for data_tar in "${srcdir}"/data.tar.*; do
+    [[ -f $data_tar ]] || continue
+    found=1
+    bsdtar -xf "$data_tar" -C "${srcdir}/"
+  done
+  (( found )) || {
+    echo "error: no data.tar.* found in ${srcdir}" >&2
+    return 1
+  }
 }
 
 package() {
