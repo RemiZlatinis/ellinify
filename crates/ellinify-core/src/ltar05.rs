@@ -139,14 +139,17 @@ pub fn decode_chunks(raw: &[u8], size: u64, big_endian: bool) -> LtarResult<Vec<
     let mut pos = 0_usize;
     let mut read = 0_u64;
     while read < size {
-        if pos + 8 > raw.len() {
+        let header_end = pos
+            .checked_add(8)
+            .ok_or_else(|| LtarError::new("chunk header position overflows"))?;
+        if header_end > raw.len() {
             return bad(format!(
                 "truncated chunk header at {pos} (need {size} bytes, got {read})"
             ));
         }
         let csize = read_i32(raw, pos, big_endian);
         let usize_value = read_i32(raw, pos + 4, big_endian);
-        pos += 8;
+        pos = header_end;
         if csize < 0
             || usize_value < 0
             || csize as usize > MAX_CHUNK
@@ -161,25 +164,41 @@ pub fn decode_chunks(raw: &[u8], size: u64, big_endian: bool) -> LtarResult<Vec<
         if usize_value == 0 {
             return bad(format!("invalid zero-size chunk at {pos}"));
         }
-        if pos + csize > raw.len() {
+        let next_read = read
+            .checked_add(usize_value as u64)
+            .ok_or_else(|| LtarError::new("decoded chunk size overflows"))?;
+        if next_read > size {
+            return bad(format!(
+                "chunk sizes exceed declared stream size {size} (got at least {next_read})"
+            ));
+        }
+        let data_end = pos
+            .checked_add(csize)
+            .ok_or_else(|| LtarError::new("chunk data position overflows"))?;
+        if data_end > raw.len() {
             return bad(format!(
                 "chunk data overruns stream: pos={pos} csize={csize} len={}",
                 raw.len()
             ));
         }
-        let chunk = &raw[pos..pos + csize];
-        pos += csize;
+        let chunk = &raw[pos..data_end];
+        pos = data_end;
         if csize >= usize_value {
             if csize != usize_value {
                 return bad(format!("raw chunk csize {csize} != usize {usize_value}"));
             }
             out.extend_from_slice(chunk);
         } else {
-            let mut decoder = ZlibDecoder::new(chunk);
+            let mut decoder = ZlibDecoder::new(chunk).take(usize_value as u64 + 1);
             let mut decoded = Vec::new();
             decoder
                 .read_to_end(&mut decoded)
                 .map_err(|error| LtarError::new(format!("zlib decompress failed: {error}")))?;
+            if decoded.len() > usize_value {
+                return bad(format!(
+                    "chunk decompressed beyond declared size {usize_value}"
+                ));
+            }
             if decoded.len() != usize_value {
                 return bad(format!(
                     "chunk decompressed to {} bytes, expected {usize_value}",
@@ -188,8 +207,21 @@ pub fn decode_chunks(raw: &[u8], size: u64, big_endian: bool) -> LtarResult<Vec<
             }
             out.extend_from_slice(&decoded);
         }
-        pos += (4 - (pos % 4)) % 4;
-        read += usize_value as u64;
+        let padding = (4 - (pos % 4)) % 4;
+        let padded_end = pos
+            .checked_add(padding)
+            .ok_or_else(|| LtarError::new("chunk padding position overflows"))?;
+        if padded_end > raw.len() {
+            return bad(format!("truncated chunk padding at {pos}"));
+        }
+        pos = padded_end;
+        read = next_read;
+    }
+    if pos != raw.len() {
+        return bad(format!(
+            "chunk stream has {} trailing bytes",
+            raw.len() - pos
+        ));
     }
     if out.len() as u64 != size {
         return bad(format!(
@@ -449,6 +481,11 @@ pub fn read_archive_bytes(buf: &[u8], load_data: bool) -> LtarResult<LtarArchive
             return bad(format!(
                 "file entry {index}: offset {offset}+csize {compressed_size} exceeds archive size {}",
                 buf.len()
+            ));
+        }
+        if compressed_size > 0 && offset < folders_end as u64 {
+            return bad(format!(
+                "file entry {index}: data offset {offset} overlaps archive tables ending at {folders_end}"
             ));
         }
         if size > 0 && compressed_size == 0 {
@@ -1059,6 +1096,10 @@ fn parse_tables_parts(
         });
     }
     let folder_blob = raw_tables[file_count as usize * FILE_ENTRY_SIZE..].to_vec();
+    let data_start = (HEADER_SIZE as u64)
+        .checked_add(paths_size as u64)
+        .and_then(|value| value.checked_add(table_len as u64))
+        .ok_or_else(|| LtarError::new("archive table layout overflows"))?;
 
     let mut entries = Vec::with_capacity(file_count as usize);
     let mut file_index = 0_usize;
@@ -1107,8 +1148,11 @@ fn parse_tables_parts(
                 .offset
                 .checked_add(entry.compressed_size)
                 .ok_or_else(|| LtarError::new(format!("entry {:?} offset overflow", entry.path)))?;
-            if entry.offset < HEADER_SIZE as u64 || end > file_size {
-                return bad(format!("entry {:?} data range outside file", entry.path));
+            if entry.offset < data_start || end > file_size {
+                return bad(format!(
+                    "entry {:?} data range outside file or overlaps archive tables",
+                    entry.path
+                ));
             }
         }
     }
@@ -1239,6 +1283,14 @@ pub fn patch_archive_file(
 ) -> LtarResult<BTreeMap<usize, PatchedEntryLayout>> {
     let src = src.as_ref();
     let dst = dst.as_ref();
+    if src == dst
+        || matches!(
+            (src.canonicalize(), dst.canonicalize()),
+            (Ok(source), Ok(destination)) if source == destination
+        )
+    {
+        return bad("source and destination resolve to the same file");
+    }
     if tables.entries.len() != tables.files.len() {
         return bad("table entry count differs from file count");
     }
