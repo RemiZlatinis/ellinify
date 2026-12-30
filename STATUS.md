@@ -1,6 +1,14 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.4` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.5` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+
+**v0.1.5 — refinement merge (2026-12-30, released):** reviewed and merged 30 refinement PRs
+(#2–#31) plus the theme-color refresh (#32): website accessibility/copy/JS, app dialog a11y,
+Greek copy consistency, state-race and focus fixes, lazy route loading, Rust core hardening
+(paths, install/restore, archive/LTAR, detection/settings) with new integration tests, catalog
+and payload pipeline hardening, CI caching/permissions, QA scripts (repo hygiene, static audit,
+Greek copy lint), and docs sweep. All reviewer follow-up fixes applied on merge; full local gate
+passes (see [`evidence/release-0.1.5.md`](evidence/release-0.1.5.md)).
 
 **Distribution (2026-12-30):** AUR package `ellinify-bin` published at
 <https://aur.archlinux.org/packages/ellinify-bin> — `0.1.3-1` initial upload (AUR commit

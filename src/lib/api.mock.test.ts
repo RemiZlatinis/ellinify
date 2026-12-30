@@ -62,7 +62,7 @@ describe("mock scenarios", () => {
 
     expect(state.app).toEqual({
       name: "Ellinify",
-      version: "0.1.4",
+      version: "0.1.5",
       subtitleEl: el.app.subtitle,
       catalogUrl: "https://ellinify.remiservices.uk/catalog/v1/catalog.json",
       platform: "linux",

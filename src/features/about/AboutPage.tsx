@@ -21,7 +21,7 @@ export interface AboutPageProps {
 
 export function AboutPage({ onBack }: AboutPageProps) {
   const ctx = useContext(AppStateContext);
-  const version = ctx?.state?.app.version || "0.1.4";
+  const version = ctx?.state?.app.version || "0.1.5";
   const appName = ctx?.state?.app.name || el.app.name;
   const subtitle = ctx?.state?.app.subtitleEl || el.app.subtitle;
   const externalLinkHintId = useId();

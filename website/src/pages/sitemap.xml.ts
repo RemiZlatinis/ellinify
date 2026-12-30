@@ -11,7 +11,7 @@ const pages = [
   ROUTES.credits,
 ];
 
-// v0.1.4 release date (see STATUS.md) — last meaningful content refresh of every public page.
+// v0.1.5 release date (see STATUS.md) — last meaningful content refresh of every public page.
 const LASTMOD = "2026-12-30";
 
 function escapeXml(value: string): string {

@@ -53,9 +53,9 @@ export const DOWNLOAD_CTA = {
   note: "Χωρίς λογαριασμό, χωρίς διαφημίσεις, χωρίς τηλεμετρία.",
 } as const;
 
-/** App version, derived from the single download URL in config (keeps 0.1.4 links in sync). */
+/** App version, derived from the single download URL in config (keeps release links in sync). */
 export const APP_VERSION: string =
-  /Ellinify_(\d+\.\d+\.\d+)_/.exec(WINDOWS_DOWNLOAD_URL)?.[1] ?? "0.1.4";
+  /Ellinify_(\d+\.\d+\.\d+)_/.exec(WINDOWS_DOWNLOAD_URL)?.[1] ?? "0.1.5";
 
 export const SITE_ORIGIN = SITE_URL.replace(/\/+$/, "");
 
