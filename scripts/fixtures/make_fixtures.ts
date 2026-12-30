@@ -60,6 +60,57 @@ const SOW_ARCHIVE_FILES = [
   "uhdmip.Arch06",
 ];
 
+interface FixtureLtarFile {
+  name: string;
+  bytes: Uint8Array;
+}
+
+interface FixtureLtarArchive {
+  folder: string;
+  files: FixtureLtarFile[];
+}
+
+const SOM_ARCHIVE_FIXTURES: Record<string, FixtureLtarArchive> = {
+  "global.arch05": {
+    folder: "globalbundles",
+    files: [{ name: "base_assets.embb", bytes: new TextEncoder().encode("STOCK-BASE-ASSETS\n") }],
+  },
+  "ui_assets_patch.arch05": {
+    folder: "interface\\ui",
+    files: [{ name: "patch.gfx", bytes: new TextEncoder().encode("STOCK-UI-PATCH\n") }],
+  },
+  "hotchunk.arch05": {
+    folder: "globalbundles",
+    files: [{ name: "hotchunk.embb", bytes: new TextEncoder().encode("STOCK-HOTCHUNK\n") }],
+  },
+  "hotchunk_Patch.arch05": {
+    folder: "globalbundles",
+    files: [
+      { name: "globalresources_en.embb", bytes: new TextEncoder().encode("STOCK-GLOBAL-STRINGS\n") },
+      {
+        name: "globalresources_en.bndlxml05",
+        bytes: new TextEncoder().encode("STOCK-GLOBAL-MANIFEST\n"),
+      },
+      { name: "other.embb", bytes: new TextEncoder().encode("STOCK-OTHER-GLOBAL\n") },
+    ],
+  },
+  "patch_1.arch05": {
+    folder: "globalbundles",
+    files: [{ name: "patch_1.embb", bytes: new TextEncoder().encode("STOCK-PATCH-1\n") }],
+  },
+  "ui_assets.arch05": {
+    folder: "interface\\bundles\\gfx",
+    files: [
+      { name: "font_latin.embb", bytes: new TextEncoder().encode("STOCK-LATIN-FONT\n") },
+      {
+        name: "font_latin.bndlxml05",
+        bytes: new TextEncoder().encode("STOCK-LATIN-FONT-MANIFEST\n"),
+      },
+      { name: "other.gfx", bytes: new TextEncoder().encode("STOCK-OTHER-GFX\n") },
+    ],
+  },
+};
+
 export type FixtureKind = "som" | "sow";
 
 export interface FixtureGameSummary {
@@ -167,6 +218,149 @@ function writeBaseSowGame(gameDir: string): void {
   writeFixtureFile(join(gameDir, "ShadowOfWar.exe"), "ELLINIFY-FIXTURE-SOW-LAUNCHER\n");
   for (const name of SOW_ARCHIVE_FILES) {
     writeFixtureFile(join(gameDir, name), "ELLINIFY-FIXTURE-ARCH06\n");
+  }
+}
+
+function compareText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
+  const total = chunks.reduce((size, chunk) => size + chunk.length, 0);
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return output;
+}
+
+function encodeRawLtarChunks(bytes: Uint8Array): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 65_536) {
+    const data = bytes.subarray(offset, Math.min(offset + 65_536, bytes.length));
+    const padding = (4 - ((8 + data.length) % 4)) % 4;
+    const chunk = new Uint8Array(8 + data.length + padding);
+    const view = new DataView(chunk.buffer);
+    view.setInt32(0, data.length, true);
+    view.setInt32(4, data.length, true);
+    chunk.set(data, 8);
+    chunk.fill(0x58, 8 + data.length);
+    chunks.push(chunk);
+  }
+  return concatBytes(chunks);
+}
+
+function writeUint64(view: DataView, offset: number, value: number): void {
+  view.setUint32(offset, value >>> 0, true);
+  view.setUint32(offset + 4, Math.floor(value / 0x1_0000_0000), true);
+}
+
+function buildLtar05Fixture(folder: string, sourceFiles: readonly FixtureLtarFile[]): Uint8Array {
+  if (folder.length === 0 || folder.startsWith("\\") || folder.endsWith("\\")) {
+    throw new Error(`invalid LTAR fixture folder: ${folder}`);
+  }
+  const files = [...sourceFiles].sort((left, right) => compareText(left.name, right.name));
+  if (files.length === 0) throw new Error("LTAR fixture archive needs at least one file");
+  if (files.some((file) => file.name.length === 0 || /[\\/\0]/.test(file.name))) {
+    throw new Error("invalid LTAR fixture file name");
+  }
+  if (new Set(files.map((file) => file.name.toLowerCase())).size !== files.length) {
+    throw new Error("duplicate LTAR fixture file name");
+  }
+
+  const nameOffsets = new Map<string, number>();
+  const pathChunks: Uint8Array[] = [];
+  let pathTableLength = 0;
+  const addName = (name: string): number => {
+    const existing = nameOffsets.get(name);
+    if (existing !== undefined) return existing;
+    const offset = pathTableLength;
+    const nameBytes = new TextEncoder().encode(name);
+    const nameChunk = new Uint8Array(nameBytes.length + 1);
+    nameChunk.set(nameBytes);
+    pathChunks.push(nameChunk);
+    pathTableLength += nameChunk.length;
+    const padding = (4 - (pathTableLength % 4)) % 4;
+    if (padding > 0) {
+      pathChunks.push(new Uint8Array(padding));
+      pathTableLength += padding;
+    }
+    nameOffsets.set(name, offset);
+    return offset;
+  };
+
+  addName("");
+  const folderNameOffset = addName(folder);
+  for (const file of files) addName(file.name);
+
+  const pathTable = concatBytes(pathChunks);
+  const streams = files.map((file) => encodeRawLtarChunks(file.bytes));
+  const folderCount = 2;
+  const dataStart = 48 + pathTable.length + files.length * 32 + folderCount * 16;
+  let nextDataOffset = dataStart;
+  const fileOffsets: number[] = [];
+  for (const stream of streams) {
+    fileOffsets.push(nextDataOffset);
+    nextDataOffset += stream.length;
+  }
+
+  const output = new Uint8Array(nextDataOffset);
+  const outputView = new DataView(output.buffer);
+  output.set([0x4c, 0x54, 0x41, 0x52], 0);
+  outputView.setUint32(4, 3, true);
+  outputView.setUint32(8, pathTable.length, true);
+  outputView.setUint32(12, folderCount, true);
+  outputView.setUint32(16, files.length, true);
+  outputView.setInt32(20, 1, true);
+  output.set(pathTable, 48);
+
+  const fileTableStart = 48 + pathTable.length;
+  files.forEach((file, index) => {
+    const tableOffset = fileTableStart + index * 32;
+    const stream = streams[index];
+    const dataOffset = fileOffsets[index];
+    if (stream === undefined || dataOffset === undefined) {
+      throw new Error("invalid LTAR fixture file table");
+    }
+    outputView.setInt32(tableOffset, nameOffsets.get(file.name) ?? -1, true);
+    writeUint64(outputView, tableOffset + 4, dataOffset);
+    writeUint64(outputView, tableOffset + 12, stream.length);
+    writeUint64(outputView, tableOffset + 20, file.bytes.length);
+    outputView.setUint32(tableOffset + 28, 9, true);
+  });
+
+  const folderTableStart = fileTableStart + files.length * 32;
+  outputView.setInt32(folderTableStart, nameOffsets.get("") ?? -1, true);
+  outputView.setInt32(folderTableStart + 4, 1, true);
+  outputView.setInt32(folderTableStart + 8, -1, true);
+  outputView.setInt32(folderTableStart + 12, 0, true);
+  outputView.setInt32(folderTableStart + 16, folderNameOffset, true);
+  outputView.setInt32(folderTableStart + 20, -1, true);
+  outputView.setInt32(folderTableStart + 24, -1, true);
+  outputView.setInt32(folderTableStart + 28, files.length, true);
+
+  let dataOffset = dataStart;
+  for (const stream of streams) {
+    output.set(stream, dataOffset);
+    dataOffset += stream.length;
+  }
+  return output;
+}
+
+function writeSomArchiveGame(gameDir: string): void {
+  writeBaseSomGame(gameDir);
+  for (const [name, archive] of Object.entries(SOM_ARCHIVE_FIXTURES)) {
+    writeFixtureFile(join(gameDir, name), buildLtar05Fixture(archive.folder, archive.files));
+  }
+  for (const [path, contents] of [
+    ["game/globalbundles/globalresources_en.embb", "STOCK-LOOSE-GLOBAL\n"],
+    ["game/globalbundles/globalresources_en.bndlxml05", "STOCK-LOOSE-GLOBAL-MANIFEST\n"],
+    ["game/interface/bundles/gfx/font_latin.embb", "STOCK-LOOSE-FONT\n"],
+    ["game/interface/bundles/gfx/font_latin.bndlxml05", "STOCK-LOOSE-FONT-MANIFEST\n"],
+  ] as const) {
+    writeFixtureFile(join(gameDir, path), contents);
   }
 }
 
@@ -392,7 +586,7 @@ export function makeFixtures(options: MakeFixturesOptions): FixturesSummary {
 
     const gameDir = join(outDir, "games", fixtureKind);
     resetDir(gameDir);
-    if (fixtureKind === "som") writeBaseSomGame(gameDir);
+    if (fixtureKind === "som") writeSomArchiveGame(gameDir);
     else writeBaseSowGame(gameDir);
 
     const wantLegacy =

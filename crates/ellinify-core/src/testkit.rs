@@ -178,6 +178,28 @@ pub fn sow_installed_archcfg() -> Vec<u8> {
     insert_crlf_line_after(&sow_stock_archcfg(), b"..\\HotChunk.Arch06", OVERLAY_LINE)
 }
 
+fn lf_only_config(stock: &[u8]) -> Vec<u8> {
+    stock
+        .iter()
+        .copied()
+        .filter(|byte| *byte != b'\r')
+        .collect()
+}
+
+pub fn som_lf_archcfg() -> Vec<u8> {
+    lf_only_config(&som_stock_archcfg())
+}
+
+pub fn sow_lf_archcfg() -> Vec<u8> {
+    lf_only_config(&sow_stock_archcfg())
+}
+
+pub fn som_other_mod_archcfg() -> Vec<u8> {
+    let mut bytes = som_stock_archcfg();
+    bytes.extend_from_slice(b"..\\th\r\n");
+    bytes
+}
+
 pub fn sow_other_mod_archcfg() -> Vec<u8> {
     insert_crlf_line_after(&sow_stock_archcfg(), b"..\\HotChunk.Arch06", "..\\th")
 }
@@ -204,6 +226,18 @@ pub fn write_sow_installed_config(game_dir: &Path) -> PathBuf {
     write_archcfg(game_dir, &sow_installed_archcfg())
 }
 
+pub fn write_som_lf_config(game_dir: &Path) -> PathBuf {
+    write_archcfg(game_dir, &som_lf_archcfg())
+}
+
+pub fn write_sow_lf_config(game_dir: &Path) -> PathBuf {
+    write_archcfg(game_dir, &sow_lf_archcfg())
+}
+
+pub fn write_som_other_mod_config(game_dir: &Path) -> PathBuf {
+    write_archcfg(game_dir, &som_other_mod_archcfg())
+}
+
 pub fn write_sow_other_mod_config(game_dir: &Path) -> PathBuf {
     write_archcfg(game_dir, &sow_other_mod_archcfg())
 }
@@ -225,6 +259,95 @@ pub fn make_som_game(root: impl AsRef<Path>) -> PathBuf {
         &root.join("ui_assets.arch05"),
         b"ELLINIFY-FIXTURE-ARCH05-UI\n",
     );
+    root
+}
+
+fn write_ltar_fixture(root: &Path, file_name: &str, entries: &[(&str, &[u8])]) {
+    let entries: Vec<(String, Vec<u8>)> = entries
+        .iter()
+        .map(|(path, bytes)| ((*path).to_string(), bytes.to_vec()))
+        .collect();
+    let archive =
+        crate::ltar05::build_archive_bytes(&entries).expect("fixture LTAR archive is valid");
+    write_fixture_file(&root.join(file_name), &archive);
+}
+
+fn write_som_archive_files(root: &Path) {
+    write_ltar_fixture(
+        root,
+        "global.arch05",
+        &[("globalbundles\\base_assets.embb", b"STOCK-BASE-ASSETS\n")],
+    );
+    write_ltar_fixture(
+        root,
+        "ui_assets_patch.arch05",
+        &[("interface\\ui\\patch.gfx", b"STOCK-UI-PATCH\n")],
+    );
+    write_ltar_fixture(
+        root,
+        "hotchunk.arch05",
+        &[("globalbundles\\hotchunk.embb", b"STOCK-HOTCHUNK\n")],
+    );
+    write_ltar_fixture(
+        root,
+        "hotchunk_Patch.arch05",
+        &[
+            (
+                "globalbundles\\globalresources_en.embb",
+                b"STOCK-GLOBAL-STRINGS\n",
+            ),
+            (
+                "globalbundles\\globalresources_en.bndlxml05",
+                b"STOCK-GLOBAL-MANIFEST\n",
+            ),
+            ("globalbundles\\other.embb", b"STOCK-OTHER-GLOBAL\n"),
+        ],
+    );
+    write_ltar_fixture(
+        root,
+        "patch_1.arch05",
+        &[("globalbundles\\patch_1.embb", b"STOCK-PATCH-1\n")],
+    );
+    write_ltar_fixture(
+        root,
+        "ui_assets.arch05",
+        &[
+            (
+                "interface\\bundles\\gfx\\font_latin.embb",
+                b"STOCK-LATIN-FONT\n",
+            ),
+            (
+                "interface\\bundles\\gfx\\font_latin.bndlxml05",
+                b"STOCK-LATIN-FONT-MANIFEST\n",
+            ),
+            ("interface\\ui\\mainmenu.gfx", b"STOCK-MAIN-MENU\n"),
+        ],
+    );
+}
+
+pub fn make_som_archive_game(root: impl AsRef<Path>) -> PathBuf {
+    let root = make_som_game(root);
+    write_som_archive_files(&root);
+    for (path, bytes) in [
+        (
+            "game/globalbundles/globalresources_en.embb",
+            b"STOCK-LOOSE-GLOBAL\n".as_slice(),
+        ),
+        (
+            "game/globalbundles/globalresources_en.bndlxml05",
+            b"STOCK-LOOSE-GLOBAL-MANIFEST\n".as_slice(),
+        ),
+        (
+            "game/interface/bundles/gfx/font_latin.embb",
+            b"STOCK-LOOSE-FONT\n".as_slice(),
+        ),
+        (
+            "game/interface/bundles/gfx/font_latin.bndlxml05",
+            b"STOCK-LOOSE-FONT-MANIFEST\n".as_slice(),
+        ),
+    ] {
+        write_fixture_file(&root.join(path), bytes);
+    }
     root
 }
 
@@ -796,4 +919,144 @@ pub fn make_sow_legacy_installed(root: impl AsRef<Path>) -> PathBuf {
         ],
         true,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_crlf(bytes: &[u8]) {
+        assert!(bytes.ends_with(b"\r\n"));
+        for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+            assert!(line.ends_with(b"\r\n"));
+        }
+    }
+
+    fn assert_lf_only(bytes: &[u8]) {
+        assert!(bytes.ends_with(b"\n"));
+        assert!(!bytes.contains(&b'\r'));
+        for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+            assert!(line.ends_with(b"\n"));
+        }
+    }
+
+    #[test]
+    fn config_fixtures_cover_crlf_lf_only_and_other_mod_lines() {
+        for bytes in [som_stock_archcfg(), sow_stock_archcfg()] {
+            assert_crlf(&bytes);
+        }
+        for bytes in [som_lf_archcfg(), sow_lf_archcfg()] {
+            assert_lf_only(&bytes);
+        }
+        assert_crlf(&som_other_mod_archcfg());
+        assert_crlf(&sow_other_mod_archcfg());
+        assert!(som_other_mod_archcfg().ends_with(b"..\\th\r\n"));
+        assert!(sow_other_mod_archcfg()
+            .windows(b"..\\HotChunk.Arch06\r\n..\\th\r\n".len())
+            .any(|window| window == b"..\\HotChunk.Arch06\r\n..\\th\r\n"));
+    }
+
+    #[test]
+    fn som_archive_fixture_has_valid_repeatable_archives_and_loose_assets() {
+        let first = tempfile::tempdir().expect("create first fixture temp dir");
+        let second = tempfile::tempdir().expect("create second fixture temp dir");
+        let first_root = make_som_archive_game(first.path().join("game"));
+        let second_root = make_som_archive_game(second.path().join("game"));
+        let archive_names = [
+            "global.arch05",
+            "ui_assets_patch.arch05",
+            "hotchunk.arch05",
+            "hotchunk_Patch.arch05",
+            "patch_1.arch05",
+            "ui_assets.arch05",
+        ];
+
+        for name in archive_names {
+            let first_bytes = fs::read(first_root.join(name)).expect("read first fake archive");
+            let second_bytes = fs::read(second_root.join(name)).expect("read second fake archive");
+            assert_eq!(first_bytes, second_bytes);
+            let archive = crate::ltar05::read_archive_bytes(&first_bytes, true)
+                .expect("parse fake LTAR archive");
+            assert_eq!(archive.version, crate::ltar05::SUPPORTED_VERSION);
+            assert!(!archive.files.is_empty());
+        }
+
+        for (archive_name, target_name) in [
+            (
+                "hotchunk_Patch.arch05",
+                "globalbundles\\globalresources_en.embb",
+            ),
+            (
+                "hotchunk_Patch.arch05",
+                "globalbundles\\globalresources_en.bndlxml05",
+            ),
+            (
+                "ui_assets.arch05",
+                "interface\\bundles\\gfx\\font_latin.embb",
+            ),
+            (
+                "ui_assets.arch05",
+                "interface\\bundles\\gfx\\font_latin.bndlxml05",
+            ),
+        ] {
+            let archive = crate::ltar05::read_archive_file(first_root.join(archive_name), true)
+                .expect("read target archive");
+            assert!(archive
+                .files
+                .iter()
+                .any(|entry| entry.path() == target_name));
+        }
+
+        for path in [
+            "game/globalbundles/globalresources_en.embb",
+            "game/globalbundles/globalresources_en.bndlxml05",
+            "game/interface/bundles/gfx/font_latin.embb",
+            "game/interface/bundles/gfx/font_latin.bndlxml05",
+        ] {
+            assert!(first_root.join(path).is_file());
+        }
+        assert_crlf(&fs::read(first_root.join(ARCHCFG_REL)).expect("read stock archcfg"));
+    }
+
+    #[test]
+    fn legacy_fixture_backup_and_created_file_hashes_match() {
+        let temp = tempfile::tempdir().expect("create fixture temp dir");
+        for (root, stock, installed) in [
+            (
+                make_som_legacy_installed(temp.path().join("som")),
+                som_stock_archcfg(),
+                som_installed_archcfg(),
+            ),
+            (
+                make_sow_legacy_installed(temp.path().join("sow")),
+                sow_stock_archcfg(),
+                sow_installed_archcfg(),
+            ),
+        ] {
+            let manifest_path = root.join(LEGACY_BACKUP_DIR).join("manifest.json");
+            let manifest: serde_json::Value =
+                serde_json::from_slice(&fs::read(manifest_path).expect("read legacy manifest"))
+                    .expect("parse legacy manifest");
+            let backup = fs::read(root.join(LEGACY_BACKUP_DIR).join("files").join(ARCHCFG_REL))
+                .expect("read legacy config backup");
+            assert_eq!(backup, stock);
+            assert_eq!(manifest["archcfg"]["original_sha256"], sha256_hex(&stock));
+            assert_eq!(
+                manifest["archcfg"]["installed_sha256"],
+                sha256_hex(&installed)
+            );
+            assert_eq!(manifest["backed_up"][0]["sha256"], sha256_hex(&stock));
+            assert_eq!(
+                fs::read(root.join(ARCHCFG_REL)).expect("read installed archcfg"),
+                installed
+            );
+
+            for file in manifest["created"].as_array().expect("created array") {
+                let path = file["path"].as_str().expect("created path");
+                let bytes = fs::read(root.join(path)).expect("read created overlay file");
+                assert_eq!(file["sha256"], sha256_hex(&bytes));
+                assert_eq!(file["size"], bytes.len() as u64);
+            }
+        }
+    }
 }
