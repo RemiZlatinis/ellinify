@@ -51,12 +51,12 @@ pub fn error_message(code: &str) -> &'static str {
             "Δεν βρέθηκε το x64/default.archcfg μέσα στον φάκελο του παιχνιδιού."
         }
         "CONFIG_INVALID_CRLF" => {
-            "Το x64/default.archcfg έχει γραμμές με αλλαγή γραμμής LF αντί για CRLF."
+            "Το x64/default.archcfg έχει γραμμές με LF αντί για CRLF."
         }
         "PAYLOAD_DOWNLOAD_FAILED" => "Δεν ολοκληρώθηκε η λήψη του αρχείου της μετάφρασης.",
         "PAYLOAD_HASH_MISMATCH" => "Το αρχείο που κατέβηκε δεν περνά τον έλεγχο ακεραιότητας.",
         "PAYLOAD_EXTRACT_FAILED" => "Δεν μπορέσαμε να ανοίξουμε το αρχείο της μετάφρασης.",
-        "PAYLOAD_UNSAFE_PATH" => "Το αρχείο της μετάφρασης περιέχει μονοπάτι που δεν επιτρέπεται.",
+        "PAYLOAD_UNSAFE_PATH" => "Το αρχείο της μετάφρασης περιέχει διαδρομή που δεν επιτρέπεται.",
         "OVERLAY_FOREIGN_FILES" => {
             "Ο φάκελος el_overlay περιέχει αρχεία που δεν ανήκουν σε αυτή τη μετάφραση."
         }
