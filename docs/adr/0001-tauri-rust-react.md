@@ -6,6 +6,11 @@
   `src-tauri` compiled locally and the Linux AppImage was built and tested natively under Xvfb
   with the live catalog. The decision below is unchanged (shell stays separate/optional to
   compile; Windows build/runtime remains CI/operator-only).
+- Update (2026-12-30, v0.1.3): a 10th command, `restart_as_admin` (Windows-only UAC relaunch
+  on `GAME_DIR_NOT_WRITABLE`), was added to the 9 commands listed below — see
+  [`../contracts.md`](../contracts.md). The UI theme also moved from light to the dark
+  "Off-Black · Teal" tokens in `src/styles/tokens.css` (v0.1.2+); the crate split and
+  rejection of a UI framework are unchanged.
 
 ## Context
 

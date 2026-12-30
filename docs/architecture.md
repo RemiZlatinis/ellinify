@@ -45,7 +45,7 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 | `crates/ellinify-core` | Pure engine, no Tauri/async runtime; all safety invariants live here |
 | `crates/ellinify-api` | Sync app service, serde DTOs, `ApiError`, Greek messages; no Tauri imports |
 | `crates/ellinify-cli` | Internal dev/test CLI (clap) over `ellinify-api`; not shipped |
-| `src-tauri` | Thin Tauri v2 shell: `lib.rs` builder/state, `commands.rs` (9 commands, install lock, opener), `events.rs` (`install-progress` emit), `logging.rs` (stdout + rotating log file), `capabilities/default.json` (`core:default`, `dialog:allow-open`), restrictive CSP; own `[workspace]`, excluded from root workspace |
+| `src-tauri` | Thin Tauri v2 shell: `lib.rs` builder/state, `commands.rs` (10 commands incl. Windows-only `restart_as_admin`, install lock, opener), `events.rs` (`install-progress` emit), `logging.rs` (stdout + rotating log file), `capabilities/default.json` (`core:default`, `dialog:allow-open`), restrictive CSP; own `[workspace]`, excluded from root workspace |
 | `src` | React 19 + TypeScript app: pages, state, API adapter + mock, i18n, styles, tests |
 | `website` | Astro static Greek site; generated catalog/downloads are gitignored |
 | `catalog` | Source game/mod JSON (`recipe.styles`), JSON Schemas, credits, payload index; payload zips are fetched into `catalog/payloads/` from the mod repos' GitHub Releases and gitignored |
@@ -53,6 +53,15 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 | `assets/brand` | Brand SVG/PNG sources (logo, mark, icon, OG) |
 | `docs` | Contracts, UX copy, architecture, engine, security, testing, CI/release/deploy, ADRs |
 | `evidence` | Per-workstream command logs (text) |
+
+### Where the contracts live (read these first)
+
+| Question | Source of truth |
+|---|---|
+| Catalog/manifest/settings JSON shape | `PLAN.md` §4.4 + `catalog/schema/*.json` (+ [`contracts.md`](contracts.md)) |
+| Tauri commands, DTOs, error codes | `PLAN.md` §4.7 + `crates/ellinify-core/src/{types,error}.rs` + `src/lib/contracts.ts` |
+| Install/restore semantics | `crates/ellinify-core/src/{install,archive,legacy}.rs` (+ [`install-engine.md`](install-engine.md)) |
+| Safety invariants | `PLAN.md` §5 + [`security.md`](security.md); enforced in `fsutil.rs`/`payload.rs`/`backup.rs` |
 
 ## Crate and module responsibilities
 
@@ -91,6 +100,10 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 - `archive.rs` — Shadow of Mordor archive-mode compatibility: scan `*.arch05` + loose `game/`
   files, per-style target payload mapping (`full` / `subtitles`), patch target entries,
   backup/verify manifest, check, restore, detect state.
+- `hashcache.rs` — persistent SHA-256 cache (`hash-cache.json` in the cache dir) keyed by
+  path + size + mtime; lets unchanged multi-GB `.arch05` archives skip re-reading on every
+  check. Any size/mtime change invalidates the entry; payload/staged-file verification in
+  `payload.rs`/`install.rs` always hashes bytes directly.
 - `settings.rs` — `settings.json` load/save with corrupt-file quarantine, catalog cache
   read/write, manual game dirs.
 - `paths.rs` — `AppEnv`/`AppPaths` for config/cache/log dirs (XDG/Linux, APPDATA/LOCALAPPDATA on
@@ -121,7 +134,8 @@ output on stdout and progress/errors on stderr. Used by E2E tests and the parity
 
 `lib.rs` resolves app paths, ensures app directories, builds the log plugin (stdout +
 `<log_dir>/ellinify.log`), manages `Arc<AppService>` and an `InstallLock` (one install at a time),
-and registers the 9 commands. `commands.rs` runs blocking service work on
+and registers the 10 commands (the 9 in [`contracts.md`](contracts.md) plus Windows-only
+`restart_as_admin`, v0.1.3). `commands.rs` runs blocking service work on
 `tauri::async_runtime::spawn_blocking`, converts failures to `ApiError`, emits progress events,
 and opens only backend-resolved known paths via the opener plugin. `events.rs` emits
 `install-progress`; `logging.rs` configures log levels/rotation. Capabilities grant only
@@ -152,12 +166,13 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
 ### Website (`website/`)
 
 Astro static site (`output: "static"`, trailing slashes, directory build) with routes `/`,
-`/games/`, `/safety/`, `/requests/`, `/credits/`, `/404`. `src/config.ts` holds `SITE_URL`
+`/games/`, `/safety/`, `/requests/`, `/credits/`, `/download/`, `/404`. `src/config.ts` holds `SITE_URL`
 (`ELLINIFY_SITE_URL`; production default `https://ellinify.remiservices.uk`, Vercel custom
 domain; app catalog is served from there; release assets live on GitHub Releases),
 `GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs
-(`LINUX_DOWNLOAD_URL` → `Ellinify_0.1.4_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` →
-`Ellinify_0.1.4_x64-setup.exe`); game mod credits link to the two mod repositories;
+(`LINUX_DOWNLOAD_URL` → `Ellinify_0.1.4_amd64.AppImage`; `LINUX_DEB_DOWNLOAD_URL` →
+`Ellinify_0.1.4_amd64.deb`; `WINDOWS_DOWNLOAD_URL` → `Ellinify_0.1.4_x64-setup.exe`;
+`AUR_PACKAGE_URL` → `ellinify-bin` on the Arch User Repository); game mod credits link to the two mod repositories;
 `src/content/*` holds Greek content (both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +
 `src/scripts/requests.ts` build a prefilled GitHub issue URL (no backend). `scripts/verify_site.ts`
@@ -216,12 +231,11 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
   `scripts/ci/windows-smoke.ps1` (install/launch/uninstall) on Windows. The tag-triggered
   release workflow runs `bun run tauri build` on Ubuntu 22.04 (deb/rpm/AppImage) and Windows
   (NSIS), runs the Windows smoke test, generates `SHA256SUMS.txt`, and creates a **draft** GitHub
-  Release (v0.1.4 published). Bundles are unsigned by early-stage decision (optional future signing). Local artifact:
-  `release/Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256
-  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`,
-  tested natively under Xvfb with the live catalog); GitHub release asset
-  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
-  (coordinator upload). Windows NSIS and `.deb`/`.rpm` bundles were not built locally.
+  Release (v0.1.4 published; asset names in `website/src/config.ts` are the current source of
+  truth). Bundles are unsigned by early-stage decision (optional future signing). The earlier
+  locally built `Ellinify_0.1.0_amd64.AppImage` (tested natively under Xvfb with the live
+  catalog, see `STATUS.md`) is a historical test artifact, not the current release; current
+  assets are the v0.1.4 files on GitHub Releases (AppImage, `.deb`, Windows NSIS `.exe`).
 - **Website:** `site:build` runs `payloads:fetch` + `catalog:build` then `astro build` →
   `website/dist/` (static HTML, hashed `_astro/` assets/fonts, `catalog/v1/catalog.json`, local
   `downloads/*.zip` mirror, `brand/`). The production site at `https://ellinify.remiservices.uk`
