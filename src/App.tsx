@@ -3,6 +3,7 @@ import { Gamepad2, Info, Settings } from "lucide-react";
 import { el } from "@/i18n/el";
 import { cn } from "@/lib/cn";
 import { AppStateContext } from "@/state";
+import wordmarkLight from "../assets/brand/owl/wordmark-light.png";
 import { BrandMark } from "./app/BrandMark";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import type { View } from "./app/view";
@@ -144,7 +145,12 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
             onClick={goLibrary}
           >
             <BrandMark size={34} />
-            <span className="app-brand__wordmark">{el.app.name}</span>
+            <img
+              src={wordmarkLight}
+              alt=""
+              className="app-brand__wordmark-img"
+              aria-hidden="true"
+            />
           </button>
           <nav className="app-nav" aria-label={el.a11y.mainNav}>
             {navItems.map((item) => (

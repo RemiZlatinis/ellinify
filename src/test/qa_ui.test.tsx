@@ -153,7 +153,7 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     const card = await screen.findByRole("article", { name: /Shadow of Mordor/ });
     expect(card.textContent).toContain(XSS_IMG);
     expect(card.textContent).toContain(XSS_SCRIPT);
-    expect(document.querySelectorAll("img, script, iframe, object, embed")).toHaveLength(0);
+    expect(document.querySelectorAll("main img, main script, main iframe, main object, main embed")).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
     unmount();
 
@@ -164,7 +164,7 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     });
     expect(document.body.textContent).toContain(`${XSS_IMG} note`);
     expect(document.body.textContent).toContain(`${XSS_IMG} detail`);
-    expect(document.querySelectorAll("img, script, iframe, object, embed")).toHaveLength(0);
+    expect(document.querySelectorAll("main img, main script, main iframe, main object, main embed")).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
   });
 
@@ -182,7 +182,7 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     renderApp();
     await screen.findByRole("alert");
     expect(document.body.textContent).toContain(XSS_SCRIPT);
-    expect(document.querySelectorAll("img, script")).toHaveLength(0);
+    expect(document.querySelectorAll("main img, main script")).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
   });
 });

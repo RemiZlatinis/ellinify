@@ -157,7 +157,7 @@ describe("design tokens and shared files", () => {
       "public/brand/favicon.svg",
       "public/brand/favicon-32.png",
       "public/brand/apple-touch-icon.png",
-      "public/brand/logo-mark.svg",
+      "public/brand/logo-mark.png",
     ]) {
       expect(existsSync(join(websiteRoot, asset))).toBe(true);
     }
@@ -223,9 +223,8 @@ describe("design tokens and shared files", () => {
     }
 
     const logo = read("src/components/Logo.astro");
-    expect(logo).toContain("viewBox=\"0 0 1024 1024\"");
-    expect(logo).toContain("#F2EDE2");
-    expect(logo).toContain("#E6AE5C");
+    expect(logo).toContain("/brand/logo-mark.png");
+    expect(logo).toContain("alt={labelled");
 
     expect(read("src/components/Section.astro")).toContain("<section");
     expect(read("src/components/Prose.astro")).toContain("prose");

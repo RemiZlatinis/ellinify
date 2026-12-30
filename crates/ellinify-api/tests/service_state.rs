@@ -135,7 +135,10 @@ fn local_catalog_state_manual_override_and_open_paths() {
     let resolved_game = service
         .open_known_path(KnownPathKind::GameDir, Some(SOM))
         .unwrap();
-    assert_eq!(resolved_game, som_dir);
+    assert_eq!(
+        resolved_game.to_string_lossy(),
+        normalized_path_display(&som_dir)
+    );
     let err = service
         .open_known_path(KnownPathKind::BackupDir, Some(SOM))
         .unwrap_err();
@@ -278,7 +281,10 @@ fn overlay_install_check_reinstall_restore_both_games() {
         let backup_path = service
             .open_known_path(KnownPathKind::BackupDir, Some(game_id))
             .unwrap();
-        assert_eq!(backup_path, game_dir.join(BACKUP_DIR));
+        assert_eq!(
+            backup_path.to_string_lossy(),
+            normalized_path_display(&game_dir.join(BACKUP_DIR))
+        );
         assert!(backup_path.is_dir());
 
         // Reinstall is idempotent and emits done 100 again.
