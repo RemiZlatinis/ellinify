@@ -8,7 +8,7 @@ export type StatusPillTone = "neutral" | "info" | "success" | "warning" | "dange
 export const installStatusTone: Record<InstallStatus, StatusPillTone> = {
   not_installed: "neutral",
   installed: "success",
-  update_available: "info",
+  update_available: "warning",
   needs_repair: "warning",
   legacy_installed: "accent",
   backup_damaged: "danger",

@@ -61,6 +61,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const [updatingFolderGameId, setUpdatingFolderGameId] = useState<string | null>(null);
   const [pickingFolderGameId, setPickingFolderGameId] = useState<string | null>(null);
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [refreshingDetection, setRefreshingDetection] = useState(false);
   const [updatingAll, setUpdatingAll] = useState(false);
 
@@ -133,6 +134,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     return () => {
       disposed = true;
       mountedRef.current = false;
+      setCheckingUpdates(false);
       stateRequestSeqRef.current += 1;
       stateCommitSeqRef.current = stateRequestSeqRef.current;
       errorRequestSeqRef.current += 1;
@@ -222,11 +224,15 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       try {
         const view = await load();
         // Cached state is already on screen; refresh catalog and detection in the background
-        // without blocking the UI or disabling actions.
+        // without blocking the UI or disabling actions. This is the startup update check:
+        // a newer catalog flips installed mods to update_available.
         if (cancelled || view.catalog.source !== "cache") return;
-        void loadState({ refreshCatalog: true, refreshDetection: true }, true).catch(
-          () => undefined,
-        );
+        setCheckingUpdates(true);
+        void loadState({ refreshCatalog: true, refreshDetection: true }, true)
+          .catch(() => undefined)
+          .finally(() => {
+            if (mountedRef.current) setCheckingUpdates(false);
+          });
       } catch {
         // Initial load already recorded the error state.
       }
@@ -638,6 +644,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       updatingFolderGameId,
       pickingFolderGameId,
       refreshingCatalog,
+      checkingUpdates,
       refreshingDetection,
       updatingAll,
       busy,
@@ -656,6 +663,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       updatingFolderGameId,
       pickingFolderGameId,
       refreshingCatalog,
+      checkingUpdates,
       refreshingDetection,
       updatingAll,
       busy,

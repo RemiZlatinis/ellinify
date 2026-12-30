@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, FolderOpen, RefreshCw } from "lucide-react";
+import { CircleArrowUp, Download, FolderOpen, RefreshCw } from "lucide-react";
 import { Alert, Button, Card, CodeText, ProgressBar, StatusPill } from "@/components/ui";
 import { el } from "@/i18n/el";
 import type { ApiError, GameView, InstallStatus } from "@/lib/contracts";
+import { gameArtFor } from "@/lib/gameArt";
 import { normalizeApiError } from "@/lib/errors";
 import { useApp } from "@/state";
 import { libraryCopy } from "./copy";
@@ -162,6 +163,8 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
     !selectedCandidate?.valid || (busy && !candidateLoading);
 
   const primaryAction = primaryActionFor(installStatus);
+  const art = gameArtFor(game);
+  const installedVersion = mod?.installState.installedVersion ?? null;
 
   const locationActions =
     locationStatus === "ok" || hasManual ? (
@@ -199,12 +202,34 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
       className="library-card"
       padding="lg"
     >
+      {art ? (
+        <div className="library-card__banner">
+          <img className="library-card__art" src={art} alt="" aria-hidden="true" />
+          <StatusPill className="library-card__banner-status" status={installStatus}>
+            {el.status.install[installStatus]}
+          </StatusPill>
+          {installStatus === "update_available" ? (
+            <span className="library-card__update-badge">
+              <CircleArrowUp size={14} aria-hidden="true" />
+              {libraryCopy.updateBadge(mod?.version ?? "")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="library-card__body">
       <div className="library-card__header">
         <div className="library-card__heading">
           <h2 className="library-card__title">{title}</h2>
           <p className="library-card__summary">{game.summaryEl}</p>
+          {installedVersion !== null && installStatus !== "update_available" ? (
+            <p className="library-card__version">
+              {libraryCopy.installedVersionLine(installedVersion)}
+            </p>
+          ) : null}
         </div>
-        <StatusPill status={installStatus}>{el.status.install[installStatus]}</StatusPill>
+        {art ? null : (
+          <StatusPill status={installStatus}>{el.status.install[installStatus]}</StatusPill>
+        )}
       </div>
 
       <div className="library-card__location">
@@ -394,6 +419,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
             </Button>
           ) : null}
         </div>
+      </div>
       </div>
     </Card>
   );

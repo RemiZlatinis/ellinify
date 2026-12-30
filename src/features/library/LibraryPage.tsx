@@ -31,6 +31,7 @@ function LibrarySkeleton() {
       <p className="library-skeleton__label">{libraryCopy.loading}</p>
       {[0, 1].map((index) => (
         <Card key={index} className="library-card library-skeleton__card">
+          <Skeleton className="library-skeleton__banner" height={124} />
           <div className="library-card__header">
             <div className="library-card__heading">
               <Skeleton width="55%" height={20} />
@@ -95,6 +96,7 @@ function LibraryScreen({ onOpenGame }: LibraryPageProps) {
     refreshCatalog,
     refreshDetection,
     refreshingCatalog,
+    checkingUpdates,
     refreshingDetection,
     updateAll,
     updatingAll,
@@ -141,9 +143,17 @@ function LibraryScreen({ onOpenGame }: LibraryPageProps) {
 
   const handleHeaderRefresh = async () => {
     setRefreshFailed(false);
-    try {
-      await refreshDetection();
-    } catch {
+    setCatalogActionError(null);
+    // «Έλεγχος ξανά» re-checks folders and the catalog, so translation
+    // updates from the server also show up without restarting the app.
+    const [catalogResult, detectionResult] = await Promise.allSettled([
+      refreshCatalog(),
+      refreshDetection(),
+    ]);
+    if (catalogResult.status === "rejected") {
+      setCatalogActionError(normalizeApiError(catalogResult.reason));
+    }
+    if (detectionResult.status === "rejected") {
       setRefreshFailed(true);
     }
   };
@@ -208,6 +218,11 @@ function LibraryScreen({ onOpenGame }: LibraryPageProps) {
           <p>{libraryCopy.subtitle}</p>
         </div>
         <div className="library-header__actions">
+          {checkingUpdates ? (
+            <StatusPill tone="info" dot={false} role="status">
+              {libraryCopy.checkingUpdates}
+            </StatusPill>
+          ) : null}
           {catalog?.source === "cache" ? (
             <StatusPill tone="neutral" dot={false}>
               {el.status.catalogSource.cache}

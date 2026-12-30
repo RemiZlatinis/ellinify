@@ -100,6 +100,9 @@ describe("LibraryPage loading and catalog states", () => {
     });
 
     const somCard = await findCard(/Shadow of Mordor/);
+    const bannerImg = somCard.querySelector("img.library-card__art");
+    expect(bannerImg).not.toBeNull();
+    expect(bannerImg?.getAttribute("src")).toBeTruthy();
     expect(within(somCard).getByRole("heading", { level: 2, name: /Shadow of Mordor/ })).toBeInTheDocument();
     expect(
       within(somCard).getByText("Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam)."),
@@ -489,6 +492,64 @@ describe("LibraryPage status pills and actions", () => {
 });
 
 describe("LibraryPage updates", () => {
+  it("shows the startup update-check indicator while the cached catalog refreshes", async () => {
+    const base = await mockGetAppState();
+    const cached = clone(base);
+    cached.catalog = {
+      source: "cache",
+      fetchedAt: "2026-12-29T12:00:00Z",
+      stale: false,
+      error: null,
+    };
+    let resolveBackground!: (view: AppStateView) => void;
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: (opts) => {
+          if (opts?.refreshCatalog) {
+            return new Promise<AppStateView>((resolve) => {
+              resolveBackground = resolve;
+            });
+          }
+          return Promise.resolve(clone(cached));
+        },
+      }),
+    );
+
+    renderLibrary();
+    await findCard(/Shadow of Mordor/);
+    expect(await screen.findByText(libraryCopy.checkingUpdates)).toBeInTheDocument();
+
+    await act(async () => {
+      resolveBackground(clone(base));
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(libraryCopy.checkingUpdates)).not.toBeInTheDocument(),
+    );
+  });
+
+  it("refreshes the catalog together with detection from the header check button", async () => {
+    const base = await mockGetAppState();
+    const catalogSpy = vi.fn(async () => clone(base));
+    const detectionSpy = vi.fn(async () => clone(base));
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: async () => base,
+        refreshCatalog: catalogSpy,
+        refreshDetection: detectionSpy,
+      }),
+    );
+
+    const { user } = renderLibrary();
+    await findCard(/Shadow of Mordor/);
+    const header = document.querySelector<HTMLElement>(".library-header");
+    if (!header) throw new Error("missing header");
+    await user.click(within(header).getByRole("button", { name: el.common.checkAgain }));
+
+    await waitFor(() => expect(catalogSpy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(detectionSpy).toHaveBeenCalledTimes(1));
+  });
+
   it("shows the update banner with count and hides it when no updates exist", async () => {
     resetMock("default");
     const { unmount } = render(
@@ -506,6 +567,7 @@ describe("LibraryPage updates", () => {
     renderLibrary();
     const somCard = await findCard(/Shadow of Mordor/);
     expect(within(somCard).getByText(el.status.install.update_available)).toBeInTheDocument();
+    expect(within(somCard).getByText(libraryCopy.updateBadge("0.2.0"))).toBeInTheDocument();
     const banner = screen.getByRole("region", { name: libraryCopy.updatesRegion });
     expect(within(banner).getByText(libraryCopy.updatesAvailable(1))).toBeInTheDocument();
     expect(

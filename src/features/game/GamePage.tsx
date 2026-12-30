@@ -8,6 +8,7 @@ import type {
   RestoreResultView,
 } from "@/lib/contracts";
 import { describeError, type DescribedError } from "@/lib/errors";
+import { gameArtFor } from "@/lib/gameArt";
 import { AppStateContext, useGame } from "@/state";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ErrorNotice } from "./ErrorNotice";
@@ -334,10 +335,17 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
     mod.supportsArchiveMode && locationOk && ARCHIVE_STATUSES.has(status);
 
   const title = game.titleEl.trim() !== "" ? game.titleEl : game.title;
+  const art = gameArtFor(game);
 
   return (
     <section className="page game-page" aria-labelledby="game-title">
       {backButton}
+
+      {art ? (
+        <div className="game-hero">
+          <img className="game-hero__art" src={art} alt="" aria-hidden="true" />
+        </div>
+      ) : null}
 
       <header className="game-header">
         <div className="game-header__main">

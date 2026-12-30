@@ -59,6 +59,8 @@ export interface AppStateContextValue extends AppActions {
   updatingFolderGameId: string | null;
   pickingFolderGameId: string | null;
   refreshingCatalog: boolean;
+  /** Startup background catalog check; informational only, never blocks actions. */
+  checkingUpdates: boolean;
   refreshingDetection: boolean;
   updatingAll: boolean;
   busy: boolean;

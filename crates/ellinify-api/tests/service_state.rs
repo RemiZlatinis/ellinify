@@ -34,7 +34,7 @@ fn local_catalog_state_manual_override_and_open_paths() {
     assert_eq!(refreshed.games.len(), 2);
     assert_eq!(refreshed.catalog.source, CatalogSource::Remote);
     assert_eq!(state.app.name, "Ellinify");
-    assert_eq!(state.app.version, "0.1.5");
+    assert_eq!(state.app.version, "0.1.6");
     assert_eq!(state.app.subtitle_el, SUBTITLE_EL);
     assert_eq!(
         state.app.platform,

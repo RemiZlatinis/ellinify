@@ -17,7 +17,7 @@ Top-level permissions are `contents: read`; only the release job elevates to
 
 ## Versioning
 
-- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.5` (catalog mods are version `0.2.0`,
+- SemVer `MAJOR.MINOR.PATCH`; current app version is `0.1.6` (catalog mods are version `0.2.0`,
   maintained in their independent mod repositories).
 - The git tag is `vX.Y.Z` (for example `v0.1.4`) and must match the app version. There is no
   automatic version bump; the operator edits the version-bearing files together:

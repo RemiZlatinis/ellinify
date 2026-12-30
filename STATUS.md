@@ -1,6 +1,13 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.5` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.6` · catalog mods `0.2.0` (styles `full` + `subtitles`).
+
+**v0.1.6 — library grid + visible update check (2026-12-30):** games are now a card grid with
+bundled Steam banner artwork; the catalog is re-checked in the background at startup (visible
+«Έλεγχος ενημερώσεων…») and the header «Έλεγχος ξανά» now refreshes the catalog too, so available
+translation updates show immediately (amber pill + «Νέα έκδοση» badge + update-all banner).
+Bundled banners are fair-use identification art (`assets/games/NOTICE.md`). See
+[`evidence/release-0.1.6.md`](evidence/release-0.1.6.md).
 
 **v0.1.5 — refinement merge (2026-12-30, released):** reviewed and merged 30 refinement PRs
 (#2–#31) plus the theme-color refresh (#32): website accessibility/copy/JS, app dialog a11y,

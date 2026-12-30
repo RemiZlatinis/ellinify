@@ -140,8 +140,8 @@ describe("routes and configuration wiring", () => {
     expect(DOWNLOAD_COPY.note).toContain("Arch Linux (AUR)");
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
-    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.5_amd64.deb");
-    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.5_x64-setup.exe");
+    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.6_amd64.deb");
+    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.6_x64-setup.exe");
     expect(AUR_PACKAGE_URL).toBe("https://aur.archlinux.org/packages/ellinify-bin");
   });
 

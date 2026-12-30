@@ -19,6 +19,9 @@ export const libraryCopy = {
 
   refreshingDetection: "Έλεγχος φακέλων…",
   refreshFailed: "Δεν ολοκληρώθηκε ο έλεγχος. Δοκίμασε ξανά.",
+  checkingUpdates: "Έλεγχος ενημερώσεων…",
+  updateBadge: (version: string) => `Νέα έκδοση ${version}`,
+  installedVersionLine: (version: string) => `Εγκατεστημένη μετάφραση: ${version}`,
 
   updatesRegion: "Ενημερώσεις μεταφράσεων",
   updatesAvailable: (count: number) => `Διαθέσιμες ενημερώσεις: ${count}`,

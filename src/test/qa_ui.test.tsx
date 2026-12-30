@@ -153,7 +153,12 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     const card = await screen.findByRole("article", { name: /Shadow of Mordor/ });
     expect(card.textContent).toContain(XSS_IMG);
     expect(card.textContent).toContain(XSS_SCRIPT);
-    expect(document.querySelectorAll("main img, main script, main iframe, main object, main embed")).toHaveLength(0);
+    // Decorative bundled game banners (.library-card__art) are static app assets, not catalog input.
+    expect(
+      document.querySelectorAll(
+        "main img:not(.library-card__art):not(.game-hero__art), main script, main iframe, main object, main embed",
+      ),
+    ).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
     unmount();
 
@@ -164,7 +169,12 @@ describe("QA: catalog text is escaped (XSS vectors)", () => {
     });
     expect(document.body.textContent).toContain(`${XSS_IMG} note`);
     expect(document.body.textContent).toContain(`${XSS_IMG} detail`);
-    expect(document.querySelectorAll("main img, main script, main iframe, main object, main embed")).toHaveLength(0);
+    // Decorative bundled game banners (.library-card__art) are static app assets, not catalog input.
+    expect(
+      document.querySelectorAll(
+        "main img:not(.library-card__art):not(.game-hero__art), main script, main iframe, main object, main embed",
+      ),
+    ).toHaveLength(0);
     expect((window as unknown as { __xss?: unknown }).__xss).toBeUndefined();
   });
 
