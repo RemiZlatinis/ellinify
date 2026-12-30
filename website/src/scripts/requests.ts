@@ -71,10 +71,10 @@ export function isValidSteamUrl(raw: string): boolean {
   }
   if (parsed.protocol !== "https:") return false;
   if (parsed.username.length > 0 || parsed.password.length > 0) return false;
+  if (parsed.port.length > 0) return false;
   const host = parsed.hostname.toLowerCase();
-  if (host !== "steampowered.com" && !host.endsWith(".steampowered.com")) return false;
-  if (parsed.pathname.length <= 1) return false;
-  return true;
+  if (host !== "steampowered.com" && host !== "store.steampowered.com") return false;
+  return /^\/app\/\d+(?:\/|$)/.test(parsed.pathname);
 }
 
 export function validateRequestForm(input: RequestFormInput): ValidationResult {

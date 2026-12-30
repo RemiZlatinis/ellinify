@@ -10,89 +10,95 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
 <form
   id="request-form"
   class="request-form"
-  aria-labelledby="heading-form"
   data-request-form
+  aria-labelledby="heading-form"
   data-github-url={GITHUB_URL}
   data-template-url={templateIssueUrl}
-  novalidate
 >
-  <div class="field">
-    <label for="request-game-title">Τίτλος παιχνιδιού</label>
-    <input
-      id="request-game-title"
-      name="gameTitle"
-      type="text"
-      required
-      minlength="2"
-      maxlength="120"
-      autocomplete="off"
-      placeholder="π.χ. Batman: Arkham Asylum"
-      aria-describedby="request-game-title-error"
-      data-field="gameTitle"
-    />
-    <p id="request-game-title-error" class="field-error" role="alert" data-error-for="gameTitle" hidden></p>
+  <div class="request-enhanced" data-request-enhanced hidden>
+    <div class="field">
+      <label for="request-game-title">Τίτλος παιχνιδιού</label>
+      <input
+        id="request-game-title"
+        name="gameTitle"
+        type="text"
+        required
+        minlength="2"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="π.χ. Batman: Arkham Asylum"
+        aria-describedby="request-game-title-error"
+        data-field="gameTitle"
+      />
+      <p id="request-game-title-error" class="field-error" data-error-for="gameTitle" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="request-steam-url">Σύνδεσμος Steam</label>
+      <input
+        id="request-steam-url"
+        name="steamUrl"
+        type="url"
+        required
+        inputmode="url"
+        autocomplete="url"
+        placeholder="https://store.steampowered.com/app/..."
+        aria-describedby="request-steam-hint request-steam-url-error"
+        data-field="steamUrl"
+      />
+      <p id="request-steam-hint" class="field-hint">
+        Αντίγραψε τη διεύθυνση από τη σελίδα του παιχνιδιού στο Steam.
+      </p>
+      <p id="request-steam-url-error" class="field-error" data-error-for="steamUrl" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="request-notes">Σημειώσεις (προαιρετικό)</label>
+      <textarea
+        id="request-notes"
+        name="notes"
+        rows="5"
+        maxlength="1000"
+        placeholder="Πες μας ό,τι βοηθά: γλώσσα, έκδοση, αν ξέρεις ότι υπάρχει μετάφραση, πόσο μεγάλο είναι το κείμενο."
+        aria-describedby="request-notes-error"
+        data-field="notes"></textarea>
+      <p id="request-notes-error" class="field-error" data-error-for="notes" hidden></p>
+    </div>
+
+    <div class="request-actions">
+      <Button id="request-open-github" href={templateIssueUrl} external variant="primary">
+        <Icon name="github" size={18} />
+        Άνοιγμα αιτήματος στο GitHub
+        <span class="visually-hidden"> (ανοίγει σε νέα καρτέλα)</span>
+      </Button>
+      <Button id="request-copy" type="button" variant="secondary">
+        <Icon name="copy" size={18} />
+        Αντιγραφή κειμένου
+      </Button>
+    </div>
+
+    <p
+      class="request-status"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-request-status
+    ></p>
+
+    <div class="field">
+      <label for="request-preview">Προεπισκόπηση αιτήματος</label>
+      <textarea
+        id="request-preview"
+        class="request-preview"
+        name="preview"
+        rows="10"
+        readonly
+        placeholder="Η προεπισκόπηση του αιτήματος θα εμφανιστεί εδώ."
+        data-request-preview></textarea>
+    </div>
   </div>
 
-  <div class="field">
-    <label for="request-steam-url">Σύνδεσμος Steam</label>
-    <input
-      id="request-steam-url"
-      name="steamUrl"
-      type="url"
-      required
-      inputmode="url"
-      autocomplete="url"
-      placeholder="https://store.steampowered.com/app/..."
-      aria-describedby="request-steam-hint request-steam-url-error"
-      data-field="steamUrl"
-    />
-    <p id="request-steam-hint" class="field-hint">
-      Αντίγραψε τη διεύθυνση από τη σελίδα του παιχνιδιού στο Steam.
-    </p>
-    <p id="request-steam-url-error" class="field-error" role="alert" data-error-for="steamUrl" hidden></p>
-  </div>
-
-  <div class="field">
-    <label for="request-notes">Σημειώσεις (προαιρετικό)</label>
-    <textarea
-      id="request-notes"
-      name="notes"
-      rows="5"
-      maxlength="1000"
-      placeholder="Πες μας ό,τι βοηθά: γλώσσα, έκδοση, αν ξέρεις ότι υπάρχει μετάφραση, πόσο μεγάλο είναι το κείμενο."
-      aria-describedby="request-notes-error"
-      data-field="notes"></textarea>
-    <p id="request-notes-error" class="field-error" role="alert" data-error-for="notes" hidden></p>
-  </div>
-
-  <div class="request-actions">
-    <Button id="request-open-github" href={templateIssueUrl} external variant="primary">
-      <Icon name="github" size={18} />
-      Άνοιγμα αιτήματος στο GitHub
-      <span class="visually-hidden"> (ανοίγει σε νέα καρτέλα)</span>
-    </Button>
-    <Button id="request-copy" type="button" variant="secondary">
-      <Icon name="copy" size={18} />
-      Αντιγραφή κειμένου
-    </Button>
-  </div>
-
-  <p class="request-status" role="status" aria-live="polite" data-request-status></p>
-
-  <div class="field">
-    <label for="request-preview">Προεπισκόπηση αιτήματος</label>
-    <textarea
-      id="request-preview"
-      class="request-preview"
-      name="preview"
-      rows="10"
-      readonly
-      aria-describedby="request-privacy"
-      placeholder="Η προεπισκόπηση του αιτήματος θα εμφανιστεί εδώ."
-      data-request-preview></textarea>
-  </div>
-
-  <p id="request-privacy" class="request-privacy">
+  <p class="request-privacy">
     Το αίτημα γίνεται δημόσιο θέμα στο GitHub. Μη βάλεις προσωπικά δεδομένα.
   </p>
 
@@ -105,7 +111,6 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
       <p>
         <a href={templateIssueUrl} target="_blank" rel="noopener noreferrer">
           Άνοιγμα φόρμας αιτήματος στο GitHub
-          <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
         </a>
       </p>
     </div>
@@ -113,163 +118,8 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
 </form>
 
 <script>
-  import {
-    buildIssueTemplateUrl,
-    buildIssueText,
-    buildIssueUrl,
-    validateRequestForm,
-  } from "../scripts/requests";
-
-  const STATUS_READY =
-    "Το αίτημα ετοιμάστηκε. Πάτα «Άνοιγμα αιτήματος στο GitHub» για να το στείλεις.";
-  const STATUS_COPY_OK = "Το κείμενο αντιγράφηκε. Επικόλλησέ το στο GitHub.";
-  const STATUS_COPY_FAIL =
-    "Δεν έγινε αντιγραφή. Διάλεξε όλο το κείμενο και αντίγραψέ το μόνος σου.";
-
-  const form = document.querySelector<HTMLFormElement>("[data-request-form]");
-
-  if (form) {
-    const gameTitle = form.querySelector<HTMLInputElement>('input[name="gameTitle"]');
-    const steamUrl = form.querySelector<HTMLInputElement>('input[name="steamUrl"]');
-    const notes = form.querySelector<HTMLTextAreaElement>('textarea[name="notes"]');
-    const preview = form.querySelector<HTMLTextAreaElement>("[data-request-preview]");
-    const status = form.querySelector<HTMLElement>("[data-request-status]");
-    const openLink = form.querySelector<HTMLAnchorElement>("#request-open-github");
-    const copyButton = form.querySelector<HTMLButtonElement>("#request-copy");
-
-    if (gameTitle && steamUrl && notes && preview && status && openLink && copyButton) {
-      const githubUrl = form.dataset.githubUrl ?? "";
-      const fallbackUrl =
-        form.dataset.templateUrl || buildIssueTemplateUrl({ githubUrl: githubUrl || undefined });
-      let submitted = false;
-
-      const readInput = () => ({
-        gameTitle: gameTitle.value,
-        steamUrl: steamUrl.value,
-        notes: notes.value,
-      });
-
-      const fields = [
-        { name: "gameTitle", element: gameTitle },
-        { name: "steamUrl", element: steamUrl },
-        { name: "notes", element: notes },
-      ] as const;
-
-      const setFieldError = (name: string, message: string | undefined, show: boolean) => {
-        const errorEl = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
-        const inputEl = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-          `[data-field="${name}"]`,
-        );
-        const visible = Boolean(message) && show;
-        if (errorEl) {
-          const nextText = visible ? (message ?? "") : "";
-          if (errorEl.textContent !== nextText) errorEl.textContent = nextText;
-          errorEl.hidden = !visible;
-        }
-        if (inputEl) {
-          if (visible) inputEl.setAttribute("aria-invalid", "true");
-          else inputEl.removeAttribute("aria-invalid");
-        }
-      };
-
-      const render = (showErrors: boolean): boolean => {
-        const input = readInput();
-        const result = validateRequestForm(input);
-
-        for (const field of fields) {
-          const value = input[field.name].trim();
-          const show = showErrors || value.length > 0;
-          setFieldError(field.name, result.errors[field.name], show);
-        }
-
-        const hasAnyContent =
-          input.gameTitle.trim().length > 0 ||
-          input.steamUrl.trim().length > 0 ||
-          input.notes.trim().length > 0;
-        preview.value = hasAnyContent ? buildIssueText(input) : "";
-
-        if (result.ok) {
-          openLink.href = buildIssueUrl(input, { githubUrl: githubUrl || undefined });
-          status.textContent = STATUS_READY;
-        } else {
-          openLink.href = fallbackUrl;
-          status.textContent = "";
-        }
-
-        return result.ok;
-      };
-
-      const focusFirstInvalid = () => {
-        const result = validateRequestForm(readInput());
-        const first = fields.find((field) => Boolean(result.errors[field.name]));
-        first?.element.focus();
-      };
-
-      const copyText = async (text: string): Promise<boolean> => {
-        try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text);
-            return true;
-          }
-        } catch {
-          // fall through to the selection fallback
-        }
-        try {
-          preview.focus();
-          preview.select();
-          return typeof document.execCommand === "function" && document.execCommand("copy");
-        } catch {
-          return false;
-        }
-      };
-
-      form.addEventListener("input", () => {
-        render(submitted);
-      });
-
-      for (const field of fields) {
-        field.element.addEventListener("blur", () => {
-          const result = validateRequestForm(readInput());
-          setFieldError(
-            field.name,
-            result.errors[field.name],
-            submitted || field.element.value.trim().length > 0,
-          );
-        });
-      }
-
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        submitted = true;
-        if (!render(true)) {
-          focusFirstInvalid();
-          return;
-        }
-        const input = readInput();
-        const url = buildIssueUrl(input, { githubUrl: githubUrl || undefined });
-        window.open(url, "_blank", "noopener,noreferrer");
-      });
-
-      openLink.addEventListener("click", (event) => {
-        submitted = true;
-        if (!render(true)) {
-          event.preventDefault();
-          focusFirstInvalid();
-        }
-      });
-
-      copyButton.addEventListener("click", async () => {
-        submitted = true;
-        if (!render(true)) {
-          focusFirstInvalid();
-          return;
-        }
-        const text = buildIssueText(readInput());
-        const copied = await copyText(text);
-        status.textContent = copied ? STATUS_COPY_OK : STATUS_COPY_FAIL;
-      });
-    }
-  }
+  import { enhanceRequestForm } from "../scripts/request-form";
+  enhanceRequestForm(document.querySelector<HTMLFormElement>("[data-request-form]"));
 </script>
 
 <style>
@@ -281,6 +131,10 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     background: var(--color-surface);
+  }
+
+  .request-enhanced[hidden] {
+    display: none;
   }
 
   .field {
@@ -299,7 +153,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .field textarea {
     width: 100%;
     padding: 0.7rem 0.85rem;
-    border: 1px solid var(--color-control-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-bg);
     color: var(--color-text);
@@ -314,7 +168,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   .field input::placeholder,
   .field textarea::placeholder {
     color: var(--color-muted);
-    opacity: 0.8;
+    opacity: 0.72;
   }
 
   .field input:hover,
@@ -366,6 +220,14 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
     color: var(--color-accent-text);
     font-size: 0.92rem;
     font-weight: 500;
+  }
+
+  .request-status[data-state="error"] {
+    color: var(--color-danger);
+  }
+
+  .request-status[data-state="success"] {
+    color: var(--color-success);
   }
 
   .request-status:empty {

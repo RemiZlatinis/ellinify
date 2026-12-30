@@ -62,54 +62,8 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
 </header>
 
 <script>
-  const header = document.querySelector<HTMLElement>("[data-site-header]");
-  const toggle = header?.querySelector<HTMLButtonElement>("[data-nav-toggle]");
-  const nav = header?.querySelector<HTMLElement>("[data-site-nav]");
-
-  if (header && toggle && nav) {
-    header.dataset.menuReady = "true";
-    const labelOpen = toggle.dataset.labelOpen ?? "Άνοιγμα μενού";
-    const labelClose = toggle.dataset.labelClose ?? "Κλείσιμο μενού";
-
-    const setOpen = (open: boolean) => {
-      header.classList.toggle("is-open", open);
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? labelClose : labelOpen);
-    };
-
-    setOpen(false);
-
-    toggle.addEventListener("click", () => {
-      setOpen(!header.classList.contains("is-open"));
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && header.classList.contains("is-open")) {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-
-    document.addEventListener("pointerdown", (event) => {
-      if (!header.classList.contains("is-open")) return;
-      if (!(event.target instanceof Node) || !header.contains(event.target)) setOpen(false);
-    });
-
-    header.addEventListener("focusout", (event) => {
-      if (!header.classList.contains("is-open")) return;
-      const next = event.relatedTarget;
-      if (next instanceof Node && !header.contains(next)) setOpen(false);
-    });
-
-    nav.addEventListener("click", (event) => {
-      if ((event.target as HTMLElement | null)?.closest("a")) setOpen(false);
-    });
-
-    const desktop = window.matchMedia("(min-width: 860px)");
-    desktop.addEventListener("change", (event) => {
-      if (event.matches) setOpen(false);
-    });
-  }
+  import { enhanceSiteHeader } from "../scripts/header";
+  enhanceSiteHeader(document.querySelector<HTMLElement>("[data-site-header]"));
 </script>
 
 <style>
@@ -164,7 +118,7 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid var(--color-control-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-text);
@@ -306,7 +260,10 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
       min-height: 4.5rem;
     }
 
-    .nav-toggle,
+    .nav-toggle {
+      display: none;
+    }
+
     .site-header[data-menu-ready="true"] .nav-toggle {
       display: none;
     }
