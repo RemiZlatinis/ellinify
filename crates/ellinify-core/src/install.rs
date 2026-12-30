@@ -1429,9 +1429,16 @@ fn install_overlay_impl(
                     item.status != CheckItemStatus::Fail || item.id == "overlay_foreign"
                 });
             if !only_kept_foreign {
-                return Err(CoreError::install_failed(
-                    "post-install verification check failed",
-                ));
+                let failed: Vec<&str> = check
+                    .items
+                    .iter()
+                    .filter(|item| item.status == CheckItemStatus::Fail)
+                    .map(|item| item.id.as_str())
+                    .collect();
+                return Err(CoreError::install_failed(format!(
+                    "post-install verification check failed: {}",
+                    failed.join(", ")
+                )));
             }
         }
         Ok(InstallReport {
@@ -1660,7 +1667,13 @@ pub fn check_overlay_with_style(
             } else {
                 let (rest_current, marker_count) = strip_marker_lines(current);
                 let (rest_original, _) = strip_marker_lines(original);
-                marker_count > 0 && rest_current == rest_original
+                // Appending the marker to an unterminated last line adds CRLF;
+                // strip_marker_lines leaves that boundary CRLF behind.
+                let matched_original = rest_current == rest_original
+                    || (!rest_original.is_empty()
+                        && !rest_original.ends_with(b"\n")
+                        && rest_current == [rest_original.as_slice(), b"\r\n"].concat());
+                marker_count > 0 && matched_original
             }
         }
         _ => false,

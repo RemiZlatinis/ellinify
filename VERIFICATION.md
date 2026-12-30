@@ -103,9 +103,9 @@ re-run passed 21/21.
 
 - **Linux AppImage built and tested natively** (after the 21-step gate):
   `release/Ellinify_0.1.0_amd64.AppImage` (gitignored delivery copy of
-  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,434,040` B
+  `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`), size `90,438,136` B
   (~86.24 MiB), SHA-256
-  `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`, max glibc symbol
+  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc symbol
   `GLIBC_2.39`. `release/SHA256SUMS` holds the checksum. Build commands:
   `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
   `bun run tauri build --bundles appimage`. Unsigned.
@@ -225,4 +225,4 @@ harness, then the aggregate `bun run check`; it stops the server and cleans `tar
 
 ## Redesign addendum (2026-12-30)
 
-Dark "Aegean Night" redesign applied to app and website with new Nano Banana 3 logo (see `evidence/appimage-release.md` addendum, `evidence/D1.md`, `evidence/D2.md`, `evidence/logo-banana3.md`, `docs/logo-banana3.md`). Final AppImage: 90,434,040 B, sha256 `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`; uploaded to v0.1.0 release. Gates after redesign: app typecheck/build pass, UI 338 tests pass, website typecheck/build/verify_site/69 tests pass, scripts 61 tests pass; cargo suite unchanged (275 tests pass). Native Xvfb smoke + «Ενημέρωση όλων» re-verified on the rebuilt AppImage.
+Dark "Aegean Night" redesign applied to app and website with new Nano Banana 3 logo (see `evidence/appimage-release.md` addendum, `evidence/D1.md`, `evidence/D2.md`, `evidence/logo-banana3.md`, `docs/logo-banana3.md`). Final AppImage: 90,438,136 B, sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`; uploaded to v0.1.0 release. Gates after redesign: app typecheck/build pass, UI 338 tests pass, website typecheck/build/verify_site/69 tests pass, scripts 61 tests pass; cargo suite unchanged (275 tests pass). Native Xvfb smoke + «Ενημέρωση όλων» re-verified on the rebuilt AppImage.

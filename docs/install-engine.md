@@ -241,7 +241,7 @@ Nine contract items (ids are stable; labels in `ellinify-api::messages_el`):
 | `archcfg_line` | marker is active at canonical position exactly once |
 | `archcfg_crlf` | config has no LF-only lines |
 | `archcfg_original_match` | backup config exists and matches manifest `original_sha256` and backed-up entry hash |
-| `config_matches_manifest` | current config hash equals `installed_sha256` and stripping marker(s) from current equals stripping marker(s) from original |
+| `config_matches_manifest` | current config hash equals `installed_sha256` and stripping marker(s) from current equals stripping marker(s) from original (allowing the one boundary `\r\n` added when the original last line had no newline) |
 | `style` | installed manifest style matches the requested/expected style (check with no requested style expects the manifest's own style; defaults to first style if manifest omitted it) |
 
 The API `check` report item count for a healthy v0.2.0 overlay install is 9 (this includes the

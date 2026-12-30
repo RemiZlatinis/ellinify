@@ -851,3 +851,42 @@ fn update_preserves_installed_style_unless_explicitly_changed() {
     .unwrap_err();
     assert_eq!(unknown.code(), "MOD_STYLE_UNKNOWN");
 }
+
+#[test]
+fn installs_with_crlf_config_missing_final_newline() {
+    let cases: [(&str, &[u8], &[u8]); 3] = [
+        (
+            testkit::SOM_GAME_ID,
+            b"..\\global.arch05\r\n..\\Game",
+            b"..\\global.arch05\r\n..\\Game\r\n..\\el_overlay\r\n",
+        ),
+        (
+            testkit::SOW_GAME_ID,
+            b"..\\Game\r\n..\\HotChunk.Arch06",
+            b"..\\Game\r\n..\\HotChunk.Arch06\r\n..\\el_overlay\r\n",
+        ),
+        (
+            testkit::SOW_GAME_ID,
+            b"..\\Game\r\n..\\HotChunk.Arch06\r\n..\\HighMip.Arch06",
+            b"..\\Game\r\n..\\HotChunk.Arch06\r\n..\\el_overlay\r\n..\\HighMip.Arch06",
+        ),
+    ];
+    for (game_id, stock, expected) in cases {
+        let fx = fixture_for(game_id);
+        testkit::write_archcfg(&fx.game_dir, stock);
+        let report = install_overlay(&fx.game_dir, &fx.game, &fx.mod_, &fx.payload_dir)
+            .unwrap_or_else(|error| panic!("{game_id} {:?}: {error:?}", stock));
+        assert_eq!(report.outcome, InstallOutcome::Installed);
+        assert!(report.check.ok, "{game_id}: {:?}", report.check);
+        assert_eq!(fs::read(fx.game_dir.join(ARCHCFG_REL)).unwrap(), expected);
+        let state = detect_install_state(&fx.game_dir, &fx.game, testkit::MOD_ID);
+        assert_eq!(state.status, InstallStatus::Installed, "{game_id}");
+        assert!(state.check.is_some_and(|check| check.ok));
+        let restored = ellinify_core::install::restore_overlay(&fx.game_dir, &fx.game).unwrap();
+        assert_eq!(
+            restored.outcome,
+            ellinify_core::types::RestoreOutcome::Restored
+        );
+        assert_eq!(fs::read(fx.game_dir.join(ARCHCFG_REL)).unwrap(), stock);
+    }
+}
