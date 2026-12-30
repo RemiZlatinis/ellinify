@@ -6,13 +6,14 @@ import { parseHTML } from "linkedom";
 export const REQUIRED_PAGES = [
   { route: "/", file: "index.html" },
   { route: "/games/", file: "games/index.html" },
+  { route: "/download/", file: "download/index.html" },
   { route: "/safety/", file: "safety/index.html" },
   { route: "/requests/", file: "requests/index.html" },
   { route: "/credits/", file: "credits/index.html" },
   { route: "/404", file: "404.html" },
 ] as const;
 
-export const KNOWN_ROUTES = ["/", "/games/", "/safety/", "/requests/", "/credits/"] as const;
+export const KNOWN_ROUTES = ["/", "/games/", "/download/", "/safety/", "/requests/", "/credits/"] as const;
 
 export const REQUIRED_ASSETS = [
   "brand/og-image.png",
@@ -559,7 +560,7 @@ export function verifySite(options: VerifySiteOptions = {}): VerifyReport {
     }
     if (asset === "sitemap.xml") {
       const sitemap = readFileSync(assetPath, "utf8");
-      for (const route of ["/", "/games/", "/safety/", "/requests/", "/credits/"]) {
+      for (const route of ["/", "/games/", "/download/", "/safety/", "/requests/", "/credits/"]) {
         if (!sitemap.includes(`<loc>`) || !new RegExp(`<loc>https?://[^<]+${route.replace(/\//g, "\\/")}</loc>`).test(sitemap)) {
           errors.push(`sitemap.xml is missing route ${route}`);
         }

@@ -2,7 +2,14 @@ import type { APIRoute } from "astro";
 import { SITE_URL } from "../config";
 import { ROUTES } from "../content/site";
 
-const pages = [ROUTES.home, ROUTES.games, ROUTES.safety, ROUTES.requests, ROUTES.credits];
+const pages = [
+  ROUTES.home,
+  ROUTES.games,
+  ROUTES.download,
+  ROUTES.safety,
+  ROUTES.requests,
+  ROUTES.credits,
+];
 
 export const GET: APIRoute = () => {
   const urls = pages

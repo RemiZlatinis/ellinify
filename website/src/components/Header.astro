@@ -2,9 +2,11 @@
 import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
 import { APP_NAME, NAV_ITEMS, SITE_COPY } from "../config";
+import { ROUTES } from "../content/site";
 import { isNavActive } from "../lib/site";
 
 const currentPath = Astro.url.pathname;
+const downloadActive = isNavActive(currentPath, ROUTES.download);
 ---
 
 <header class="site-header" data-site-header>
@@ -45,7 +47,11 @@ const currentPath = Astro.url.pathname;
           })
         }
       </ul>
-      <a class="header-cta" href="/#download">
+      <a
+        class:list={["header-cta", downloadActive && "is-active"]}
+        href={ROUTES.download}
+        aria-current={downloadActive ? "page" : undefined}
+      >
         <Icon name="download" size={15} />
         Λήψη
       </a>
@@ -233,7 +239,8 @@ const currentPath = Astro.url.pathname;
       border-color 0.14s ease;
   }
 
-  .header-cta:hover {
+  .header-cta:hover,
+  .header-cta.is-active {
     background: var(--color-primary-hover);
     border-color: var(--color-primary-hover);
     color: var(--color-primary-on);

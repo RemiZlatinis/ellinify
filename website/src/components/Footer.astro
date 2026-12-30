@@ -3,12 +3,15 @@ import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
 import {
   APP_NAME,
+  AUR_PACKAGE_URL,
   GITHUB_URL,
   LICENSE_URL,
+  LINUX_DEB_DOWNLOAD_URL,
   LINUX_DOWNLOAD_URL,
   SITE_COPY,
   WINDOWS_DOWNLOAD_URL,
 } from "../config";
+import { ROUTES } from "../content/site";
 
 const year = new Date().getFullYear();
 ---
@@ -44,6 +47,12 @@ const year = new Date().getFullYear();
         </ul>
         <ul class="footer-list">
           <li>
+            <a href={ROUTES.download}>
+              <Icon name="download" size={15} />
+              {SITE_COPY.footer.downloads}
+            </a>
+          </li>
+          <li>
             <a href={WINDOWS_DOWNLOAD_URL}>
               <Icon name="windows" size={14} />
               {SITE_COPY.footer.downloadWindows}
@@ -53,6 +62,19 @@ const year = new Date().getFullYear();
             <a href={LINUX_DOWNLOAD_URL}>
               <Icon name="linux" size={15} />
               {SITE_COPY.footer.downloadLinux}
+            </a>
+          </li>
+          <li>
+            <a href={LINUX_DEB_DOWNLOAD_URL}>
+              <Icon name="download" size={15} />
+              {SITE_COPY.footer.downloadDeb}
+            </a>
+          </li>
+          <li>
+            <a href={AUR_PACKAGE_URL} rel="noopener noreferrer" target="_blank">
+              <Icon name="code" size={15} />
+              {SITE_COPY.footer.downloadAur}
+              <span class="visually-hidden"> ({SITE_COPY.externalLink})</span>
             </a>
           </li>
         </ul>

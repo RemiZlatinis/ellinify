@@ -44,7 +44,7 @@ describe("Vercel deployment config", () => {
 
   test("redirects legacy/short links", () => {
     const redirects = new Map(vercel.redirects.map((r) => [r.source, r]));
-    expect(redirects.get("/download")?.destination).toBe("/#download");
+    expect(redirects.get("/download")?.destination).toBe("/download/");
     expect(redirects.get("/github")?.destination).toBe("https://github.com/RemiZlatinis/ellinify");
     expect(redirects.get("/mods")?.destination).toBe("/games/");
   });

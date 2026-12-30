@@ -18,6 +18,7 @@ const readDist = (rel: string) => readFileSync(join(dist, rel), "utf8");
 const PAGES = [
   "index.html",
   "games/index.html",
+  "download/index.html",
   "safety/index.html",
   "requests/index.html",
   "credits/index.html",

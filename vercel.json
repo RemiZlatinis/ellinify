@@ -33,7 +33,7 @@
     }
   ],
   "redirects": [
-    { "source": "/download", "destination": "/#download", "permanent": false },
+    { "source": "/download", "destination": "/download/", "permanent": false },
     { "source": "/github", "destination": "https://github.com/RemiZlatinis/ellinify", "permanent": false },
     { "source": "/mods", "destination": "/games/", "permanent": true }
   ]

@@ -25,7 +25,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
     `src-tauri/Cargo.lock`)
   - AUR package: `packaging/aur/ellinify-bin/` (`pkgver`, `sha256sums`, `.SRCINFO`) is updated
     after the GitHub release is published — see [AUR package](#aur-package-ellinify-bin)
-  - `website/src/config.ts` (`WINDOWS_DOWNLOAD_URL` and `LINUX_DOWNLOAD_URL` asset names) and
+  - `website/src/config.ts` (`WINDOWS_DOWNLOAD_URL`, `LINUX_DOWNLOAD_URL`,
+    `LINUX_DEB_DOWNLOAD_URL` asset names; `SHA256SUMS_URL`) and
     `website/src/pages/index.astro` (`softwareVersion`)
   - `website/tests/content.test.ts` / `website/tests/foundation.test.ts` if they assert the
     asset file name
@@ -129,10 +130,13 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
   `evidence/appimage/`, `docs/screenshots/appimage-*.png`.
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
-and drafts them. Website download URLs live in `website/src/config.ts`: both
-`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.3_x64-setup.exe`) and `LINUX_DOWNLOAD_URL`
-(`Ellinify_0.1.3_amd64.AppImage`) point at the published `v0.1.3` release assets and are shown
-as buttons on the live website. Release workflow run
+and drafts them. Website download URLs live in `website/src/config.ts`:
+`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.3_x64-setup.exe`), `LINUX_DOWNLOAD_URL`
+(`Ellinify_0.1.3_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` (`Ellinify_0.1.3_amd64.deb`),
+`SHA256SUMS_URL`, and `AUR_PACKAGE_URL` (`ellinify-bin`). They are shown on the
+[`/download/`](https://ellinify.remiservices.uk/download/) page and in the smart platform
+selector on the hero/CTA (`DownloadButtons.astro` detects Windows/Linux in the browser, with a
+no-JS fallback showing all options). Release workflow run
 [52736943723](https://github.com/RemiZlatinis/ellinify/actions/runs/52736943723) built Linux +
 Windows bundles, ran the Windows smoke test, and drafted `v0.1.3`; published as Latest
 `2026-12-30T11:14:30Z`. Full details + asset hashes:
@@ -145,9 +149,10 @@ Published `v0.1.2` assets remain on their release page (see `evidence/release-0.
 
 The Arch User Repository package is `ellinify-bin` (`x86_64`), because AUR rules require the
 `-bin` suffix for prebuilt deliverables when sources are available; it provides/conflicts with
-`ellinify`. The canonical package files live in `packaging/aur/ellinify-bin/` and are copied
-verbatim into the AUR git repository (`ssh://aur@aur.archlinux.org/ellinify-bin.git`, branch
-`master`):
+`ellinify`. Published 2026-12-30 as `ellinify-bin 0.1.3-1` at
+<https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`). The canonical
+package files live in `packaging/aur/ellinify-bin/` and are copied verbatim into the AUR git
+repository (`ssh://aur@aur.archlinux.org/ellinify-bin.git`, branch `master`):
 
 - `PKGBUILD` — downloads the release `.deb` (`Ellinify_<pkgver>_amd64.deb`) and the tag `LICENSE`,
   verifies `sha256sums`, extracts the `.deb` `data.tar.gz` with `bsdtar`, installs `/usr` (binary
@@ -165,11 +170,13 @@ Details: [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md).
 `scripts/release/aur.test.ts` (part of `bun run test:scripts`) keeps the AUR files in sync with
 the app version, release URL, upstream `LICENSE` checksum and required 0BSD files.
 
-### One-time AUR setup
+### AUR publishing setup
 
 The AUR account `Remi` exists; the SSH public key saved in the AUR profile must match the private
 key used to push (multiple keys can be added on the AUR account page). AUR write access is SSH on
-port 22 only. From a machine/network that can reach port 22:
+port 22 only; if port 22 is blocked on the current network, use an SSH jump host/proxy that can
+reach it (the initial upload used `GIT_SSH_COMMAND='ssh -J main'`). From a machine/network that
+can reach port 22:
 
 ```fish
 git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/ellinify-bin.git
@@ -195,7 +202,8 @@ AUR package page. AUR only accepts pushes to `master`.
 4. Validate in Arch: `makepkg --nodeps` (or `makepkg -s`), `namcap PKGBUILD *.pkg.tar.zst`,
    `pkgctl license check`; from the repo root run `bun test scripts/release/aur.test.ts`.
 5. Copy the updated files into the AUR clone, commit (`Update to X.Y.Z`), and push.
-6. After the first AUR publish, add the AUR link/install note to README/website downloads.
+6. README/website downloads already link to `https://aur.archlinux.org/packages/ellinify-bin`;
+   keep the AUR URL/package name in sync if it changes.
 
 ## Unsigned builds (early-stage policy)
 
@@ -235,11 +243,11 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 
 - **Release v0.1.4+:** use the version bump checklist above; tag push triggers the workflow
   (Linux/Windows builds, Windows smoke, draft release), then review/publish manually.
-- **AUR package (`ellinify-bin`):** packaging files are ready and verified in an Arch container
-  (`packaging/aur/ellinify-bin/`, [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md)).
-  One-time operator step: push to `ssh://aur@aur.archlinux.org/ellinify-bin.git` from a machine
-  whose SSH key matches the AUR profile and that can reach port 22 (see
-  [AUR package](#aur-package-ellinify-bin)). After publish, add the AUR link to README/website.
+- **AUR package (`ellinify-bin`):** DONE — `ellinify-bin 0.1.3-1` published at
+  <https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`); packaging files
+  verified in an Arch container and kept in `packaging/aur/ellinify-bin/`
+  ([`../evidence/aur-packaging.md`](../evidence/aur-packaging.md)). Future releases: follow
+  [Updating the AUR package](#updating-the-aur-package-for-a-release).
 - **Release v0.1.3 (Windows readiness):** DONE — tag `v0.1.3` triggered release workflow run
   52736943723 (Linux `.deb`/`.rpm`/`.AppImage`, Windows Greek NSIS `.exe` with smoke test,
   `SHA256SUMS.txt`), published as Latest `2026-12-30T11:14:30Z`; live site verified with both

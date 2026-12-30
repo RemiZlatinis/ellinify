@@ -50,6 +50,14 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
   ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
   `release/` (gitignored). Το `v0.1.3` προσθέτει την ελληνική διεπαφή εγκαταστάτη, το κουμπί
   «Άνοιξε ως διαχειριστής», τη διόρθωση των Windows paths και το smoke test εγκατάστασης.
+- **Linux `.deb` (v0.1.3):**
+  [`Ellinify_0.1.3_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_amd64.deb)
+  (x86_64, για Debian/Ubuntu· χωρίς υπογραφή).
+- **Arch Linux (AUR):**
+  [`ellinify-bin`](https://aur.archlinux.org/packages/ellinify-bin) (`yay -S ellinify-bin` ή
+  `paru -S ellinify-bin`). Πακέτο prebuilt από το release `.deb`, συντηρείται από τον δημιουργό.
+- **Σελίδα λήψεων:** [`https://ellinify.remiservices.uk/download/`](https://ellinify.remiservices.uk/download/)
+  με έξυπνο επιλογέα πλατφόρμας (Windows, Linux AppImage, `.deb`, AUR).
 - **Windows installer (v0.1.3):**
   [`Ellinify_0.1.3_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.3/Ellinify_0.1.3_x64-setup.exe)
   (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο

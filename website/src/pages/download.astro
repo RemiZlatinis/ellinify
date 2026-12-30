@@ -1,0 +1,351 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import PageIntro from "../components/sections/PageIntro.astro";
+import DownloadButtons from "../components/sections/DownloadButtons.astro";
+import { DOWNLOAD_PAGE } from "../content/download";
+
+const pageDescription =
+  "Λήψεις του Ellinify για Windows και Linux: Windows installer, Linux AppImage, πακέτο .deb για Debian/Ubuntu και πακέτο ellinify-bin στο AUR για Arch Linux. Έλεγχος με SHA-256 και οδηγίες.";
+---
+
+<BaseLayout title={DOWNLOAD_PAGE.title} description={pageDescription}>
+  <PageIntro
+    eyebrow={DOWNLOAD_PAGE.eyebrow}
+    title={DOWNLOAD_PAGE.title}
+    lead={DOWNLOAD_PAGE.lead}
+  />
+
+  <Section labelledBy="download-picker-title">
+    <div class="download-picker">
+      <div class="download-picker-head">
+        <p class="eyebrow">{DOWNLOAD_PAGE.pickerEyebrow}</p>
+        <h2 id="download-picker-title">{DOWNLOAD_PAGE.pickerTitle}</h2>
+        <p class="lead">{DOWNLOAD_PAGE.pickerLead}</p>
+      </div>
+      <DownloadButtons idPrefix="download-page" note showAllLink={false} />
+    </div>
+  </Section>
+
+  <Section tone="surface" labelledBy="download-formats-title">
+    <div class="section-head">
+      <p class="eyebrow">{DOWNLOAD_PAGE.formatsEyebrow}</p>
+      <h2 id="download-formats-title">{DOWNLOAD_PAGE.formatsTitle}</h2>
+      <p class="lead section-lead">{DOWNLOAD_PAGE.formatsLead}</p>
+    </div>
+
+    <div class="format-grid">
+      {
+        DOWNLOAD_PAGE.formats.map((format) => (
+          <article class="format-card" id={`download-${format.id}`}>
+            <div class="format-card-head">
+              <span class="format-icon">
+                <Icon name={format.icon} size={20} />
+              </span>
+              <div>
+                <p class="format-tag">{format.tag}</p>
+                <h3>{format.title}</h3>
+              </div>
+            </div>
+            <p class="format-description">{format.description}</p>
+            <ul class="format-bullets">
+              {format.bullets.map((bullet) => (
+                <li>
+                  <span class="format-check">
+                    <Icon name="check" size={13} />
+                  </span>
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
+            {format.commands && (
+              <div class="format-commands">
+                {format.commands.map((command) => (
+                  <code>{command}</code>
+                ))}
+              </div>
+            )}
+            <div class="format-action">
+              <Button
+                href={format.actionHref}
+                variant={format.id === "windows" || format.id === "appimage" ? "primary" : "secondary"}
+                size="sm"
+                external={format.external}
+              >
+                <Icon name={format.icon} size={15} />
+                {format.actionLabel}
+                {format.external && <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>}
+              </Button>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section labelledBy="download-notes-title">
+    <div class="notes-layout">
+      <div class="notes-intro">
+        <p class="eyebrow">{DOWNLOAD_PAGE.notesEyebrow}</p>
+        <h2 id="download-notes-title">{DOWNLOAD_PAGE.notesTitle}</h2>
+        <p class="lead">{DOWNLOAD_PAGE.notesLead}</p>
+      </div>
+
+      <div class="notes-cards">
+        <article class="note-card">
+          <h3>
+            <Icon name="shield" size={18} />
+            {DOWNLOAD_PAGE.smartScreenHeading}
+          </h3>
+          <p>{DOWNLOAD_PAGE.smartScreenBody}</p>
+          <p class="note-contact">
+            <a href={DOWNLOAD_PAGE.contactHref}>{DOWNLOAD_PAGE.contactLabel}</a>
+          </p>
+        </article>
+
+        <article class="note-card">
+          <h3>
+            <Icon name="check" size={18} />
+            {DOWNLOAD_PAGE.checksumHeading}
+          </h3>
+          <p>{DOWNLOAD_PAGE.checksumBody}</p>
+          <pre><code>{DOWNLOAD_PAGE.checksumCommand}</code></pre>
+          <p class="note-link">
+            <a href={DOWNLOAD_PAGE.checksumLinkHref} rel="noopener noreferrer" target="_blank">
+              {DOWNLOAD_PAGE.checksumLinkLabel}
+              <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+            </a>
+          </p>
+        </article>
+
+        <article class="note-card note-card--wide">
+          <h3>
+            <Icon name="github" size={18} />
+            {DOWNLOAD_PAGE.releasesHeading}
+          </h3>
+          <p>{DOWNLOAD_PAGE.releasesBody}</p>
+          <p class="note-actions">
+            <Button href={DOWNLOAD_PAGE.releasesLinkHref} variant="secondary" size="sm" external>
+              {DOWNLOAD_PAGE.releasesLinkLabel}
+              <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+            </Button>
+            <Button href={DOWNLOAD_PAGE.sourceLinkHref} variant="ghost" size="sm" external>
+              {DOWNLOAD_PAGE.sourceLinkLabel}
+              <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+            </Button>
+          </p>
+        </article>
+      </div>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .download-picker {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2rem);
+    max-width: 860px;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .download-picker-head h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .download-picker-head .lead {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .section-head {
+    max-width: 62ch;
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+
+  .section-lead {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 1.02rem;
+  }
+
+  .format-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+
+  .format-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: clamp(1.25rem, 2.5vw, 1.6rem);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .format-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .format-card-head p {
+    margin: 0;
+  }
+
+  .format-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+  }
+
+  .format-tag {
+    color: var(--color-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .format-card h3 {
+    margin: 0.15rem 0 0;
+    font-size: clamp(1.3rem, 2vw, 1.45rem);
+  }
+
+  .format-description {
+    margin: 0;
+    color: var(--color-text-soft);
+    font-size: 0.94rem;
+    line-height: 1.65;
+  }
+
+  .format-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .format-bullets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+
+  .format-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.05rem;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .format-commands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .format-commands code {
+    font-size: 0.8rem;
+  }
+
+  .format-action {
+    margin-top: auto;
+    padding-top: 0.25rem;
+  }
+
+  .notes-layout {
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 2.75rem);
+    align-items: start;
+  }
+
+  .notes-intro .lead {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .notes-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .note-card {
+    min-width: 0;
+    padding: clamp(1.25rem, 2.8vw, 1.7rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .note-card--wide {
+    grid-column: 1 / -1;
+  }
+
+  .note-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.2rem, 1.8vw, 1.35rem);
+    color: var(--color-text);
+  }
+
+  .note-card h3 :global(svg) {
+    flex: none;
+    color: var(--color-primary);
+  }
+
+  .note-card p {
+    color: var(--color-text-soft);
+    font-size: 0.93rem;
+    line-height: 1.65;
+  }
+
+  .note-card pre {
+    margin: 0 0 0.85rem;
+  }
+
+  .note-contact,
+  .note-link {
+    margin: 0;
+  }
+
+  .note-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin: 1rem 0 0;
+  }
+
+  @media (min-width: 900px) {
+    .notes-layout {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+  }
+</style>

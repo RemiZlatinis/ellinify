@@ -3,14 +3,18 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   APP_NAME,
+  AUR_PACKAGE_NAME,
+  AUR_PACKAGE_URL,
   DEFAULT_LANGUAGE,
   DEFAULT_SITE_URL,
   GITHUB_URL,
   LANGUAGES,
+  LINUX_DEB_DOWNLOAD_URL,
   LINUX_DOWNLOAD_URL,
   LOCALE,
   NAV_ITEMS,
   OG_IMAGE_PATH,
+  SHA256SUMS_URL,
   SITE_COPY,
   SITE_URL,
   SUBTITLE_EL,
@@ -34,11 +38,17 @@ describe("site config", () => {
     expect(OG_IMAGE_PATH).toBe("/brand/og-image.png");
   });
 
-  test("download URLs point at GitHub Release assets", () => {
+  test("download URLs point at GitHub Release assets and AUR", () => {
     expect(WINDOWS_DOWNLOAD_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
     expect(LINUX_DOWNLOAD_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
+    expect(LINUX_DEB_DOWNLOAD_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
+    expect(SHA256SUMS_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
+    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.3_amd64.deb");
+    expect(SHA256SUMS_URL).toContain("SHA256SUMS.txt");
+    expect(AUR_PACKAGE_NAME).toBe("ellinify-bin");
+    expect(AUR_PACKAGE_URL).toBe("https://aur.archlinux.org/packages/ellinify-bin");
   });
 
   test("SITE_URL resolves from ELLINIFY_SITE_URL or fallback", () => {

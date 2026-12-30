@@ -1,52 +1,322 @@
 ---
 import Button from "../Button.astro";
 import Icon from "../Icon.astro";
-import { CONTACT_EMAIL, LINUX_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../../config";
+import {
+  AUR_PACKAGE_URL,
+  CONTACT_EMAIL,
+  LINUX_DEB_DOWNLOAD_URL,
+  LINUX_DOWNLOAD_URL,
+  WINDOWS_DOWNLOAD_URL,
+} from "../../config";
+import { DOWNLOAD_COPY } from "../../content/download";
+import { ROUTES } from "../../content/site";
 
 interface Props {
   size?: "md" | "sm";
   align?: "start" | "center";
   class?: string;
   note?: boolean;
+  idPrefix?: string;
+  showAllLink?: boolean;
 }
 
-const { size = "md", align = "start", class: className, note = false } = Astro.props;
+const {
+  size = "md",
+  align = "start",
+  class: className,
+  note = false,
+  idPrefix = "download",
+  showAllLink = true,
+} = Astro.props;
+
+const tabId = (platform: "windows" | "linux") => `${idPrefix}-tab-${platform}`;
+const panelId = (platform: "windows" | "linux") => `${idPrefix}-panel-${platform}`;
 ---
 
-<div class:list={["download-wrap", className]}>
-  <div class:list={["download-buttons", `download-buttons--${align}`]}>
-    <Button href={WINDOWS_DOWNLOAD_URL} variant="primary" size={size}>
-      <Icon name="windows" size={16} />
-      Λήψη για Windows
-    </Button>
-    <Button href={LINUX_DOWNLOAD_URL} variant="secondary" size={size}>
-      <Icon name="download" size={17} />
-      Λήψη για Linux
-    </Button>
+<div
+  class:list={["download-wrap", align === "center" && "download-wrap--center", className]}
+  data-smart-download
+  data-hint-windows={DOWNLOAD_COPY.hintWindows}
+  data-hint-linux={DOWNLOAD_COPY.hintLinux}
+  data-hint-other={DOWNLOAD_COPY.hintOther}
+>
+  <div class="smart-download-tabs" role="tablist" aria-label={DOWNLOAD_COPY.platformLabel} data-smart-tabs hidden>
+    <button
+      type="button"
+      class="smart-tab"
+      role="tab"
+      id={tabId("windows")}
+      aria-controls={panelId("windows")}
+      aria-selected="false"
+      tabindex="-1"
+      data-platform-tab="windows"
+    >
+      <Icon name="windows" size={15} />
+      {DOWNLOAD_COPY.tabs.windows}
+    </button>
+    <button
+      type="button"
+      class="smart-tab"
+      role="tab"
+      id={tabId("linux")}
+      aria-controls={panelId("linux")}
+      aria-selected="false"
+      tabindex="-1"
+      data-platform-tab="linux"
+    >
+      <Icon name="linux" size={15} />
+      {DOWNLOAD_COPY.tabs.linux}
+    </button>
   </div>
+
+  <p class="smart-download-hint" data-smart-hint aria-live="polite"></p>
+
+  <div
+    class="smart-panel"
+    id={panelId("windows")}
+    role="tabpanel"
+    aria-labelledby={tabId("windows")}
+    data-platform-panel="windows"
+  >
+    <div class:list={["download-buttons", `download-buttons--${align}`]}>
+      <Button href={WINDOWS_DOWNLOAD_URL} variant="primary" size={size}>
+        <Icon name="windows" size={16} />
+        {DOWNLOAD_COPY.windows.button}
+      </Button>
+    </div>
+    <p class="smart-platform-note">{DOWNLOAD_COPY.windows.note}</p>
+  </div>
+
+  <div
+    class="smart-panel"
+    id={panelId("linux")}
+    role="tabpanel"
+    aria-labelledby={tabId("linux")}
+    data-platform-panel="linux"
+  >
+    <div class:list={["download-buttons", `download-buttons--${align}`]}>
+      <Button href={LINUX_DOWNLOAD_URL} variant="primary" size={size}>
+        <Icon name="download" size={17} />
+        {DOWNLOAD_COPY.linux.appImage.button}
+      </Button>
+      <Button href={LINUX_DEB_DOWNLOAD_URL} variant="secondary" size={size}>
+        <Icon name="linux" size={16} />
+        {DOWNLOAD_COPY.linux.deb.button}
+      </Button>
+      <Button href={AUR_PACKAGE_URL} variant="secondary" size={size} external>
+        <Icon name="external" size={15} />
+        {DOWNLOAD_COPY.linux.aur.button}
+        <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
+      </Button>
+    </div>
+    <p class="smart-platform-note">
+      {DOWNLOAD_COPY.linux.note} — <code>{DOWNLOAD_COPY.linux.aur.command}</code>
+    </p>
+  </div>
+
+  {
+    showAllLink && (
+      <p class="download-all-link">
+        <a href={ROUTES.download}>{DOWNLOAD_COPY.allOptionsLink}</a>
+      </p>
+    )
+  }
+
   {
     note && (
       <p class="download-note">
-        Για Windows 10/11 (x64) και Linux AppImage (glibc ≥ 2.39).
+        {DOWNLOAD_COPY.note}
       </p>
     )
   }
   {
     note && (
       <p class="download-warning">
-        <strong>Νέο έργο — ανυπόγραφος installer:</strong> το Windows SmartScreen μπορεί να δείξει
-        προειδοποίηση. Πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Για απορίες
-        στείλε μήνυμα στο <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        <strong>{DOWNLOAD_COPY.warningStrong}</strong> {DOWNLOAD_COPY.warningBody}{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     )
   }
 </div>
 
+<script>
+  import { detectPlatform } from "../../scripts/download";
+
+  type Platform = "windows" | "linux";
+
+  const smartDownloads = document.querySelectorAll<HTMLElement>("[data-smart-download]");
+
+  for (const root of smartDownloads) {
+    const tabs = root.querySelector<HTMLElement>("[data-smart-tabs]");
+    const hint = root.querySelector<HTMLElement>("[data-smart-hint]");
+    if (!tabs) continue;
+
+    const tabButtons = [...tabs.querySelectorAll<HTMLButtonElement>("[data-platform-tab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-platform-panel]")];
+    if (tabButtons.length === 0 || panels.length === 0) continue;
+
+    root.dataset.smartReady = "true";
+    tabs.hidden = false;
+
+    const select = (platform: Platform, focus = false) => {
+      for (const tab of tabButtons) {
+        const active = tab.dataset.platformTab === platform;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        tab.classList.toggle("is-active", active);
+        if (active && focus) tab.focus();
+      }
+      for (const panel of panels) {
+        const active = panel.dataset.platformPanel === platform;
+        panel.hidden = !active;
+        panel.classList.toggle("is-active", active);
+      }
+    };
+
+    for (const tab of tabButtons) {
+      tab.addEventListener("click", () => {
+        select(tab.dataset.platformTab as Platform);
+      });
+      tab.addEventListener("keydown", (event) => {
+        const current = tabButtons.indexOf(tab);
+        let next = current;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+          next = (current + 1) % tabButtons.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+          next = (current - 1 + tabButtons.length) % tabButtons.length;
+        } else if (event.key === "Home") {
+          next = 0;
+        } else if (event.key === "End") {
+          next = tabButtons.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        const target = tabButtons[next];
+        if (target?.dataset.platformTab) select(target.dataset.platformTab as Platform, true);
+      });
+    }
+
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const detected = detectPlatform({
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      userAgentDataPlatform: nav.userAgentData?.platform ?? "",
+    });
+    const platform: Platform = detected === "linux" ? "linux" : "windows";
+    select(platform);
+    if (hint) {
+      hint.textContent =
+        detected === "windows"
+          ? root.dataset.hintWindows ?? ""
+          : detected === "linux"
+            ? root.dataset.hintLinux ?? ""
+            : root.dataset.hintOther ?? "";
+      hint.hidden = hint.textContent.length === 0;
+    }
+  }
+</script>
+
 <style>
   .download-wrap {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .download-wrap--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .smart-download-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .smart-download-tabs[hidden] {
+    display: none;
+  }
+
+  .smart-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.15rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      border-color 0.14s ease,
+      color 0.14s ease;
+  }
+
+  .smart-tab:hover {
+    color: var(--color-text);
+  }
+
+  .smart-tab.is-active,
+  .smart-tab[aria-selected="true"] {
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .smart-download-hint {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .smart-download-hint:empty,
+  .smart-download-hint[hidden] {
+    display: none;
+  }
+
+  .smart-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: inherit;
+    gap: 0.55rem;
+    width: 100%;
+  }
+
+  .download-wrap--center .smart-panel {
+    align-items: center;
+  }
+
+  .smart-panel[hidden] {
+    display: none;
+  }
+
+  .smart-platform-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  .smart-platform-note code {
+    font-size: 0.82rem;
   }
 
   .download-buttons {
@@ -54,6 +324,27 @@ const { size = "md", align = "start", class: className, note = false } = Astro.p
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  .download-buttons--center {
+    justify-content: center;
+  }
+
+  .download-all-link {
+    margin: 0.1rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .download-all-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    text-decoration: none;
+  }
+
+  .download-all-link a:hover {
+    text-decoration: underline;
   }
 
   .download-note {
@@ -80,13 +371,22 @@ const { size = "md", align = "start", class: className, note = false } = Astro.p
     text-decoration: underline;
   }
 
-  .download-buttons--center {
-    justify-content: center;
-  }
-
   @media (max-width: 420px) {
+    .smart-download-tabs {
+      width: 100%;
+    }
+
+    .smart-tab {
+      flex: 1;
+    }
+
     .download-buttons {
       flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .download-wrap--center .download-buttons {
       align-items: stretch;
     }
   }

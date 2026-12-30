@@ -45,11 +45,20 @@ Container packages: `base-devel`, `namcap`, `git`, `devtools`, `reuse`, runtime 
 - `bun test scripts/release/aur.test.ts`: 5 pass, 0 fail, 29 `expect()` calls.
 - `bun run test:scripts`: 74 pass, 0 fail, 740 `expect()` calls across 9 files.
 
-## Not verified / operator step
+## AUR publish
 
-- AUR push was not run from this container: AUR accepts SSH only on port 22 and outbound port 22
-  times out here; this container's `~/.ssh/id_ed25519.pub` does not match the SSH key saved in
-  the AUR account (`Remi`). Push from a machine/network with the matching private key (or add
-  the public key in the AUR account first).
+- Pushed `master` to `ssh://aur@aur.archlinux.org/ellinify-bin.git` on 2026-12-30: initial AUR
+  commit `d627801` (`Initial upload: ellinify-bin 0.1.3-1`), containing `PKGBUILD`, `.SRCINFO`,
+  `LICENSE`, `REUSE.toml`, `LICENSES/0BSD.txt`.
+- Direct outbound SSH port 22 is blocked from this container; the push used the configured SSH
+  jump host `main` (`GIT_SSH_COMMAND='ssh -J main'`). AUR auth check: `Welcome to AUR, Remi!`.
+- Verified live: `https://aur.archlinux.org/packages/ellinify-bin` shows
+  `Package Details: ellinify-bin 0.1.3-1`; AUR RPC
+  `https://aur.archlinux.org/rpc/v5/info?arg[]=ellinify-bin` returns `resultcount: 1`
+  (`ellinify-bin`); `https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=ellinify-bin`
+  returns the uploaded `PKGBUILD`.
+
+## Not verified
+
 - Interactive GUI use and installing a game on Arch were not exercised; only launch under Xvfb
   and package checks above.

@@ -3,11 +3,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseHTML } from "linkedom";
 import {
+  AUR_PACKAGE_URL,
   CONTACT_EMAIL,
   GITHUB_URL,
   LICENSE_URL,
+  LINUX_DEB_DOWNLOAD_URL,
   LINUX_DOWNLOAD_URL,
   NAV_ITEMS,
+  RELEASES_URL,
+  SHA256SUMS_URL,
   WINDOWS_DOWNLOAD_URL,
 } from "../src/config.ts";
 import {
@@ -16,6 +20,8 @@ import {
   ROUTES,
   type FaqItem,
 } from "../src/content/site.ts";
+import { DOWNLOAD_COPY, DOWNLOAD_PAGE } from "../src/content/download.ts";
+import { detectPlatform } from "../src/scripts/download.ts";
 import {
   CREATOR_COPY,
   HOME_FAQ,
@@ -54,6 +60,7 @@ const read = (rel: string) => readFileSync(join(websiteRoot, rel), "utf8");
 const PAGE_FILES = [
   "src/pages/index.astro",
   "src/pages/games.astro",
+  "src/pages/download.astro",
   "src/pages/safety.astro",
   "src/pages/credits.astro",
   "src/pages/404.astro",
@@ -62,6 +69,7 @@ const PAGE_FILES = [
 const BUILT_PAGES = [
   "dist/index.html",
   "dist/games/index.html",
+  "dist/download/index.html",
   "dist/safety/index.html",
   "dist/credits/index.html",
   "dist/404.html",
@@ -73,6 +81,7 @@ describe("routes and configuration wiring", () => {
   test("content routes mirror the shared navigation with trailing slashes", () => {
     expect(ROUTES.home).toBe("/");
     expect(ROUTES.games).toBe("/games/");
+    expect(ROUTES.download).toBe("/download/");
     expect(ROUTES.safety).toBe("/safety/");
     expect(ROUTES.requests).toBe("/requests/");
     expect(ROUTES.credits).toBe("/credits/");
@@ -101,23 +110,71 @@ describe("routes and configuration wiring", () => {
     expect(DISCLAIMER.issuesHref).toBe(EXTERNAL_LINKS.issues);
   });
 
-  test("download buttons offer both the Windows installer and Linux AppImage", () => {
+  test("download selector offers Windows, AppImage, .deb and AUR with smart tabs", () => {
     const buttons = read("src/components/sections/DownloadButtons.astro");
     expect(buttons).toContain("LINUX_DOWNLOAD_URL");
     expect(buttons).toContain("WINDOWS_DOWNLOAD_URL");
-    expect(buttons).toContain("Λήψη για Windows");
-    expect(buttons).toContain("Λήψη για Linux");
-    expect(buttons).not.toContain("σύντομα");
+    expect(buttons).toContain("LINUX_DEB_DOWNLOAD_URL");
+    expect(buttons).toContain("AUR_PACKAGE_URL");
+    expect(buttons).toContain("data-smart-download");
+    expect(buttons).toContain('role="tablist"');
+    expect(buttons).toContain('role="tabpanel"');
+    expect(buttons).toContain('data-platform-tab="windows"');
+    expect(buttons).toContain('data-platform-tab="linux"');
+    expect(buttons).toContain("aria-selected");
     expect(buttons).toContain("download-note");
-    expect(buttons).toContain("SmartScreen");
-    expect(buttons).toContain("mailto:");
+    expect(buttons).toContain("download-warning");
     expect(buttons).toContain("CONTACT_EMAIL");
+    expect(buttons).not.toContain("σύντομα");
     expect(CONTACT_EMAIL).toBe("remizlatinis@gmail.com");
     expect(buttons).toContain('name="download"');
     expect(buttons).toContain('name="windows"');
+    expect(DOWNLOAD_COPY.windows.button).toBe("Λήψη για Windows");
+    expect(DOWNLOAD_COPY.linux.appImage.button).toBe("Λήψη για Linux");
+    expect(DOWNLOAD_COPY.linux.deb.button).toBe("Λήψη .deb");
+    expect(DOWNLOAD_COPY.linux.aur.button).toBe("AUR: ellinify-bin");
+    expect(DOWNLOAD_COPY.linux.aur.command).toBe("yay -S ellinify-bin");
+    expect(DOWNLOAD_COPY.warningBody).toContain("SmartScreen");
+    expect(DOWNLOAD_COPY.note).toContain("Windows 10/11");
+    expect(DOWNLOAD_COPY.note).toContain("Linux AppImage");
+    expect(DOWNLOAD_COPY.note).toContain("Arch Linux (AUR)");
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
+    expect(LINUX_DEB_DOWNLOAD_URL).toContain("Ellinify_0.1.3_amd64.deb");
     expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.3_x64-setup.exe");
+    expect(AUR_PACKAGE_URL).toBe("https://aur.archlinux.org/packages/ellinify-bin");
+  });
+
+  test("smart platform detection picks Windows/Linux and treats mobile/macOS as other", () => {
+    expect(
+      detectPlatform({
+        userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        platform: "Win32",
+        userAgentDataPlatform: "Windows",
+      }),
+    ).toBe("windows");
+    expect(
+      detectPlatform({
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64)",
+        platform: "Linux x86_64",
+        userAgentDataPlatform: "Linux",
+      }),
+    ).toBe("linux");
+    expect(
+      detectPlatform({
+        userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8)",
+        platform: "Linux armv8l",
+      }),
+    ).toBe("other");
+    expect(
+      detectPlatform({
+        userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+        platform: "MacIntel",
+      }),
+    ).toBe("other");
+    expect(detectPlatform({ userAgent: "Mozilla/5.0 (X11; CrOS x86_64)" })).toBe("other");
+    expect(detectPlatform({ userAgent: "Darwin/24.0" })).toBe("other");
+    expect(detectPlatform({})).toBe("other");
   });
 });
 
@@ -218,6 +275,7 @@ describe("Greek content modules", () => {
       ...HOME_HERO.previewItems.map((item) => item.icon),
       ...HOW_STEPS.map((step) => step.icon),
       ...SAFETY_SECTIONS.map((section) => section.icon),
+      ...DOWNLOAD_PAGE.formats.map((format) => format.icon),
     ];
     for (const name of used) {
       expect(defined.has(name)).toBe(true);
@@ -432,6 +490,8 @@ describe("copy hygiene", () => {
     SAFETY_SECTIONS,
     SAFETY_FAQ,
     DOWNLOAD_CTA,
+    DOWNLOAD_COPY,
+    DOWNLOAD_PAGE,
     GAMES_PAGE_COPY,
     CREDITS_INTRO,
     PROJECT_CREDITS,
@@ -454,7 +514,7 @@ describe("copy hygiene", () => {
 });
 
 describe("page source files", () => {
-  test("all five owned pages exist and use BaseLayout with Greek titles/descriptions", () => {
+  test("all owned pages exist and use BaseLayout with Greek titles/descriptions", () => {
     for (const file of PAGE_FILES) {
       expect(existsSync(join(websiteRoot, file))).toBe(true);
       const source = read(file);
@@ -477,6 +537,18 @@ describe("page source files", () => {
     expect(index).toContain("ROUTES.games");
     expect(index).toContain("ROUTES.safety");
     expect(index).toContain("ROUTES.requests");
+  });
+
+  test("download page source wires smart selector, formats and verification notes", () => {
+    const source = read("src/pages/download.astro");
+    expect(source).toContain("BaseLayout");
+    expect(source).toContain("PageIntro");
+    expect(source).toContain("DownloadButtons");
+    expect(source).toContain("DOWNLOAD_PAGE");
+    expect(source).toContain("DOWNLOAD_PAGE.formats");
+    expect(source).toContain("checksumCommand");
+    expect(source).toContain("showAllLink={false}");
+    expect(source).toContain("idPrefix=\"download-page\"");
   });
 
   test("games source renders per-game sections, notes and safety link", () => {
@@ -565,17 +637,27 @@ describe("built pages", () => {
     const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toContain(WINDOWS_DOWNLOAD_URL);
     expect(hrefs).toContain(LINUX_DOWNLOAD_URL);
+    expect(hrefs).toContain(LINUX_DEB_DOWNLOAD_URL);
+    expect(hrefs).toContain(AUR_PACKAGE_URL);
+    expect(hrefs).toContain("/download/");
     expect(hrefs).toContain("/games/");
     expect(hrefs).toContain("/safety/");
     expect(hrefs).toContain("/requests/");
     expect(mainText).toContain("Λήψη για Windows");
     expect(mainText).toContain("Λήψη για Linux");
+    expect(mainText).toContain("Λήψη .deb");
+    expect(mainText).toContain("AUR: ellinify-bin");
+    expect(mainText).toContain("yay -S ellinify-bin");
     expect(mainText).not.toContain("σύντομα");
     expect(mainText).toContain("Windows 10/11");
     expect(mainText).toContain("Linux AppImage");
     expect(mainText).toContain("SmartScreen");
     expect(mainText).toContain(CONTACT_EMAIL);
     expect(main.querySelector(`a[href="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
+    expect(main.querySelectorAll("[data-smart-download]").length).toBeGreaterThanOrEqual(2);
+    expect(main.querySelectorAll('[role="tablist"]').length).toBeGreaterThanOrEqual(2);
+    expect(main.querySelectorAll('[role="tab"]').length).toBeGreaterThanOrEqual(4);
+    expect(main.querySelectorAll('[role="tabpanel"]').length).toBeGreaterThanOrEqual(4);
 
     const windowsLinks = [...main.querySelectorAll("a")].filter(
       (anchor) => anchor.getAttribute("href") === WINDOWS_DOWNLOAD_URL,
@@ -587,6 +669,9 @@ describe("built pages", () => {
     );
     expect(footerLinks).toContain(WINDOWS_DOWNLOAD_URL);
     expect(footerLinks).toContain(LINUX_DOWNLOAD_URL);
+    expect(footerLinks).toContain(LINUX_DEB_DOWNLOAD_URL);
+    expect(footerLinks).toContain(AUR_PACKAGE_URL);
+    expect(footerLinks).toContain("/download/");
 
     const details = main.querySelectorAll("details");
     expect(details.length).toBe(HOME_FAQ.length);
@@ -596,12 +681,60 @@ describe("built pages", () => {
     );
     expect(linuxLinks.length).toBeGreaterThanOrEqual(2);
 
+    const debLinks = [...main.querySelectorAll("a")].filter(
+      (anchor) => anchor.getAttribute("href") === LINUX_DEB_DOWNLOAD_URL,
+    );
+    expect(debLinks.length).toBeGreaterThanOrEqual(2);
+
+    const aurLinks = [...main.querySelectorAll("a")].filter(
+      (anchor) => anchor.getAttribute("href") === AUR_PACKAGE_URL,
+    );
+    expect(aurLinks.length).toBeGreaterThanOrEqual(2);
+
     const ldScript = document.querySelector('script[type="application/ld+json"]');
     expect(ldScript).not.toBeNull();
     const ld = JSON.parse(ldScript!.textContent ?? "{}");
     const graph = ld["@graph"] as Array<Record<string, unknown>>;
     expect(graph.some((item) => item["@type"] === "SoftwareApplication")).toBe(true);
     expect(graph.some((item) => item["@type"] === "FAQPage")).toBe(true);
+  });
+
+  builtTest("built download page presents smart selector and all distribution formats", () => {
+    const html = read("dist/download/index.html");
+    const { document } = parseHTML(html);
+    const main = document.querySelector("main")!;
+    const text = main.textContent ?? "";
+
+    expect(text).toContain("Λήψεις");
+    expect(text).toContain("Διάλεξε λήψη");
+    expect(text).toContain("Windows 10/11 (x64)");
+    expect(text).toContain("Linux AppImage");
+    expect(text).toContain("Debian / Ubuntu");
+    expect(text).toContain("Arch Linux (AUR)");
+    expect(text).toContain("yay -S ellinify-bin");
+    expect(text).toContain("paru -S ellinify-bin");
+    expect(text).toContain("sha256sum -c SHA256SUMS.txt");
+    expect(text).toContain("SmartScreen");
+    expect(text).toContain(CONTACT_EMAIL);
+
+    const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    expect(hrefs).toContain(WINDOWS_DOWNLOAD_URL);
+    expect(hrefs).toContain(LINUX_DOWNLOAD_URL);
+    expect(hrefs).toContain(LINUX_DEB_DOWNLOAD_URL);
+    expect(hrefs).toContain(AUR_PACKAGE_URL);
+    expect(hrefs).toContain(SHA256SUMS_URL);
+    expect(hrefs).toContain(RELEASES_URL);
+    expect(hrefs).toContain(GITHUB_URL);
+
+    expect(main.querySelector("[data-smart-download]")).not.toBeNull();
+    expect(main.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(main.querySelectorAll('[role="tab"]').length).toBe(2);
+    expect(main.querySelectorAll('[role="tabpanel"]').length).toBe(2);
+    expect(main.querySelector('[data-platform-tab="windows"]')).not.toBeNull();
+    expect(main.querySelector('[data-platform-tab="linux"]')).not.toBeNull();
+    expect(main.querySelector("[data-hint-windows]")).not.toBeNull();
+    expect(main.querySelector("[data-hint-linux]")).not.toBeNull();
+    expect(main.querySelector("[data-hint-other]")).not.toBeNull();
   });
 
   builtTest("built games page presents both games with notes, limits and download CTA", () => {

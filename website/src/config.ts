@@ -13,6 +13,10 @@ export const CONTACT_EMAIL = "remizlatinis@gmail.com";
 export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
 export const WINDOWS_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.3_x64-setup.exe`;
 export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.3_amd64.AppImage`;
+export const LINUX_DEB_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.3_amd64.deb`;
+export const SHA256SUMS_URL = `${RELEASES_URL}/download/SHA256SUMS.txt`;
+export const AUR_PACKAGE_NAME = "ellinify-bin";
+export const AUR_PACKAGE_URL = `https://aur.archlinux.org/packages/${AUR_PACKAGE_NAME}`;
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
 export const OG_IMAGE_PATH = "/brand/og-image.png";
@@ -57,6 +61,9 @@ export const SITE_COPY = {
     license: "Άδεια MIT",
     downloadWindows: "Λήψη για Windows (x64)",
     downloadLinux: "Λήψη για Linux (AppImage)",
+    downloadDeb: "Λήψη για Linux (.deb)",
+    downloadAur: "Arch Linux (AUR)",
+    downloads: "Όλες οι λήψεις",
   },
 } as const;
 

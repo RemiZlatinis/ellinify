@@ -85,7 +85,7 @@ const pageDescription =
                   <div class="game-cta">
                     <h3>{copy.labels.appCta}</h3>
                     <p>{copy.appCtaBody}</p>
-                    <DownloadButtons size="sm" note />
+                    <DownloadButtons size="sm" note idPrefix={`game-${game.id}-download`} />
                     <p class="game-cta-note">
                       <Icon name="lock" size={14} />
                       {copy.noGameFiles}

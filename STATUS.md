@@ -2,6 +2,13 @@
 
 Date: 2026-12-30 · App version `0.1.3` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
 
+**Distribution (2026-12-30):** AUR package `ellinify-bin 0.1.3-1` published at
+<https://aur.archlinux.org/packages/ellinify-bin> (initial AUR commit `d627801`; Arch container
+build/install/launch/namcap/REUSE evidence in [`evidence/aur-packaging.md`](evidence/aur-packaging.md)).
+Website now has a `/download/` page and a smart platform selector on the hero/CTA (Windows
+installer, Linux AppImage, Linux `.deb`, Arch AUR) with no-JS fallback; header/footer links,
+sitemap, Vercel redirect, README and tests updated (`evidence/downloads-distribution.md`).
+
 **v0.1.3 — Windows readiness (2026-12-30, released):** Greek branded NSIS installer
 (`nsis-greek.nsh` + icon + uninstall hook), `restart_as_admin` command + «Άνοιξε ως διαχειριστής»
 button on `GAME_DIR_NOT_WRITABLE`, `\\?\` path normalization, website Windows download button +
@@ -70,12 +77,8 @@ workflow draft build remain operator steps; v0.1.1 assets are not built locally 
 3. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
    domain), updated with both v0.1.3 download links + SmartScreen/contact note. Keep the GitHub
    `catalog` release mirror updated with
-   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-4. **AUR package (`ellinify-bin`):** packaging files ready under `packaging/aur/ellinify-bin/` and
-   verified in an Arch container (build, install, launch, `namcap`, REUSE; see
-   [`evidence/aur-packaging.md`](evidence/aur-packaging.md)). One-time push to
-   `ssh://aur@aur.archlinux.org/ellinify-bin.git` is an operator step (needs a matching AUR SSH
-   key and port 22). After publish, add the AUR link to README/website downloads.
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. The new `/download/` page
+   and smart selector deploy with the next Vercel build; after deploy verify them live.
 
 ## Not implemented / by design
 

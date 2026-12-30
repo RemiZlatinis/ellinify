@@ -25,6 +25,7 @@ export interface FaqItem {
 export const ROUTES = {
   home: "/",
   games: "/games/",
+  download: "/download/",
   safety: "/safety/",
   requests: "/requests/",
   credits: "/credits/",
