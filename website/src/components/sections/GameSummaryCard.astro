@@ -61,7 +61,8 @@ const { game } = Astro.props;
     transition: border-color 0.16s ease;
   }
 
-  .game-summary:hover {
+  .game-summary:hover,
+  .game-summary:focus-within {
     border-color: var(--color-border-strong);
   }
 
@@ -83,6 +84,12 @@ const { game } = Astro.props;
 
   .game-summary:hover .game-summary-banner img {
     transform: scale(1.025);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-summary:hover .game-summary-banner img {
+      transform: none;
+    }
   }
 
   .game-summary-body {

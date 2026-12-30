@@ -42,7 +42,14 @@ const panelId = (platform: "windows" | "linux") => `${idPrefix}-panel-${platform
   data-hint-linux={DOWNLOAD_COPY.hintLinux}
   data-hint-other={DOWNLOAD_COPY.hintOther}
 >
-  <div class="smart-download-tabs" role="tablist" aria-label={DOWNLOAD_COPY.platformLabel} data-smart-tabs hidden>
+  <div
+    class="smart-download-tabs"
+    role="tablist"
+    aria-label={DOWNLOAD_COPY.platformLabel}
+    aria-describedby={`${idPrefix}-hint`}
+    data-smart-tabs
+    hidden
+  >
     <button
       type="button"
       class="smart-tab"
@@ -71,7 +78,7 @@ const panelId = (platform: "windows" | "linux") => `${idPrefix}-panel-${platform
     </button>
   </div>
 
-  <p class="smart-download-hint" data-smart-hint aria-live="polite"></p>
+  <p class="smart-download-hint" id={`${idPrefix}-hint`} data-smart-hint></p>
 
   <div
     class="smart-panel"

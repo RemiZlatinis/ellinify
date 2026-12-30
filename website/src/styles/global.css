@@ -9,7 +9,12 @@
   --color-surface-3: #303030;
   --color-inset: #0e0e0e;
   --color-border: #393939;
+<<<<<<< HEAD
   --color-border-strong: #272626;
+=======
+  --color-border-strong: #585858;
+  --color-control-border: #737373;
+>>>>>>> origin/refine/w01-website-a11y
 
   --color-text: #e6eaec;
   --color-text-soft: #98a7ad;
@@ -211,6 +216,7 @@ hr {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }

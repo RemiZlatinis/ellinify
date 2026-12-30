@@ -221,14 +221,14 @@ const jsonLd = {
   }
 
   .folder-list li::before {
-    content: "├──";
+    content: "├──" / "";
     position: absolute;
     left: 0;
     color: var(--color-border-strong);
   }
 
   .folder-list li:last-child::before {
-    content: "└──";
+    content: "└──" / "";
   }
 
   .folder-list code {
