@@ -7,20 +7,204 @@ import {
   readFileSync,
   rmSync,
 } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, parse, relative, resolve, sep } from "node:path";
 import { validateBuiltCatalogSchema } from "../catalog/lib.ts";
 import { makeFixtures } from "../fixtures/make_fixtures.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
+
+export function resolveModRoot(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim() ?? "";
+  return resolve(trimmed.length > 0 ? trimmed : fallback);
+}
+
 // v0.2.0 legacy reference installers live in the independent mod repositories.
-export const SOM_MOD_ROOT = resolve(
-  process.env.ELLINIFY_SOM_MOD_DIR ??
-    "/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack",
+export const SOM_MOD_ROOT = resolveModRoot(
+  process.env.ELLINIFY_SOM_MOD_DIR,
+  "/home/remi/.t3/projects/shadow-of-mordor-greek-language-pack",
 );
-export const SOW_MOD_ROOT = resolve(
-  process.env.ELLINIFY_SOW_MOD_DIR ??
-    "/home/remi/.t3/projects/shadow-of-war-greek-language-pack",
+export const SOW_MOD_ROOT = resolveModRoot(
+  process.env.ELLINIFY_SOW_MOD_DIR,
+  "/home/remi/.t3/projects/shadow-of-war-greek-language-pack",
 );
+
+function isSameOrInside(child: string, parent: string): boolean {
+  const prefix = parent.endsWith(sep) ? parent : `${parent}${sep}`;
+  return child === parent || child.startsWith(prefix);
+}
+
+function isStrictInside(child: string, parent: string): boolean {
+  const prefix = parent.endsWith(sep) ? parent : `${parent}${sep}`;
+  return child.startsWith(prefix);
+}
+
+export interface WorkDirOptions {
+  repoRoot?: string;
+  homeDir?: string;
+  tmpDir?: string;
+  forbiddenRoots?: string[];
+}
+
+/**
+ * Validate a directory the harness may wipe with rmSync(recursive).
+ * Allowed: strict descendants of the system temp dir or of <repo>/target.
+ * Rejected: filesystem root, the repo (outside target/), home and its
+ * ancestors, the temp dir itself, legacy mod repos, and system dirs.
+ */
+export function validateWorkDir(workDir: string, options: WorkDirOptions = {}): string {
+  if (!workDir?.trim()) {
+    throw new Error("refusing unsafe parity work dir: empty path");
+  }
+  const resolved = resolve(workDir.trim());
+  const repoRoot = resolve(options.repoRoot ?? REPO_ROOT);
+  const homeDir = resolve(options.homeDir ?? homedir());
+  const tmpDir = resolve(options.tmpDir ?? tmpdir());
+  const forbidden = (options.forbiddenRoots ?? [SOM_MOD_ROOT, SOW_MOD_ROOT]).map((p) =>
+    resolve(p),
+  );
+  const refuse = (why: string): never => {
+    throw new Error(`refusing unsafe parity work dir: ${resolved} (${why})`);
+  };
+  if (resolved === parse(resolved).root) refuse("filesystem root");
+  for (const bad of forbidden) {
+    if (isSameOrInside(resolved, bad)) refuse("inside a legacy mod repository");
+  }
+  if (resolved === tmpDir) refuse("the temp directory itself");
+  if (isStrictInside(resolved, tmpDir)) return resolved;
+  if (isStrictInside(resolved, join(repoRoot, "target"))) return resolved;
+  if (isSameOrInside(resolved, repoRoot) || isSameOrInside(repoRoot, resolved)) {
+    refuse("inside the repository outside target/ (or an ancestor of it)");
+  }
+  if (isSameOrInside(resolved, homeDir) || isSameOrInside(homeDir, resolved)) {
+    refuse("the home directory or an ancestor of it");
+  }
+  for (const system of ["/usr", "/etc", "/bin", "/sbin", "/boot", "/dev", "/proc", "/sys", "/opt"]) {
+    if (isSameOrInside(resolved, system)) refuse(`system directory ${system}`);
+  }
+  return resolved;
+}
+
+export interface ParityArgs {
+  workDir: string;
+  noBuild: boolean;
+  keepWork: boolean;
+  help: boolean;
+}
+
+export function parityUsage(): string {
+  return [
+    "usage: bun run scripts/parity/run_parity.ts [--no-build] [--keep-work] [--work <dir>] [--help]",
+    "  --work <dir>   scratch dir the harness may wipe; must be under the system temp dir or <repo>/target/",
+    "  --keep-work    keep the work dir after a passing run (default: removed on success, kept on failure)",
+    "  --no-build     reuse target/debug/ellinify-cli instead of building it",
+  ].join("\n");
+}
+
+export function parseParityArgs(
+  argv: string[],
+  options: WorkDirOptions & { defaultWorkDir?: string } = {},
+): ParityArgs {
+  const repoRoot = options.repoRoot ?? REPO_ROOT;
+  let workDir = options.defaultWorkDir ?? join(repoRoot, "target/parity/work");
+  let seenWork = false;
+  let noBuild = false;
+  let keepWork = false;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--") continue;
+    if (arg === "--help" || arg === "-h") return { workDir, noBuild, keepWork, help: true };
+    if (arg === "--no-build") {
+      noBuild = true;
+      continue;
+    }
+    if (arg === "--keep-work" || arg === "--cleanup") {
+      keepWork = arg === "--keep-work";
+      continue;
+    }
+    if (arg === "--work") {
+      if (seenWork) throw new Error("duplicate --work argument");
+      const value = argv[i + 1];
+      if (!value || value.startsWith("--") || value.startsWith("-h")) {
+        throw new Error("missing value for --work");
+      }
+      workDir = value;
+      seenWork = true;
+      i += 1;
+      continue;
+    }
+    if (arg?.startsWith("--work=")) {
+      if (seenWork) throw new Error("duplicate --work argument");
+      const value = arg.slice("--work=".length).trim();
+      if (!value) throw new Error("missing value for --work (empty --work=)");
+      workDir = value;
+      seenWork = true;
+      continue;
+    }
+    throw new Error(`unknown argument: ${arg}\n${parityUsage()}`);
+  }
+  return { workDir: validateWorkDir(workDir, options), noBuild, keepWork, help: false };
+}
+
+export interface LegacyToolPaths {
+  kind: ParityKind;
+  root: string;
+  script: string;
+  payloadDir: string;
+  envHint: "ELLINIFY_SOM_MOD_DIR" | "ELLINIFY_SOW_MOD_DIR";
+}
+
+export function legacyToolPaths(
+  kind: ParityKind,
+  roots: { som?: string; sow?: string } = {},
+): LegacyToolPaths {
+  if (kind === "som") {
+    const root = resolveModRoot(roots.som, SOM_MOD_ROOT);
+    return {
+      kind,
+      root,
+      script: join(root, "tools/install.py"),
+      payloadDir: join(root, "payload"),
+      envHint: "ELLINIFY_SOM_MOD_DIR",
+    };
+  }
+  const root = resolveModRoot(roots.sow, SOW_MOD_ROOT);
+  return {
+    kind,
+    root,
+    script: join(root, "tools/sow_install.py"),
+    payloadDir: join(root, "payload"),
+    envHint: "ELLINIFY_SOW_MOD_DIR",
+  };
+}
+
+/** Every missing legacy input (never throws); empty list means usable. */
+export function findMissingLegacyInputs(tools: LegacyToolPaths[]): string[] {
+  const missing: string[] = [];
+  for (const tool of tools) {
+    if (!existsSync(tool.root)) {
+      missing.push(
+        `${tool.kind}: legacy mod repository missing: ${tool.root} (set ${tool.envHint} to override)`,
+      );
+      continue;
+    }
+    if (!lstatSync(tool.root).isDirectory()) {
+      missing.push(`${tool.kind}: legacy mod repository is not a directory: ${tool.root}`);
+      continue;
+    }
+    if (!existsSync(tool.script)) {
+      missing.push(`${tool.kind}: legacy installer script missing: ${tool.script}`);
+    }
+    if (!existsSync(tool.payloadDir)) {
+      missing.push(`${tool.kind}: legacy payload dir missing: ${tool.payloadDir}`);
+    } else if (!lstatSync(tool.payloadDir).isDirectory()) {
+      missing.push(`${tool.kind}: legacy payload dir is not a directory: ${tool.payloadDir}`);
+    } else if (readdirSync(tool.payloadDir).length === 0) {
+      missing.push(`${tool.kind}: legacy payload dir is empty: ${tool.payloadDir}`);
+    }
+  }
+  return missing;
+}
 export const PARITY_CATALOG_GENERATED_AT = "2026-12-29T00:00:00Z";
 
 export const SOM_GAME_ID = "shadow-of-mordor-goty";
@@ -110,8 +294,18 @@ function walkTree(root: string, current: string, out: TreeSnapshot): void {
 }
 
 export function snapshotTree(root: string): TreeSnapshot {
+  const resolved = resolve(root);
+  let stat: ReturnType<typeof lstatSync>;
+  try {
+    stat = lstatSync(resolved);
+  } catch {
+    throw new Error(`snapshotTree: root does not exist: ${resolved}`);
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`snapshotTree: root is not a directory: ${resolved}`);
+  }
   const out: TreeSnapshot = { files: {}, dirs: [] };
-  walkTree(resolve(root), resolve(root), out);
+  walkTree(resolved, resolved, out);
   out.dirs.sort();
   return out;
 }
@@ -122,7 +316,7 @@ export function snapshotDigest(snapshot: TreeSnapshot): string {
     const file = snapshot.files[rel]!;
     parts.push(`F:${rel}:${file.sha256}:${file.size}`);
   }
-  for (const dir of snapshot.dirs) parts.push(`D:${dir}`);
+  for (const dir of [...snapshot.dirs].sort()) parts.push(`D:${dir}`);
   return sha256Bytes(parts.join("\n"));
 }
 
@@ -424,7 +618,7 @@ export function compareTreesAcrossInstallers(
   const newBackup = findTopLevelBackup(newRoot);
   const archiveByteDiffPaths = options?.archiveByteDiffPaths;
 
-  function normalizeSnapshot(snap: TreeSnapshot): { files: TreeSnapshot; dirs: TreeSnapshot["dirs"] } {
+  function normalizeSnapshot(snap: TreeSnapshot): { files: TreeSnapshot["files"]; dirs: TreeSnapshot["dirs"] } {
     const files: TreeSnapshot["files"] = {};
     for (const [rel, info] of Object.entries(snap.files)) {
       if (rel === `${SOM_BACKUP}/manifest.json` || rel === `${NEW_BACKUP}/manifest.json`) {
@@ -452,13 +646,27 @@ export function compareTreesAcrossInstallers(
   const notes: string[] = [];
 
   if (legacyBackup && newBackup) {
-    const legacyManifest = JSON.parse(readFileSync(legacyBackup.manifestPath, "utf8")) as unknown;
-    const newManifest = JSON.parse(readFileSync(newBackup.manifestPath, "utf8")) as unknown;
-    const manifestResult = compareManifestSemantics(legacyManifest, newManifest, {
-      ignoreArchiveInstalledPaths: archiveByteDiffPaths,
-    });
-    diffs.push(...manifestResult.diffs);
-    notes.push(...manifestResult.notes);
+    const parsed: Record<string, unknown> = {};
+    let manifestsParsed = true;
+    for (const [side, backup] of [
+      ["legacy", legacyBackup],
+      ["new", newBackup],
+    ] as const) {
+      try {
+        parsed[side] = JSON.parse(readFileSync(backup.manifestPath, "utf8")) as unknown;
+      } catch (caught) {
+        manifestsParsed = false;
+        const reason = caught instanceof Error ? caught.message : String(caught);
+        diffs.push(`backup manifest unreadable/invalid JSON (${side} ${backup.manifestPath}): ${reason}`);
+      }
+    }
+    if (manifestsParsed) {
+      const manifestResult = compareManifestSemantics(parsed.legacy, parsed.new, {
+        ignoreArchiveInstalledPaths: archiveByteDiffPaths,
+      });
+      diffs.push(...manifestResult.diffs);
+      notes.push(...manifestResult.notes);
+    }
   } else if (legacyBackup || newBackup) {
     diffs.push(
       `backup manifest presence differs: legacy=${legacyBackup?.name ?? "none"} new=${newBackup?.name ?? "none"}`,
@@ -493,6 +701,7 @@ export function runCmd(
   args: string[],
   options: { cwd?: string; env?: Record<string, string> } = {},
 ): CmdResult {
+  if (!command?.trim()) throw new Error("runCmd: empty command");
   const result = spawnSync(command, args, {
     cwd: options.cwd ?? REPO_ROOT,
     env: { ...process.env, ...(options.env ?? {}) },
@@ -520,8 +729,36 @@ export function extractJsonObject(text: string): unknown | null {
   try {
     return JSON.parse(trimmed) as unknown;
   } catch {
-    return null;
+    // Fall through: CLI stdout may carry log noise around the JSON payload.
   }
+  const start = trimmed.search(/[{[]/);
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]!;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") depth += 1;
+    else if (ch === "}" || ch === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(trimmed.slice(start, i + 1)) as unknown;
+        } catch {
+          return null;
+        }
+      }
+      if (depth < 0) return null;
+    }
+  }
+  return null;
 }
 
 export interface ParityCatalog {
@@ -531,7 +768,11 @@ export interface ParityCatalog {
 }
 
 export function buildParityCatalog(workDir: string): ParityCatalog {
-  const outDir = join(workDir, "fixture-catalog");
+  const safeWorkDir = validateWorkDir(workDir);
+  const outDir = join(safeWorkDir, "fixture-catalog");
+  if (!isStrictInside(resolve(outDir), safeWorkDir)) {
+    throw new Error(`refusing unsafe parity work dir: ${safeWorkDir} (fixture-catalog escapes it)`);
+  }
   rmSync(outDir, { recursive: true, force: true });
   const summary = makeFixtures({
     outDir,
