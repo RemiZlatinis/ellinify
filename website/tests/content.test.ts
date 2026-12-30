@@ -116,8 +116,9 @@ describe("Greek content modules", () => {
   test("home content covers steps, safety, request teaser and FAQ", () => {
     expect(HOME_HERO.title).toBe("Ελληνικά στα παιχνίδια σου.");
     expect(HOW_COPY.heading).toBe("Πώς δουλεύει");
-    expect(HOME_HERO.pitch).toContain("Windows και Linux");
-    expect(HOME_HERO.pitch).toContain("αντίγραφο ασφαλείας");
+    expect(HOME_HERO.pitch).toContain("Δύο στυλ");
+    expect(HOME_HERO.pitch).toContain("Ασφαλής εγκατάσταση");
+    expect(HOME_HERO.pitch).toContain("επαναφορά");
     expect(HOW_STEPS.map((step) => step.title)).toEqual([
       "Διάλεξε παιχνίδι",
       "Κατέβασε τη μετάφραση",

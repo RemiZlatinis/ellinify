@@ -30,3 +30,10 @@
   OG image absolute `https://ellinify.vercel.app/brand/og-image.png`; `robots.txt` includes
   `Sitemap: https://ellinify.vercel.app/sitemap.xml`; sitemap lists all 5 routes.
 - `bun run test:scripts` → 61 pass; `bun run typecheck` / `bun run test:ui` → 338 UI tests pass.
+
+## Frontend-design feedback pass (2026-12-30)
+
+- **Hero:** increased vertical rhythm/spacing (padding-block clamp 4–6.75rem / 4.5–7.25rem, larger grid gap 3–5.75rem, more space around kicker/tagline/lead/actions/note); pitch reduced from ~33 words to 15: «Δωρεάν, ανοιχτού κώδικα. Δύο στυλ: «Πλήρη ελληνικά» ή «Μόνο υπότιτλοι & διάλογοι». Ασφαλής εγκατάσταση και επαναφορά.», note shortened «Χωρίς λογαριασμό, διαφημίσεις ή τηλεμετρία.», secondary CTA moved to its own row for breathing room; lead constrained to 38ch.
+- **Supported games:** official Steam library-hero banners added locally (`website/public/games/shadow-of-mordor-goty-banner.jpg`, `shadow-of-war-banner.jpg`, 1200×500 WebP-quality JPEG crops) shown on home summary cards and `/games/` article headers; home cards now drop the paragraph (banner + serif title + version + platforms + link only); intro shortened to «Δύο παιχνίδια έτοιμα στα ελληνικά.»; artwork credit note under grid and on games page («επίσημο artwork των παιχνιδιών· ανήκουν στους δικαιούχους… μόνο για αναγνώριση»).
+- **Request callout merged into the supported-games section** on both home and `/games/` (removed separate section); inline compact card with shortened copy «Στείλε αίτημα με το παιχνίδι που θέλεις.»
+- Tests updated (73 website tests pass, `verify_site` 6 pages / 80 links / 59 resources / 9 assets) and screenshots refreshed (`docs/screenshots/website-home.png`, `website-games.png`).

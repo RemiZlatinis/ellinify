@@ -164,8 +164,15 @@ export const STRATEGY_LABELS: Readonly<Record<string, string>> = {
   insert_after_hotchunk: "Αμέσως μετά το ..\\HotChunk.Arch06 στο x64/default.archcfg",
 };
 
+const GAME_BANNERS: Readonly<Record<string, string>> = {
+  "shadow-of-mordor-goty": "/games/shadow-of-mordor-goty-banner.jpg",
+  "shadow-of-war": "/games/shadow-of-war-banner.jpg",
+};
+
 export interface GameView {
   readonly id: string;
+  readonly banner: string;
+  readonly bannerAlt: string;
   readonly title: string;
   readonly titleEl: string;
   readonly summaryEl: string;
@@ -223,8 +230,12 @@ export function toGameView(game: CatalogGame): GameView {
     descriptionEl: style.description_el,
     overlayFiles: style.files.map((file) => file.dest),
   }));
+  const banner = GAME_BANNERS[game.id];
+  if (!banner) throw new Error(`Missing banner for game ${game.id}`);
   return {
     id: game.id,
+    banner,
+    bannerAlt: `Artwork του ${game.title_el}`,
     title: game.title,
     titleEl: game.title_el,
     summaryEl: game.summary_el,
@@ -288,7 +299,8 @@ export const GAMES_PAGE_COPY = {
     "Κατέβασε το Ellinify για Windows ή Linux. Η εφαρμογή βρίσκει το παιχνίδι, κρατά αντίγραφο ασφαλείας και εγκαθιστά τη μετάφραση.",
   noGameFiles: "Δεν περιλαμβάνονται αρχεία του παιχνιδιού.",
   requestHeading: "Δεν βρίσκεις το παιχνίδι σου;",
-  requestBody:
-    "Στείλε αίτημα με το παιχνίδι που θέλεις. Ο δημιουργός αποφασίζει ποια παιχνίδια θα μπουν, με βάση τη ζήτηση και το αν είναι εφικτό.",
+  requestBody: "Στείλε αίτημα με το παιχνίδι που θέλεις· ο δημιουργός αποφασίζει.",
   requestLink: "Ζήτα ένα παιχνίδι",
+  artworkNote:
+    "Τα banners είναι επίσημο artwork των παιχνιδιών· ανήκουν στους δικαιούχους και χρησιμοποιούνται μόνο για αναγνώριση.",
 } as const;
