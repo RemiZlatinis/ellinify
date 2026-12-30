@@ -1,6 +1,27 @@
-# Windows readiness — local evidence (2026-12-30)
+# Windows readiness — evidence (2026-12-30)
 
-Work is uncommitted on top of `b60c5b2` (v0.1.2). Handoff checklist: [`../docs/windows-build.md`](../docs/windows-build.md).
+Shipped in `v0.1.3` (commits `0c28355`, `9f21c62`, `1cebacf`; release
+[`v0.1.3`](https://github.com/RemiZlatinis/ellinify/releases/tag/v0.1.3)). Release evidence:
+[`release-0.1.3.md`](release-0.1.3.md). Handoff checklist:
+[`../docs/windows-build.md`](../docs/windows-build.md).
+
+## GitHub CI / release / live evidence
+
+- CI main `9f21c62` run [52735876394](https://github.com/RemiZlatinis/ellinify/actions/runs/52735876394):
+  **all 8 jobs passed**, including first real `windows-smoke` (job 163216778303):
+  installer built, silent install, window `Ellinify`, app dirs created, silent uninstall passed.
+- Release v0.1.3 run [52736943723](https://github.com/RemiZlatinis/ellinify/actions/runs/52736943723):
+  all jobs passed; Windows smoke job 163220305912 passed before upload; draft published
+  `2026-12-30T11:14:30Z` as Latest.
+- Published `Ellinify_0.1.3_x64-setup.exe` = 4,130,747 B, sha256
+  `8f9b277733f7a42f8d9ad2e651f22b408756d22bd8894e66b96f355fc0abba4d`; `SHA256SUMS.txt` verified.
+- Live `https://ellinify.remiservices.uk/` deployed after main push (try 2): links both v0.1.3
+  assets, contains `mailto:remizlatinis@gmail.com` + `SmartScreen`, zero «σύντομα».
+- Earlier CI run 52734446637 failed two things fixed in `9f21c62`: CLI QA temp-dir collision
+  (`qa_cli.rs` now uses an atomic counter) and smoke script checking uninstall registry before
+  NSIS finished cleanup (now waits).
+
+## Local evidence (pre-release)
 
 ## Local gates (all pass)
 
@@ -50,16 +71,11 @@ warning). `nsis-hooks.nsh` also compiled in a minimal script with `$DeleteAppDat
 PowerShell syntax OK (662 tokens)
 ```
 
-Executed only on `windows-latest` via `ci.yml` job `windows-smoke` and `release.yml`
-`build-windows` (not run locally; first run pending push).
+Executed on `windows-latest` via `ci.yml` job `windows-smoke` and `release.yml`
+`build-windows`; both passed for `v0.1.3` (see GitHub section above).
 
-## Live state at audit time
+## Signing decision
 
-- `v0.1.2` published 2026-12-30T09:38:48Z; `Ellinify_0.1.2_x64-setup.exe` 4,060,447 B, sha256
-  `38e9a95c97ced392638f24ede31d307949acddfa8066abea094eb43e178a5110`; latest-download URL
-  responds.
-- Live `https://ellinify.remiservices.uk/` still contained `Windows — σύντομα` at audit time;
-  local website changes fix this and need a Vercel deploy.
 - Code signing is **skipped by decision** for this early-stage project (2026-12-30). Site/README/
   FAQ explain the SmartScreen warning (More info → Run anyway), warn that Windows 11 Smart App
   Control blocks unsigned apps, and list `remizlatinis@gmail.com`. Built site has

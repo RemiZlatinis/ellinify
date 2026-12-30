@@ -1,6 +1,18 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.2` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.3` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+
+**v0.1.3 — Windows readiness (2026-12-30, released):** Greek branded NSIS installer
+(`nsis-greek.nsh` + icon + uninstall hook), `restart_as_admin` command + «Άνοιξε ως διαχειριστής»
+button on `GAME_DIR_NOT_WRITABLE`, `\\?\` path normalization, website Windows download button +
+SmartScreen/contact note (`remizlatinis@gmail.com`), `windows-smoke` CI/release smoke test (silent
+install → launch → app dirs → silent uninstall), cached-state background refresh, CI flake fixes.
+Local `bun run check` PASS (280 Rust, 343 UI, 69 scripts, 73 site). CI run 52735876394 passed all
+8 jobs including first real Windows smoke; release workflow run 52736943723 succeeded; `v0.1.3`
+published as Latest `2026-12-30T11:14:30Z`; live site updated with both v0.1.3 links. Details:
+[`evidence/release-0.1.3.md`](evidence/release-0.1.3.md). Only remaining Windows step: manual
+Windows 10/11 QA pass ([`docs/windows-build.md`](docs/windows-build.md)). Code signing skipped
+for now (early-stage; optional future).
 
 **v0.1.2 «Off-Black · Teal» (2026-12-30, released):** user selected theme 06 from
 `docs/theme-lab/`; app + website updated to neutral `#141414` blacks with owl logo
@@ -13,15 +25,10 @@ regenerated. Version `0.1.2` bumped across manifests/lockfiles/UI/website link; 
 Xvfb; local `release/` refreshed and Vercel live site verified with the new palette/download link.
 Details: [`evidence/release-0.1.2.md`](evidence/release-0.1.2.md).
 
-**Windows readiness (unreleased work on top of `v0.1.2`):** Greek branded NSIS installer
-(`src-tauri/windows/nsis-greek.nsh` + NSIS `languages/language file/icon`), `restart_as_admin`
-Tauri command + Windows «Άνοιξε ως διαχειριστής» button on `GAME_DIR_NOT_WRITABLE`, `\\?\` path
-normalization for auto-detected Steam paths/manifests, website Windows download button wired to
-`Ellinify_0.1.2_x64-setup.exe`, and `scripts/ci/windows-smoke.ps1` wired into CI/release
-(silent install → launch → app dirs → silent uninstall). Code signing is skipped for now
-(early-stage project): the website/README/FAQ explain the SmartScreen warning and list
-`remizlatinis@gmail.com`. Remaining operator-only work (push/CI, next version/release, manual
-Windows 10/11 QA, Vercel deploy) is listed in [`docs/windows-build.md`](docs/windows-build.md).
+**Windows readiness:** shipped in `v0.1.3` (see above). Details/evidence:
+[`evidence/windows-readiness.md`](evidence/windows-readiness.md),
+[`docs/windows-build.md`](docs/windows-build.md). Remaining operator-only step: manual Windows
+10/11 QA on a real PC/VM.
 Final evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json) (run
 `2026-12-29T20:05:36Z` → `20:12:54Z`), [`evidence/final/fresh-check-v020.log`](evidence/final/fresh-check-v020.log),
 [`evidence/parity/results.json`](evidence/parity/results.json), [`evidence/E3.md`](evidence/E3.md).
@@ -53,20 +60,17 @@ workflow draft build remain operator steps; v0.1.1 assets are not built locally 
 
 ## Pending (operator / by design)
 
-1. **Windows next release + QA:** Windows NSIS is built by CI/release and `v0.1.2` is
-   published; the new Greek installer, restart-as-admin flow, path fix and smoke test are in the
-   working tree (not yet released). Version bump, tag/publish, Vercel deploy, and manual
-   Windows 10/11 QA remain operator steps; code signing is skipped for now (optional future) —
-   see [`docs/windows-build.md`](docs/windows-build.md).
-2. **GitHub CI/release workflows:** CI and Release ran successfully for `v0.1.2` (CI run
-   52721875676, Release run 52721881429): Linux `.deb`/`.rpm`/`.AppImage` and Windows NSIS `.exe`
-   built and uploaded; release published and verified. The new `windows-smoke` job has not run on
-   GitHub yet; the Windows installer has not been executed on a real Windows machine here.
+1. **Manual Windows 10/11 QA (only remaining Windows step):** CI passed real silent
+   install/launch/uninstall on `windows-latest` and release smoke passed for `v0.1.3`; run the
+   real-PC checklist in [`docs/windows-build.md`](docs/windows-build.md) (Steam detection,
+   restart-as-admin UAC, fake-game install/restore). Code signing remains optional future work.
+2. **GitHub CI/release workflows:** CI run 52735876394 passed all 8 jobs including
+   `windows-smoke`; release run 52736943723 succeeded; `v0.1.3` published and `SHA256SUMS.txt`
+   verified.
 3. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
-   domain). Website `DEFAULT_SITE_URL` and app `DEFAULT_CATALOG_URL` point at it; the GitHub
-   `catalog` release asset is a mirror and payload URLs point at the mod repo releases. Redeploy
-   after the website change (`WINDOWS_DOWNLOAD_URL` now points at `Ellinify_0.1.2_x64-setup.exe`,
-   `LINUX_DOWNLOAD_URL` at `Ellinify_0.1.2_amd64.AppImage`) so the live site shows both buttons.
+   domain), updated with both v0.1.3 download links + SmartScreen/contact note. Keep the GitHub
+   `catalog` release mirror updated with
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 
 ## Not implemented / by design
 
@@ -92,9 +96,9 @@ compromised (app signing is the missing trust anchor). See `docs/security.md`.
   (`evidence/release-0.1.2.md`). glibc symbols up to `GLIBC_2.39` for the local v0.1.0 build;
   v0.1.2 bundles are built on CI runners (ubuntu-22.04). `.deb`/`.rpm`/NSIS bundles are not
   executed locally; Linux/Windows bundles are **unsigned**.
-- **Windows not built or executed locally**; Windows runtime/registry/NSIS/UAC behavior covered by
-  injected tests, static review, Windows CI (`rust`/`tauri`), the v0.1.2 release build, and the
-  new `windows-smoke` CI/release job (not yet run on GitHub). Greek NSIS strings were compiled
-  with `makensis` locally; the Windows `.exe` is built by the release workflow. Automated gates
-  use fake game folders only; in-game confirmation was done manually by the operator on real
-  games. Signing not done.
+- **Windows not executed locally**; Windows runtime/registry/NSIS/UAC behavior covered by
+  injected tests, static review, Windows CI (`rust`/`tauri`), the `windows-smoke` CI/release job
+  (passed on `windows-latest` for `v0.1.3`), and the Greek NSIS local `makensis` check. A manual
+  Windows 10/11 QA pass on a real PC/VM is still required. Automated gates use fake game folders
+  only; in-game confirmation was done manually by the operator on real games. Signing skipped by
+  early-stage decision.

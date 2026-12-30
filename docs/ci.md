@@ -27,7 +27,7 @@ execute GitHub Actions or PowerShell.
 | `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.remiservices.uk`, then asserts the build outputs exist, the built catalog parses with that `site_url`, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
 | `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
 | `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
-| `windows-smoke` | `windows-latest` | Bun 1.4.3, Rust stable, frozen install, `bun run tauri build --bundles nsis`, then `scripts/ci/windows-smoke.ps1` (silent install, launch app, verify `%APPDATA%\Ellinify` / `%LOCALAPPDATA%\Ellinify\{cache,logs}`, silent uninstall) |
+| `windows-smoke` | `windows-latest` | Bun 1.4.3, Rust stable, frozen install, `bun run tauri build --bundles nsis`, then `scripts/ci/windows-smoke.ps1` (silent install, launch app, verify `%APPDATA%\Ellinify` / `%LOCALAPPDATA%\Ellinify\{cache,logs}`, silent uninstall) — passed in CI run 52735876394 and release run 52736943723 |
 | `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, deterministic `site:build` (also fetches payloads/builds catalog), `site:test` |
 
 ### Notes

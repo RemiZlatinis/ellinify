@@ -54,8 +54,8 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
    ```bash
-   git tag -a v0.1.2 -m "v0.1.2"
-   git push origin v0.1.2
+   git tag -a v0.1.3 -m "v0.1.3"
+   git push origin v0.1.3
    ```
 
 5. The release workflow runs:
@@ -126,15 +126,16 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
 and drafts them. Website download URLs live in `website/src/config.ts`: both
-`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.2_x64-setup.exe`) and `LINUX_DOWNLOAD_URL`
-(`Ellinify_0.1.2_amd64.AppImage`) point at the published `v0.1.2` release assets and are shown
-as buttons on the website. The tag-triggered release workflow builds and uploads all v0.1.2
-assets (Linux `.deb`/`.rpm`/`.AppImage` + Windows NSIS `.exe` + `SHA256SUMS.txt`); the published
-release is verified in [`../evidence/release-0.1.2.md`](../evidence/release-0.1.2.md).
-Published `v0.1.2` assets: AppImage `Ellinify_0.1.2_amd64.AppImage` (85,428,728 B, sha256
-`b88b54f10ed5361f9f1e21589a840a624233bfa0cacdd499ae7fe7f944d115f9`), `.deb` (7,532,594 B),
-`.rpm` (7,538,278 B), Windows NSIS `.exe` (4,060,447 B), `SHA256SUMS.txt`; local copies in
-`release/`.
+`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.3_x64-setup.exe`) and `LINUX_DOWNLOAD_URL`
+(`Ellinify_0.1.3_amd64.AppImage`) point at the published `v0.1.3` release assets and are shown
+as buttons on the live website. Release workflow run
+[52736943723](https://github.com/RemiZlatinis/ellinify/actions/runs/52736943723) built Linux +
+Windows bundles, ran the Windows smoke test, and drafted `v0.1.3`; published as Latest
+`2026-12-30T11:14:30Z`. Full details + asset hashes:
+[`../evidence/release-0.1.3.md`](../evidence/release-0.1.3.md). `v0.1.3` Windows NSIS `.exe`
+= 4,130,747 B, sha256 `8f9b277733f7a42f8d9ad2e651f22b408756d22bd8894e66b96f355fc0abba4d`;
+AppImage 85,445,112 B; `.deb` 7,537,920 B; `.rpm` 7,542,426 B; `SHA256SUMS.txt` verified.
+Published `v0.1.2` assets remain on their release page (see `evidence/release-0.1.2.md`).
 
 ## Unsigned builds (early-stage policy)
 
@@ -170,19 +171,19 @@ app data dirs, and silent uninstall on Windows CI/release. The uninstall hook
 checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` when selected
 (and not during an update).
 
-## Operator TODOs before public release
+## Operator TODOs
 
-- **Release v0.1.2:** DONE — tag `v0.1.2` triggered release workflow run 52721881429
-  (Linux `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe`, `SHA256SUMS.txt`), published as Latest
-  on 2026-12-30, local `release/` refreshed, live site verified
-  (`evidence/release-0.1.2.md`). Website `LINUX_DOWNLOAD_URL` points at
-  `Ellinify_0.1.2_amd64.AppImage`. The catalog release asset is already published live; update
-  it after catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-- **Windows readiness (next release):** working tree contains Greek branded NSIS installer,
-  `restart_as_admin`, `\\?\` path normalization, smoke job, and website Windows button. Bump the
-  version, push to trigger CI (including `windows-smoke`), tag and publish the next release,
-  then verify the draft/signatures/manual Windows QA — see
-  [`windows-build.md`](windows-build.md).
+- **Release v0.1.4+:** use the version bump checklist above; tag push triggers the workflow
+  (Linux/Windows builds, Windows smoke, draft release), then review/publish manually.
+- **Release v0.1.3 (Windows readiness):** DONE — tag `v0.1.3` triggered release workflow run
+  52736943723 (Linux `.deb`/`.rpm`/`.AppImage`, Windows Greek NSIS `.exe` with smoke test,
+  `SHA256SUMS.txt`), published as Latest `2026-12-30T11:14:30Z`; live site verified with both
+  v0.1.3 download links + SmartScreen/contact note (`evidence/release-0.1.3.md`). The catalog
+  release asset is already published live; update it after catalog changes with
+  `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+- **Manual Windows QA:** only remaining Windows step — run the checklist in
+  [`windows-build.md`](windows-build.md) on a real Windows 10/11 PC/VM (CI already covers
+  silent install, launch, app data dirs, and silent uninstall on `windows-latest`).
 - **Catalog/mod update workflow:** bump the mod repo release (new tag + zip asset), update the
   catalog mod JSON (`version`, `released_at`, `payload.archive`, `payload.url`, `changelog_el`),
   `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts` and `catalog/payloads/index.json`
@@ -205,10 +206,9 @@ checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` 
 - **In-game confirmation:** confirmed manually by the operator on real games; keep release
   notes, catalog copy, and website copy honest about what was verified manually vs on simulated
   game folders in automated tests.
-- **Run CI/release workflows on GitHub:** the v0.1.2 CI/release runs passed on GitHub, but the
-  new `windows-smoke` job and local `windows-smoke.ps1` script have not run on a Windows runner
-  yet; verify they pass on the next push. Review the draft release and `SHA256SUMS.txt`, then
-  publish manually.
+- **Run CI/release workflows on GitHub:** DONE — v0.1.2/v0.1.3 CI and release runs passed,
+  including `windows-smoke` (CI run 52735876394, release run 52736943723). Continue monitoring
+  future tags; review each draft release and `SHA256SUMS.txt`, then publish manually.
 - **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
   install mode intentionally and document the UAC implications; v1 stays per-user.
 - **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.1` → `0.2.0`),

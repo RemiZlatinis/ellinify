@@ -148,16 +148,17 @@ re-run passed 21/21.
   asset upload is performed by the coordinator after this commit.
 - **Windows not executed locally.** Registry/Steam detection, path handling, NSIS install, and
   UAC/elevation behavior are covered by injected unit tests, static review, CI config, and the
-  Windows `windows-smoke` job (pending first GitHub run). Greek NSIS strings compile with
-  `makensis` locally; a manual Windows 10/11 QA pass is still required.
+  Windows `windows-smoke` job — now **passed** on `windows-latest` (CI run 52735876394;
+  `v0.1.3` release smoke run 52736943723). Greek NSIS strings compile with `makensis` locally; a
+  manual Windows 10/11 QA pass on a real PC/VM is still required.
 - **No real game launch / no real Steam folder touched by the automated gate.** All install/restore
   tests use fake game trees and the real v0.2.0 payload files; the native AppImage smoke test used
   a fake Steam home under `/tmp/opencode/nativehome`. In-game confirmation was done manually by
   the operator on real games.
-- **CI/release workflows executed for v0.1.2** (CI 52721875676, Release 52721881429), but the
-  new `windows-smoke` job is not yet verified on GitHub. Binaries are unsigned by decision for
-  this early-stage project (SmartScreen/Smart App Control warnings explained on site/README/FAQ;
-  signing is optional future work).
+- **CI/release workflows executed for v0.1.2 and v0.1.3** — CI 52735876394 all 8 jobs passed
+  including `windows-smoke`; release 52736943723 succeeded. Binaries are unsigned by decision
+  for this early-stage project (SmartScreen/Smart App Control warnings explained on
+  site/README/FAQ; signing is optional future work).
 - **Parity harness needs the independent mod repo checkouts + Python 3** (available locally;
   override with `ELLINIFY_SOM_MOD_DIR`/`ELLINIFY_SOW_MOD_DIR`); it does not run in CI. Justified
   differences documented in `docs/parity-report.md`.
@@ -175,22 +176,21 @@ re-run passed 21/21.
 1. **Release v0.1.2:** DONE — tag `v0.1.2` pushed; Release workflow run 52721881429 succeeded
    (Linux `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe`, `SHA256SUMS.txt`); published as Latest
    and live site verified (`evidence/release-0.1.2.md`).
-2. **Windows readiness:** Windows NSIS bundle is built by the release workflow (v0.1.2
-   published) and website `WINDOWS_DOWNLOAD_URL` now points at `Ellinify_0.1.2_x64-setup.exe`.
-   Unreleased work adds Greek installer, restart-as-admin, path normalization, SmartScreen/
-   contact explanation, and the `windows-smoke` job; code signing is skipped for now. See
-   [`docs/windows-build.md`](docs/windows-build.md) for the operator checklist (next version +
-   release, manual Windows QA, Vercel deploy).
+2. **Windows readiness:** DONE in `v0.1.3` — Greek installer, restart-as-admin, path
+   normalization, SmartScreen/contact explanation, `windows-smoke` CI/release pass, release
+   published, live site updated (`evidence/release-0.1.3.md`). Only remaining step: manual
+   Windows 10/11 QA on a real PC/VM ([`docs/windows-build.md`](docs/windows-build.md)); code
+   signing skipped for now.
 3. **In-game confirmation:** done manually by the operator on real games; keep copy honest about
    what was verified manually vs on simulated folders in automated tests.
 4. **GitHub settings:** Actions `GITHUB_TOKEN` has `contents: write` and release workflow runs
    succeeded; create the `game-request` label if not already present; keep blank issues enabled.
 5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
-   domain); redeploy after the website Windows-button change (live site still showed “Windows —
-   σύντομα” at audit time). Keep the GitHub `catalog` release mirror updated with
+   domain), updated with v0.1.3 download links + SmartScreen/email note (no “σύντομα”). Keep the
+   GitHub `catalog` release mirror updated with
    `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-6. **Run CI/release on GitHub:** DONE for `v0.1.2` (CI run 52721875676, Release run 52721881429);
-   continue monitoring future tags.
+6. **Run CI/release on GitHub:** DONE for `v0.1.2` and `v0.1.3` (CI run 52735876394, Release run
+   52736943723); continue monitoring future tags.
 
 For catalog updates (including mod updates): bump the mod repo release, update catalog mod JSON +
 `PAYLOAD_SOURCES`/`catalog/payloads/index.json` URLs/hashes/sizes, build, and upload the new
