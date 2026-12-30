@@ -10,6 +10,7 @@
   --color-inset: #0e0e0e;
   --color-border: #393939;
   --color-border-strong: #585858;
+  --color-control-border: #737373;
 
   --color-text: #f4ecdb;
   --color-text-soft: #dad2c1;
@@ -211,6 +212,7 @@ hr {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }

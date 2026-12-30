@@ -22,6 +22,8 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
       aria-expanded="false"
       aria-controls="site-nav"
       aria-label={SITE_COPY.menuOpen}
+      data-label-open={SITE_COPY.menuOpen}
+      data-label-close={SITE_COPY.menuClose}
       data-nav-toggle
     >
       <span class="nav-toggle-icon nav-toggle-open"><Icon name="menu" size={22} /></span>
@@ -66,11 +68,13 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
 
   if (header && toggle && nav) {
     header.dataset.menuReady = "true";
+    const labelOpen = toggle.dataset.labelOpen ?? "Άνοιγμα μενού";
+    const labelClose = toggle.dataset.labelClose ?? "Κλείσιμο μενού";
 
     const setOpen = (open: boolean) => {
       header.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Κλείσιμο μενού" : "Άνοιγμα μενού");
+      toggle.setAttribute("aria-label", open ? labelClose : labelOpen);
     };
 
     setOpen(false);
@@ -84,6 +88,17 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
         setOpen(false);
         toggle.focus();
       }
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (!header.classList.contains("is-open")) return;
+      if (!(event.target instanceof Node) || !header.contains(event.target)) setOpen(false);
+    });
+
+    header.addEventListener("focusout", (event) => {
+      if (!header.classList.contains("is-open")) return;
+      const next = event.relatedTarget;
+      if (next instanceof Node && !header.contains(next)) setOpen(false);
     });
 
     nav.addEventListener("click", (event) => {
@@ -143,13 +158,13 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
   }
 
   .nav-toggle {
-    display: inline-flex;
+    display: none;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-control-border);
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-text);
@@ -157,6 +172,10 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
     transition:
       background-color 0.14s ease,
       border-color 0.14s ease;
+  }
+
+  .site-header[data-menu-ready="true"] .nav-toggle {
+    display: inline-flex;
   }
 
   .nav-toggle:hover {
@@ -287,7 +306,8 @@ const downloadActive = isNavActive(currentPath, ROUTES.download);
       min-height: 4.5rem;
     }
 
-    .nav-toggle {
+    .nav-toggle,
+    .site-header[data-menu-ready="true"] .nav-toggle {
       display: none;
     }
 

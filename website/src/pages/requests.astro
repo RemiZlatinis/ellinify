@@ -15,9 +15,9 @@ const pageDescription =
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription}>
-  <Section class="requests-hero">
+  <Section class="requests-hero" labelledBy="requests-title">
     <p class="eyebrow">Αιτήματα</p>
-    <h1>{pageTitle}</h1>
+    <h1 id="requests-title">{pageTitle}</h1>
     <p class="lead">
       Θέλεις ελληνική μετάφραση για ένα παιχνίδι που δεν είναι στη λίστα; Στείλε μας αίτημα. Ο
       δημιουργός αποφασίζει ποια παιχνίδια θα μπουν, με βάση τη ζήτηση και το αν είναι εφικτό.
@@ -91,10 +91,10 @@ const pageDescription =
               external
               variant="secondary"
               size="sm"
-              ariaLabel="Άνοιγμα αίτηματος απευθείας στο GitHub"
             >
               <Icon name="github" size={16} />
               Άνοιξε αίτημα απευθείας στο GitHub
+              <span class="visually-hidden"> (Ανοίγει σε νέα καρτέλα)</span>
             </Button>
           </p>
         </Prose>
