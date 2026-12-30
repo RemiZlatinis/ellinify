@@ -36,6 +36,12 @@ function styleForUpdate(mod: {
   return mod.styles[0]?.id;
 }
 
+function latestActiveGameId(requests: ReadonlyMap<number, string>): string | null {
+  let active: string | null = null;
+  for (const gameId of requests.values()) active = gameId;
+  return active;
+}
+
 export interface AppStateProviderProps {
   children: ReactNode;
   /** Load app state on mount. Tests can disable to drive actions manually. */
@@ -58,20 +64,58 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const [refreshingDetection, setRefreshingDetection] = useState(false);
   const [updatingAll, setUpdatingAll] = useState(false);
 
-  const loadSeqRef = useRef(0);
-  const stateRevisionRef = useRef(0);
+  const stateRequestSeqRef = useRef(0);
+  const stateCommitSeqRef = useRef(0);
+  const errorRequestSeqRef = useRef(0);
+  const loadRequestSeqRef = useRef(0);
+  const visibleLoadRequestRef = useRef(0);
+  const gameActionSeqRef = useRef(0);
+  const activeFolderRequestsRef = useRef(new Map<number, string>());
+  const activePickerRequestsRef = useRef(new Map<number, string>());
+  const activeRestoreRequestsRef = useRef(new Map<number, string>());
+  const activeCheckRequestsRef = useRef(new Map<number, string>());
+  const mountedRef = useRef(false);
+  const refreshCatalogRequestRef = useRef<Promise<AppStateView> | null>(null);
+  const refreshDetectionRequestRef = useRef<Promise<AppStateView> | null>(null);
   const unlistenRef = useRef<(() => void) | null>(null);
   const subscriptionReadyRef = useRef<Promise<void> | null>(null);
   const stateRef = useRef<AppStateView | null>(null);
   const installLockRef = useRef(false);
 
-  const commitState = useCallback((view: AppStateView | null) => {
-    stateRevisionRef.current += 1;
+  const commitState = useCallback((view: AppStateView) => {
     stateRef.current = view;
     setState(view);
   }, []);
 
+  const beginStateRequest = useCallback(() => {
+    stateRequestSeqRef.current += 1;
+    return stateRequestSeqRef.current;
+  }, []);
+
+  const beginErrorRequest = useCallback(() => {
+    errorRequestSeqRef.current += 1;
+    setError(null);
+    return errorRequestSeqRef.current;
+  }, []);
+
+  const commitRequestState = useCallback(
+    (request: number, view: AppStateView) => {
+      // Older responses may finish late, but must not replace a newer committed snapshot.
+      if (!mountedRef.current || request < stateCommitSeqRef.current) return false;
+      stateCommitSeqRef.current = request;
+      commitState(view);
+      return true;
+    },
+    [commitState],
+  );
+
+  const commitRequestError = useCallback((request: number, apiError: ApiError) => {
+    if (!mountedRef.current || errorRequestSeqRef.current !== request) return;
+    setError(apiError);
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
     let disposed = false;
     const ready = api
       .onInstallProgress((event) => {
@@ -88,6 +132,16 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     subscriptionReadyRef.current = ready;
     return () => {
       disposed = true;
+      mountedRef.current = false;
+      stateRequestSeqRef.current += 1;
+      errorRequestSeqRef.current += 1;
+      visibleLoadRequestRef.current += 1;
+      activeFolderRequestsRef.current.clear();
+      activePickerRequestsRef.current.clear();
+      activeRestoreRequestsRef.current.clear();
+      activeCheckRequestsRef.current.clear();
+      refreshCatalogRequestRef.current = null;
+      refreshDetectionRequestRef.current = null;
       subscriptionReadyRef.current = null;
       const unlisten = unlistenRef.current;
       unlistenRef.current = null;
@@ -96,6 +150,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   }, []);
 
   const clearError = useCallback(() => {
+    errorRequestSeqRef.current += 1;
     setError(null);
   }, []);
 
@@ -114,39 +169,44 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const resetInstall = useCallback(() => {
     setProgress(null);
     setInstallResult(null);
+    errorRequestSeqRef.current += 1;
     setError(null);
   }, []);
 
   const loadState = useCallback(
     async (opts?: GetAppStateArgs, silent = false): Promise<AppStateView> => {
-      const seq = loadSeqRef.current + 1;
-      loadSeqRef.current = seq;
-      const revision = stateRevisionRef.current;
-      if (!silent) {
+      const request = beginStateRequest();
+      const errorRequest = silent ? null : beginErrorRequest();
+      const loadRequest = silent ? null : ++loadRequestSeqRef.current;
+      if (loadRequest !== null) {
+        visibleLoadRequestRef.current = loadRequest;
         setLoading(true);
-        setError(null);
       }
       try {
         const view = await api.getAppState(opts);
-        if (loadSeqRef.current === seq) {
-          if (stateRevisionRef.current === revision) {
-            commitState(view);
-          }
-          if (!silent) setLoading(false);
-        }
+        commitRequestState(request, view);
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        if (loadSeqRef.current === seq) {
-          if (!silent) {
-            if (stateRevisionRef.current === revision) setError(apiError);
-            setLoading(false);
-          }
+        if (
+          errorRequest !== null &&
+          stateRequestSeqRef.current === request &&
+          errorRequestSeqRef.current === errorRequest
+        ) {
+          commitRequestError(errorRequest, apiError);
         }
         throw apiError;
+      } finally {
+        if (
+          loadRequest !== null &&
+          mountedRef.current &&
+          visibleLoadRequestRef.current === loadRequest
+        ) {
+          setLoading(false);
+        }
       }
     },
-    [commitState],
+    [beginErrorRequest, beginStateRequest, commitRequestError, commitRequestState],
   );
 
   const load = useCallback(
@@ -162,7 +222,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         const view = await load();
         // Cached state is already on screen; refresh catalog and detection in the background
         // without blocking the UI or disabling actions.
-        if (cancelled || view.catalog.source !== "cache" || view.catalog.stale) return;
+        if (cancelled || view.catalog.source !== "cache") return;
         void loadState({ refreshCatalog: true, refreshDetection: true }, true).catch(
           () => undefined,
         );
@@ -174,101 +234,159 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     return () => {
       cancelled = true;
       // Invalidate an in-flight load on unmount / StrictMode remount.
-      loadSeqRef.current += 1;
+      stateRequestSeqRef.current += 1;
     };
   }, [autoLoad, load, loadState]);
 
-  const refreshCatalog = useCallback(async (): Promise<AppStateView> => {
-    setRefreshingCatalog(true);
-    setError(null);
-    try {
-      const view = await api.refreshCatalog();
-      commitState(view);
-      return view;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      setError(apiError);
-      throw apiError;
-    } finally {
-      setRefreshingCatalog(false);
-    }
-  }, [commitState]);
+  const refreshCatalog = useCallback((): Promise<AppStateView> => {
+    const inFlight = refreshCatalogRequestRef.current;
+    if (inFlight) return inFlight;
 
-  const refreshDetection = useCallback(async (): Promise<AppStateView> => {
+    const request = beginStateRequest();
+    const errorRequest = beginErrorRequest();
+    setRefreshingCatalog(true);
+    let pending: Promise<AppStateView>;
+    pending = Promise.resolve()
+      .then(() => api.refreshCatalog())
+      .then((view) => {
+        commitRequestState(request, view);
+        return view;
+      })
+      .catch((err: unknown) => {
+        const apiError = normalizeApiError(err);
+        if (stateRequestSeqRef.current === request) {
+          commitRequestError(errorRequest, apiError);
+        }
+        throw apiError;
+      })
+      .finally(() => {
+        if (refreshCatalogRequestRef.current !== pending) return;
+        refreshCatalogRequestRef.current = null;
+        if (mountedRef.current) setRefreshingCatalog(false);
+      });
+    refreshCatalogRequestRef.current = pending;
+    return pending;
+  }, [beginErrorRequest, beginStateRequest, commitRequestError, commitRequestState]);
+
+  const refreshDetection = useCallback((): Promise<AppStateView> => {
+    const inFlight = refreshDetectionRequestRef.current;
+    if (inFlight) return inFlight;
+
+    const request = beginStateRequest();
+    const errorRequest = beginErrorRequest();
     setRefreshingDetection(true);
-    setError(null);
-    try {
-      const view = await api.refreshDetection();
-      commitState(view);
-      return view;
-    } catch (err) {
-      const apiError = normalizeApiError(err);
-      setError(apiError);
-      throw apiError;
-    } finally {
-      setRefreshingDetection(false);
-    }
-  }, [commitState]);
+    let pending: Promise<AppStateView>;
+    pending = Promise.resolve()
+      .then(() => api.refreshDetection())
+      .then((view) => {
+        commitRequestState(request, view);
+        return view;
+      })
+      .catch((err: unknown) => {
+        const apiError = normalizeApiError(err);
+        if (stateRequestSeqRef.current === request) {
+          commitRequestError(errorRequest, apiError);
+        }
+        throw apiError;
+      })
+      .finally(() => {
+        if (refreshDetectionRequestRef.current !== pending) return;
+        refreshDetectionRequestRef.current = null;
+        if (mountedRef.current) setRefreshingDetection(false);
+      });
+    refreshDetectionRequestRef.current = pending;
+    return pending;
+  }, [beginErrorRequest, beginStateRequest, commitRequestError, commitRequestState]);
 
   const setManualGameDir = useCallback(
     async (gameId: string, path: string): Promise<AppStateView> => {
+      const request = beginStateRequest();
+      const errorRequest = beginErrorRequest();
+      const actionId = ++gameActionSeqRef.current;
+      activeFolderRequestsRef.current.set(actionId, gameId);
       setUpdatingFolderGameId(gameId);
-      setError(null);
       try {
         const view = await api.setManualGameDir(gameId, path);
-        commitState(view);
+        commitRequestState(request, view);
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       } finally {
-        setUpdatingFolderGameId((current) => (current === gameId ? null : current));
+        activeFolderRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setUpdatingFolderGameId(latestActiveGameId(activeFolderRequestsRef.current));
+        }
       }
     },
-    [commitState],
+    [
+      beginErrorRequest,
+      beginStateRequest,
+      commitRequestError,
+      commitRequestState,
+    ],
   );
 
   const clearManualGameDir = useCallback(
     async (gameId: string): Promise<AppStateView> => {
+      const request = beginStateRequest();
+      const errorRequest = beginErrorRequest();
+      const actionId = ++gameActionSeqRef.current;
+      activeFolderRequestsRef.current.set(actionId, gameId);
       setUpdatingFolderGameId(gameId);
-      setError(null);
       try {
         const view = await api.clearManualGameDir(gameId);
-        commitState(view);
+        commitRequestState(request, view);
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       } finally {
-        setUpdatingFolderGameId((current) => (current === gameId ? null : current));
+        activeFolderRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setUpdatingFolderGameId(latestActiveGameId(activeFolderRequestsRef.current));
+        }
       }
     },
-    [commitState],
+    [
+      beginErrorRequest,
+      beginStateRequest,
+      commitRequestError,
+      commitRequestState,
+    ],
   );
 
   const chooseManualFolder = useCallback(
     async (gameId: string): Promise<ChooseFolderResult> => {
+      const errorRequest = beginErrorRequest();
+      const actionId = ++gameActionSeqRef.current;
+      activePickerRequestsRef.current.set(actionId, gameId);
       setPickingFolderGameId(gameId);
-      setError(null);
       try {
         const path = await api.pickFolder();
         if (path === null) {
           return { ok: true, cancelled: true };
         }
-        setPickingFolderGameId(null);
+        activePickerRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setPickingFolderGameId(latestActiveGameId(activePickerRequestsRef.current));
+        }
         const view = await setManualGameDir(gameId, path);
         return { ok: true, cancelled: false, state: view };
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         return { ok: false, cancelled: false, error: apiError };
       } finally {
-        setPickingFolderGameId((current) => (current === gameId ? null : current));
+        activePickerRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setPickingFolderGameId(latestActiveGameId(activePickerRequestsRef.current));
+        }
       }
     },
-    [setManualGameDir],
+    [beginErrorRequest, commitRequestError, setManualGameDir],
   );
 
   const install = useCallback(
@@ -279,27 +397,32 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         });
       }
       installLockRef.current = true;
-      setError(null);
-      setProgress(null);
-      setInstallResult(null);
-      setInstallingGameId(gameId);
+      const errorRequest = beginErrorRequest();
+      if (mountedRef.current) {
+        setProgress(null);
+        setInstallResult(null);
+        setInstallingGameId(gameId);
+      }
       try {
         const ready = subscriptionReadyRef.current;
         if (ready) await ready;
+        const request = beginStateRequest();
         const result = await api.installMod(gameId, mode, style);
-        commitState(result.state);
-        setInstallResult(result);
+        const committed = commitRequestState(request, result.state);
+        if (mountedRef.current && committed) setInstallResult(result);
         return result;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       } finally {
         installLockRef.current = false;
-        setInstallingGameId((current) => (current === gameId ? null : current));
+        if (mountedRef.current) {
+          setInstallingGameId((current) => (current === gameId ? null : current));
+        }
       }
     },
-    [commitState],
+    [beginErrorRequest, beginStateRequest, commitRequestError, commitRequestState],
   );
 
   const updateGame = useCallback(
@@ -311,12 +434,13 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         const apiError = createApiError("GAME_UNKNOWN", {
           detail: el.state.gameUnknownDetail(gameId),
         });
-        setError(apiError);
+        const request = beginErrorRequest();
+        commitRequestError(request, apiError);
         throw apiError;
       }
       return install(gameId, undefined, styleForUpdate(mod));
     },
-    [install],
+    [beginErrorRequest, commitRequestError, install],
   );
 
   const updateAll = useCallback(async (): Promise<UpdateAllResult> => {
@@ -334,7 +458,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     });
     if (targets.length === 0) return { updatedGameIds: [], failed: [] };
 
-    setError(null);
+    beginErrorRequest();
     setInstallResult(null);
     setRestoreResult(null);
     setUpdatingAll(true);
@@ -350,68 +474,97 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
         }
       }
     } finally {
-      setUpdatingAll(false);
+      if (mountedRef.current) setUpdatingAll(false);
     }
     return { updatedGameIds, failed };
-  }, [install]);
+  }, [beginErrorRequest, install]);
 
   const restore = useCallback(
     async (gameId: string): Promise<RestoreResultView> => {
+      const request = beginStateRequest();
+      const errorRequest = beginErrorRequest();
+      const actionId = ++gameActionSeqRef.current;
+      activeRestoreRequestsRef.current.set(actionId, gameId);
       setRestoringGameId(gameId);
-      setError(null);
       setRestoreResult(null);
       try {
         const result = await api.restoreMod(gameId);
-        commitState(result.state);
-        setRestoreResult(result);
+        const committed = commitRequestState(request, result.state);
+        if (mountedRef.current && committed) setRestoreResult(result);
         return result;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       } finally {
-        setRestoringGameId((current) => (current === gameId ? null : current));
+        activeRestoreRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setRestoringGameId(latestActiveGameId(activeRestoreRequestsRef.current));
+        }
       }
     },
-    [commitState],
+    [
+      beginErrorRequest,
+      beginStateRequest,
+      commitRequestError,
+      commitRequestState,
+    ],
   );
 
   const checkMod = useCallback(
     async (gameId: string): Promise<AppStateView> => {
+      const request = beginStateRequest();
+      const errorRequest = beginErrorRequest();
+      const actionId = ++gameActionSeqRef.current;
+      activeCheckRequestsRef.current.set(actionId, gameId);
       setCheckingGameId(gameId);
-      setError(null);
       try {
         const view = await api.checkMod(gameId);
-        commitState(view);
+        commitRequestState(request, view);
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       } finally {
-        setCheckingGameId((current) => (current === gameId ? null : current));
+        activeCheckRequestsRef.current.delete(actionId);
+        if (mountedRef.current) {
+          setCheckingGameId(latestActiveGameId(activeCheckRequestsRef.current));
+        }
       }
     },
-    [commitState],
+    [
+      beginErrorRequest,
+      beginStateRequest,
+      commitRequestError,
+      commitRequestState,
+    ],
   );
 
   const openKnownPath = useCallback(
     async (kind: KnownPathKind, gameId?: string): Promise<void> => {
-      setError(null);
+      const errorRequest = beginErrorRequest();
       try {
         await api.openKnownPath(kind, gameId);
       } catch (err) {
         const apiError = normalizeApiError(err);
-        setError(apiError);
+        commitRequestError(errorRequest, apiError);
         throw apiError;
       }
     },
-    [],
+    [beginErrorRequest, commitRequestError],
   );
 
   const restartAsAdmin = useCallback(async (): Promise<void> => {
-    await api.restartAsAdmin();
-  }, []);
+    const errorRequest = beginErrorRequest();
+    try {
+      await api.restartAsAdmin();
+    } catch (err) {
+      const apiError = normalizeApiError(err);
+      commitRequestError(errorRequest, apiError);
+      throw apiError;
+    }
+  }, [beginErrorRequest, commitRequestError]);
 
   const actions = useMemo<AppActions>(
     () => ({

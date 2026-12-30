@@ -513,6 +513,7 @@ interface MockState {
   timers: Set<ReturnType<typeof setTimeout>>;
   listeners: Set<ProgressListener>;
   activeInstall: string | null;
+  cancelInstall: (() => void) | null;
 }
 
 function createInitialState(scenario: MockScenario): MockState {
@@ -532,6 +533,7 @@ function createInitialState(scenario: MockScenario): MockState {
     timers: new Set(),
     listeners: new Set(),
     activeInstall: null,
+    cancelInstall: null,
   };
 }
 
@@ -559,9 +561,10 @@ function getState(): MockState {
   return state;
 }
 
-/** Reset the mock backend, clearing timers/listeners and replaying a scenario. */
+/** Reset the mock backend, canceling pending installs and replaying a scenario. */
 export function resetMock(scenario?: MockScenario): void {
   if (state) {
+    state.cancelInstall?.();
     for (const timer of state.timers) clearTimeout(timer);
     state.timers.clear();
     state.listeners.clear();
@@ -847,32 +850,29 @@ export async function mockInstallMod(
     const installedPath = location.active.path;
     st.activeInstall = gameId;
 
-    if (st.scenario === "install-error") {
-      const steps = failureSteps(gameId, totalBytes);
-      return new Promise<InstallResultView>((_resolve, reject) => {
-        const emitNext = (index: number) => {
-          const step = steps[index];
-          if (!step) return;
-          scheduleStep(st, step, () => {
-            if (index === steps.length - 1) {
-              st.activeInstall = null;
-              reject(
-                createApiError("INSTALL_FAILED", {
-                  detail: "mock: προσομοιωμένη αποτυχία εγκατάστασης.",
-                }),
-              );
-            } else {
-              emitNext(index + 1);
-            }
-          });
-        };
-        emitNext(0);
-      });
-    }
-
-    const steps = successSteps(gameId, totalBytes);
-    return new Promise<InstallResultView>((resolve) => {
+    const fails = st.scenario === "install-error";
+    const steps = fails
+      ? failureSteps(gameId, totalBytes)
+      : successSteps(gameId, totalBytes);
+    return new Promise<InstallResultView>((resolve, reject) => {
+      let settled = false;
+      const finishFailure = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        st.activeInstall = null;
+        st.cancelInstall = null;
+        reject(error);
+      };
+      st.cancelInstall = () => {
+        finishFailure(
+          createApiError("INSTALL_FAILED", {
+            detail: "mock: η προσομοίωση εγκατάστασης διακόπηκε.",
+          }),
+        );
+      };
       const applySuccess = () => {
+        if (settled) return;
+        settled = true;
         const report = okReport();
         st.installs[gameId] = {
           status: "installed",
@@ -885,6 +885,7 @@ export async function mockInstallMod(
           messageEl: null,
         };
         st.activeInstall = null;
+        st.cancelInstall = null;
         resolve({
           gameId,
           modId: MOD_ID,
@@ -899,7 +900,15 @@ export async function mockInstallMod(
         if (!step) return;
         scheduleStep(st, step, () => {
           if (index === steps.length - 1) {
-            applySuccess();
+            if (fails) {
+              finishFailure(
+                createApiError("INSTALL_FAILED", {
+                  detail: "mock: προσομοιωμένη αποτυχία εγκατάστασης.",
+                }),
+              );
+            } else {
+              applySuccess();
+            }
           } else {
             emitNext(index + 1);
           }
