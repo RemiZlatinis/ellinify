@@ -23,13 +23,13 @@ export const settingsCopy = {
   catalogRefresh: el.common.refreshCatalog,
   catalogRefreshBusy: el.common.refreshCatalogBusy,
   catalogRefreshSuccess: "Ο κατάλογος ανανεώθηκε.",
-  appFilesHeading: "Αρχεία εφαρμογής",
+  appFilesHeading: "Φάκελοι εφαρμογής",
   appFilesIntro:
     "Εδώ κρατάμε τις ρυθμίσεις και τα αρχεία καταγραφής της εφαρμογής. Δεν αποθηκεύουμε τίποτα άλλο.",
   appVersionLabel: "Έκδοση εφαρμογής",
   languageLabel: "Γλώσσα",
   languageValue: "Ελληνικά",
   noTelemetry:
-    "Καμία τηλεμετρία. Καμία συλλογή δεδομένων. Η εφαρμογή μιλά στο διαδίκτυο μόνο για τον κατάλογο και τα αρχεία της μετάφρασης.",
+    "Καμία τηλεμετρία. Καμία συλλογή δεδομένων. Η εφαρμογή συνδέεται στο διαδίκτυο μόνο για τον κατάλογο και τα αρχεία της μετάφρασης.",
   fallbackValue: "—",
 } as const;

@@ -17,6 +17,7 @@ import type {
   KnownPathKind,
   RestoreResultView,
 } from "@/lib/contracts";
+import { el } from "@/i18n/el";
 import { createApiError, normalizeApiError } from "@/lib/errors";
 import {
   AppStateContext,
@@ -274,7 +275,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     async (gameId: string, mode?: InstallMode, style?: string): Promise<InstallResultView> => {
       if (installLockRef.current) {
         throw createApiError("INSTALL_FAILED", {
-          detail: "Εκτελείται ήδη άλλη εργασία εγκατάστασης.",
+          detail: el.state.installBusyDetail,
         });
       }
       installLockRef.current = true;
@@ -308,7 +309,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       const mod = game?.mods[0];
       if (!mod) {
         const apiError = createApiError("GAME_UNKNOWN", {
-          detail: `Το παιχνίδι «${gameId}» δεν βρέθηκε στον κατάλογο.`,
+          detail: el.state.gameUnknownDetail(gameId),
         });
         setError(apiError);
         throw apiError;
@@ -321,7 +322,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const updateAll = useCallback(async (): Promise<UpdateAllResult> => {
     if (installLockRef.current) {
       throw createApiError("INSTALL_FAILED", {
-        detail: "Εκτελείται ήδη άλλη εργασία εγκατάστασης.",
+        detail: el.state.installBusyDetail,
       });
     }
     const view = stateRef.current;
