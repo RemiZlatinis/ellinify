@@ -240,7 +240,12 @@ fn unsupported_platform_game_is_reported_and_refused() {
     let root = temp.path();
     let mut catalog: Value =
         serde_json::from_str(&common::build_catalog_json(PayloadUrlMode::LocalFile)).unwrap();
-    catalog["games"][0]["platforms"] = serde_json::json!(["windows"]);
+    let unsupported_platform = if cfg!(target_os = "windows") {
+        "linux"
+    } else {
+        "windows"
+    };
+    catalog["games"][0]["platforms"] = serde_json::json!([unsupported_platform]);
     let catalog_file = root.join("windows-only-catalog.json");
     fs::write(&catalog_file, serde_json::to_string(&catalog).unwrap()).unwrap();
     let paths = temp_paths(root);
@@ -254,18 +259,16 @@ fn unsupported_platform_game_is_reported_and_refused() {
     assert_eq!(state_view.status, InstallStatus::Unsupported);
     assert!(state_view.message_el.as_deref().is_some_and(has_greek));
 
-    if cfg!(target_os = "linux") {
-        let err = service.install_mod(SOM, None, &mut |_| {}).unwrap_err();
-        assert_eq!(err.code, "UNSUPPORTED_PLATFORM");
-        assert_eq!(
-            service.restore_mod(SOM).unwrap_err().code,
-            "UNSUPPORTED_PLATFORM"
-        );
-        assert_eq!(
-            service.check_mod(SOM).unwrap_err().code,
-            "UNSUPPORTED_PLATFORM"
-        );
-    }
+    let err = service.install_mod(SOM, None, &mut |_| {}).unwrap_err();
+    assert_eq!(err.code, "UNSUPPORTED_PLATFORM");
+    assert_eq!(
+        service.restore_mod(SOM).unwrap_err().code,
+        "UNSUPPORTED_PLATFORM"
+    );
+    assert_eq!(
+        service.check_mod(SOM).unwrap_err().code,
+        "UNSUPPORTED_PLATFORM"
+    );
 }
 
 fn serve_once_bytes(body: Vec<u8>) -> (String, thread::JoinHandle<()>) {
@@ -557,7 +560,11 @@ fn manual_game_dir_is_stored_as_normalized_absolute_path() {
     let paths = temp_paths(temp.path());
     let service = test_service(paths, temp.path(), &catalog_file);
     let game_dir = testkit::make_som_game(temp.path().join("games/som"));
-    let expected = fs::canonicalize(&game_dir).unwrap();
+    let canonical = fs::canonicalize(&game_dir).unwrap();
+    let canonical_display = canonical.to_string_lossy();
+    let expected_str = canonical_display
+        .strip_prefix(r"\\?\")
+        .unwrap_or(canonical_display.as_ref());
     let non_normalized = game_dir.join("x64/..");
     let state = service
         .set_manual_game_dir(SOM, &non_normalized.to_string_lossy())
@@ -567,7 +574,7 @@ fn manual_game_dir_is_stored_as_normalized_absolute_path() {
         .manual_game_dir(SOM)
         .expect("manual path stored")
         .to_string();
-    assert_eq!(stored, expected.to_string_lossy());
+    assert_eq!(stored, expected_str);
     assert_eq!(
         state
             .games
@@ -577,7 +584,7 @@ fn manual_game_dir_is_stored_as_normalized_absolute_path() {
             .install
             .manual_path
             .as_deref(),
-        Some(expected.to_string_lossy().as_ref())
+        Some(expected_str)
     );
 
     let err = service
