@@ -156,7 +156,7 @@ no unknown fields). Example overlay manifest:
 {
   "manifest_version": 1,
   "tool": "ellinify",
-  "app_version": "0.1.0",
+  "app_version": "0.1.4",
   "game_id": "shadow-of-mordor-goty",
   "mod_id": "greek-el",
   "mod_version": "0.2.0",
@@ -382,7 +382,9 @@ Archive mode is an advanced compatibility fallback for SoM only, enabled by the 
   cannot complete).
 - **Check items:** `manifest`, `status`, `backup`, `payloads` (warn if manifest payload map
   differs from current mod), `archive:<rel>` (whole archive hash + table readability),
-  `archive_entry:<rel>::<entry path>` (extracted entry hash), and `loose:<rel>`.
+  `archive_entry:<rel>::<entry path>` (extracted entry hash), and `loose:<rel>`. Whole-archive
+  hashing in check/detect may reuse `hashcache.rs` (path + size + mtime keyed; any change
+  re-hashes) — see [`architecture.md`](architecture.md).
 - **One mode at a time:** switching between overlay and archive requires restoring the current
   mode first; restore refuses the wrong recipe kind. Switching between `full` and `subtitles`
   inside overlay or archive is done in place without restore (pristine backup preserved).

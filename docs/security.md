@@ -171,7 +171,9 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 ### Privacy, network, and logs
 
 - **No telemetry, no accounts, no secrets.** The app does not send usage data; network requests
-  are limited to fetching the catalog at startup (GitHub Releases `catalog.json`), downloading
+  are limited to fetching the catalog at startup from the configured catalog URL
+  (default `https://ellinify.remiservices.uk/catalog/v1/catalog.json`; the GitHub Releases
+  `catalog.json` asset is a mirror override, not the default), downloading
   payload archives from catalog URLs (GitHub Releases of the two mod repos), and opening a GitHub
   link in the default browser from the About page. CI uses only the default GitHub token in the
   release job; payload release assets are public.
@@ -181,6 +183,12 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   overrides `ELLINIFY_CONFIG_DIR`, `ELLINIFY_CACHE_DIR`, `ELLINIFY_LOG_DIR` for CLI/tests.
 - **Corrupt settings** are quarantined as `settings.json.corrupt-<UTC>` and defaults are used,
   rather than crashing or silently overwriting the file. Corrupt catalog cache is ignored.
+- **Hash cache** (`hash-cache.json`, `hashcache.rs`): SHA-256 digests of large archive files
+  are cached by path + size + mtime so unchanged `.arch05` files are not re-read on every
+  check. A size or mtime change invalidates the entry; payload, staged-file, backup, and
+  installed-file verification always hashes current bytes directly. A same-size,
+  same-mtime in-place rewrite by a local writer is outside this cache's invalidation
+  signal (same local-writer boundary as the TOCTOU note below).
 - **Logs:** the Tauri log plugin writes stdout + `<log_dir>/ellinify.log` (release level `warn`,
   debug level `info`; 2 MiB rotation, keep 3 files). Log lines contain command names, game ids,
   error codes/details (paths/hashes), and install start/finish metadata — never file contents or

@@ -1,6 +1,7 @@
 # ADR 0003 — Astro static website with build-time catalog and payload hosting
 
-- Status: accepted (amended 2026-12-30 for production domain `https://ellinify.remiservices.uk`)
+- Status: accepted (amended 2026-12-30 for production domain `https://ellinify.remiservices.uk`
+  and the `/download/` page with `.deb`/AUR links)
 - Date: 2026-12-29
 
 ## Context
@@ -14,7 +15,7 @@ payloads are already generated from repo sources, so the site can be fully stati
 
 - Use **Astro** with `output: "static"`, `trailingSlash: "always"`, and directory build format
   (`website/dist/<route>/index.html`), TypeScript strict, zero client framework. Pages: `/`,
-  `/games/`, `/safety/`, `/requests/`, `/credits/`, and `404.html`; shared `BaseLayout` for
+  `/games/`, `/safety/`, `/requests/`, `/credits/`, `/download/`, and `404.html`; shared `BaseLayout` for
   Greek `<html lang="el">`, SEO/canonical/OG/Twitter meta, skip link, landmarks, and header/footer.
 - All copy lives in Greek content modules (`website/src/content/*`) and config
   (`website/src/config.ts`: `SITE_URL` from `ELLINIFY_SITE_URL` with default

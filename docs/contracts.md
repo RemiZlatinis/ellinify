@@ -87,6 +87,9 @@ configured catalog URL (normalized).
   Catalog and manifest JSON stays `snake_case`; API-facing enums serialize to the §4.7 strings.
 - `error.rs`: `CoreError` (thiserror) with `code() -> &'static str`, `detail() -> &str`,
   constructors and `CoreResult<T>`.
+- `hashcache.rs`: persistent SHA-256 cache (`hash-cache.json`, schema v1) keyed by path +
+  size + mtime; used only to speed archive checks on unchanged files (see
+  [`architecture.md`](architecture.md)).
 - `testkit.rs`: deterministic fake SoM/SoW games, config fixtures, legacy-installed fixtures,
   fixture payloads/zips, metadata/spec builders (no dev-dependencies).
 - `tests/contracts_*.rs`: schema structure tests, §4.4 example serde round-trips, invalid-input
