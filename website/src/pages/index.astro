@@ -21,7 +21,7 @@ import {
 import { DOWNLOAD_CTA, ROUTES } from "../content/site";
 import { getGames } from "../content/games";
 
-import { GITHUB_URL, LINUX_DOWNLOAD_URL, SITE_URL } from "../config";
+import { GITHUB_URL, WINDOWS_DOWNLOAD_URL, SITE_URL } from "../config";
 
 const games = getGames();
 const pageDescription =
@@ -36,7 +36,7 @@ const jsonLd = {
       operatingSystem: "Linux, Windows",
       description: pageDescription,
       url: `${SITE_URL}/`,
-      downloadUrl: LINUX_DOWNLOAD_URL,
+      downloadUrl: WINDOWS_DOWNLOAD_URL,
       softwareVersion: "0.1.2",
       license: "https://opensource.org/license/mit",
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },

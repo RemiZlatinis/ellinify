@@ -153,16 +153,18 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   as `ApiError` JSON.
 - `tauri.conf.json` sets a restrictive CSP (`default-src 'self'`, no remote scripts/styles/frames;
   styles allow `'unsafe-inline'` for the bundled UI; IPC sources limited), separate dev CSP.
-- The frontend has no arbitrary filesystem/network/shell APIs; it calls the 9 typed commands and
+- The frontend has no arbitrary filesystem/network/shell APIs; it calls the 10 typed commands and
   listens to `install-progress`. React escapes catalog strings; there is no
   `dangerouslySetInnerHTML`/`innerHTML` usage. The user never supplies arbitrary HTML.
 - No binary auto-updater in v1: app binaries update manually from GitHub Releases. The in-app
   update system refreshes the catalog at startup and lets users update translation
   payloads/styles; payload downloads are still size/SHA-256 verified against the catalog before
   any game write.
-- No auto-elevation: on Windows the app runs at normal user privilege; protected game folders
-  fail with `GAME_DIR_NOT_WRITABLE` and a Greek hint to run as administrator or choose a writable
-  folder. The NSIS installer installs per-user (`currentUser`).
+- No silent auto-elevation: on Windows the app starts at normal user privilege; protected game
+  folders fail with `GAME_DIR_NOT_WRITABLE`, and the error dialog offers an explicit
+  «Άνοιξε ως διαχειριστής» button that asks for UAC (`restart_as_admin` → PowerShell
+  `Start-Process -Verb RunAs` of the current exe, then exits the old instance) or «Άλλαξε
+  φάκελο» to pick a writable folder. The NSIS installer installs per-user (`currentUser`).
 - The website is static with no backend, login, cookies, analytics, or secrets; the game-request
   form builds a prefilled GitHub issue URL client-side and never sends data to an Ellinify server.
 
@@ -186,14 +188,18 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 
 ## Residual risks and limitations
 
-- **Unsigned binaries:** Windows NSIS installers and Linux packages/AppImages are not signed;
-  SmartScreen may warn and release downloads rely on HTTPS + `SHA256SUMS.txt`. A compromised
-  release host or site serving a modified catalog/payload is mitigated only by catalog payload
-  hashes (which an attacker controlling both catalog and payloads could replace) and app signing
-  is the missing trust anchor. Code signing is an operator TODO.
-- **Running as administrator:** if a user manually elevates on Windows, the app runs with those
-  privileges; the app itself never requests elevation. Folder validation, `safe_join`, and
-  path-containment checks still constrain writes to the game/app directories.
+- **Unsigned binaries (accepted early-stage policy):** Windows NSIS installers and Linux
+  packages/AppImages are not signed; SmartScreen may warn (Windows 11 Smart App Control can block
+  unsigned apps) and release downloads rely on HTTPS + `SHA256SUMS.txt`. The website/README/FAQ
+  explain this and list `remizlatinis@gmail.com`. A compromised release host or site serving a
+  modified catalog/payload is mitigated only by catalog payload hashes (which an attacker
+  controlling both catalog and payloads could replace) and app signing is the future trust
+  anchor. Code signing is an optional future step.
+- **Running as administrator:** if a user accepts the UAC prompt via «Άνοιξε ως διαχειριστής»
+  (or launches the app elevated manually), the whole Tauri/WebView app runs with those
+  privileges; elevation is only user-triggered on `GAME_DIR_NOT_WRITABLE`. Folder validation,
+  `safe_join`, and path-containment checks still constrain writes to the game/app directories.
+  The installer stays per-user non-elevated; signing remains the missing trust anchor.
 - **Trusted local input:** a local catalog file (`--catalog-file`), a user-edited
   `settings.json` catalog override, or environment overrides (`ELLINIFY_CATALOG_URL`, config/cache
   dirs) are trusted local configuration; a malicious local catalog could point payloads at

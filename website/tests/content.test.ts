@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseHTML } from "linkedom";
 import {
+  CONTACT_EMAIL,
   GITHUB_URL,
   LICENSE_URL,
   LINUX_DOWNLOAD_URL,
@@ -99,16 +100,23 @@ describe("routes and configuration wiring", () => {
     expect(DISCLAIMER.issuesHref).toBe(EXTERNAL_LINKS.issues);
   });
 
-  test("download buttons offer Linux AppImage now and mark Windows as coming soon", () => {
+  test("download buttons offer both the Windows installer and Linux AppImage", () => {
     const buttons = read("src/components/sections/DownloadButtons.astro");
     expect(buttons).toContain("LINUX_DOWNLOAD_URL");
-    expect(buttons).not.toContain("WINDOWS_DOWNLOAD_URL");
+    expect(buttons).toContain("WINDOWS_DOWNLOAD_URL");
+    expect(buttons).toContain("Λήψη για Windows");
     expect(buttons).toContain("Λήψη για Linux");
-    expect(buttons).toContain("Windows — σύντομα");
+    expect(buttons).not.toContain("σύντομα");
     expect(buttons).toContain("download-note");
+    expect(buttons).toContain("SmartScreen");
+    expect(buttons).toContain("mailto:");
+    expect(buttons).toContain("CONTACT_EMAIL");
+    expect(CONTACT_EMAIL).toBe("remizlatinis@gmail.com");
     expect(buttons).toContain('name="download"');
+    expect(buttons).toContain('name="windows"');
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");
     expect(LINUX_DOWNLOAD_URL).toContain("https://");
+    expect(WINDOWS_DOWNLOAD_URL).toContain("Ellinify_0.1.2_x64-setup.exe");
   });
 });
 
@@ -184,6 +192,10 @@ describe("Greek content modules", () => {
       expect(item.question.endsWith(";")).toBe(true);
       expect(item.answer.length).toBeGreaterThan(20);
     }
+    const smartScreenFaq = SAFETY_FAQ.find((item) => item.question.includes("SmartScreen"));
+    expect(smartScreenFaq).toBeDefined();
+    expect(smartScreenFaq?.answer).toContain("Smart App Control");
+    expect(smartScreenFaq?.answer).toContain(CONTACT_EMAIL);
   });
 
   test("content icons are all defined in Icon.astro", () => {
@@ -536,13 +548,24 @@ describe("built pages", () => {
     expect(mainText).toContain("Ξεκίνα στα ελληνικά");
 
     const hrefs = [...main.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
-    expect(hrefs).not.toContain(WINDOWS_DOWNLOAD_URL);
+    expect(hrefs).toContain(WINDOWS_DOWNLOAD_URL);
     expect(hrefs).toContain(LINUX_DOWNLOAD_URL);
     expect(hrefs).toContain("/games/");
     expect(hrefs).toContain("/safety/");
     expect(hrefs).toContain("/requests/");
-    expect(mainText).toContain("Windows — σύντομα");
+    expect(mainText).toContain("Λήψη για Windows");
+    expect(mainText).toContain("Λήψη για Linux");
+    expect(mainText).not.toContain("σύντομα");
+    expect(mainText).toContain("Windows 10/11");
     expect(mainText).toContain("Linux AppImage");
+    expect(mainText).toContain("SmartScreen");
+    expect(mainText).toContain(CONTACT_EMAIL);
+    expect(main.querySelector(`a[href="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
+
+    const windowsLinks = [...main.querySelectorAll("a")].filter(
+      (anchor) => anchor.getAttribute("href") === WINDOWS_DOWNLOAD_URL,
+    );
+    expect(windowsLinks.length).toBeGreaterThanOrEqual(2);
 
     const footerLinks = [...document.querySelectorAll("footer a")].map((anchor) =>
       anchor.getAttribute("href"),

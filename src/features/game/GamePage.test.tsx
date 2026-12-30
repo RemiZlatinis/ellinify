@@ -17,6 +17,7 @@ import type {
   InstallStateView,
   RestoreResultView,
 } from "@/lib/contracts";
+import { createApiError } from "@/lib/errors";
 import { AppStateProvider } from "@/state/AppStateProvider";
 import { GamePage } from "./GamePage";
 import { gameCopy } from "./copy";
@@ -38,6 +39,7 @@ function mockSpyAdapter(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     restoreMod: (gameId) => mockApi.mockRestoreMod(gameId),
     checkMod: (gameId) => mockApi.mockCheckMod(gameId),
     openKnownPath: (kind, gameId) => mockApi.mockOpenKnownPath(kind, gameId),
+    restartAsAdmin: () => mockApi.mockRestartAsAdmin(),
     onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
     pickFolder: () => mockApi.mockPickFolder(),
     ...overrides,
@@ -351,6 +353,66 @@ describe("GamePage install flow", () => {
       LONG_TIMEOUT,
     );
     expect(installSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers restart as administrator on Windows when the game folder is not writable", async () => {
+    const user = userEvent.setup();
+    resetMock("default");
+    const state = structuredClone(await mockApi.mockGetAppState());
+    state.app.platform = "windows";
+    const restartSpy = vi.fn(async () => undefined);
+    const installSpy = vi.fn(async () => {
+      throw createApiError("GAME_DIR_NOT_WRITABLE", { detail: "mock: denied" });
+    });
+    setApiAdapter(
+      mockSpyAdapter({
+        getAppState: async () => state,
+        installMod: installSpy,
+        restartAsAdmin: restartSpy,
+      }),
+    );
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    await user.click(screen.getByRole("button", { name: el.common.install }));
+    const dialog = await screen.findByRole(
+      "dialog",
+      { name: gameCopy.install.errorTitle },
+      LONG_TIMEOUT,
+    );
+    expect(within(dialog).getByText(gameCopy.install.restartAdminNote)).toBeInTheDocument();
+    const restartButton = within(dialog).getByRole("button", {
+      name: gameCopy.install.restartAdmin,
+    });
+    await user.click(restartButton);
+    expect(restartSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the administrator restart action outside Windows", async () => {
+    const user = userEvent.setup();
+    resetMock("default");
+    const state = structuredClone(await mockApi.mockGetAppState());
+    state.app.platform = "linux";
+    setApiAdapter(
+      mockSpyAdapter({
+        getAppState: async () => state,
+        installMod: async () => {
+          throw createApiError("GAME_DIR_NOT_WRITABLE", { detail: "mock: denied" });
+        },
+      }),
+    );
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    await user.click(screen.getByRole("button", { name: el.common.install }));
+    const dialog = await screen.findByRole(
+      "dialog",
+      { name: gameCopy.install.errorTitle },
+      LONG_TIMEOUT,
+    );
+    expect(
+      within(dialog).queryByRole("button", { name: gameCopy.install.restartAdmin }),
+    ).not.toBeInTheDocument();
   });
 
   it("starts repair install from needs_repair", async () => {

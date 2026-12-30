@@ -395,7 +395,9 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Body: error `title` first (bold), then `message` and `hint` from `el.errors[code]`. If the API
   sends a Greek `ApiError.message`, show it as the message; never show raw English.
 - Details toggle: `Τεχνική λεπτομέρεια` (`aria-expanded`), raw `detail` monospace.
-- Buttons: `Δοκιμή ξανά`, `Άλλαξε φάκελο`, `Κλείσιμο`
+- Buttons: `Δοκιμή ξανά`, `Άλλαξε φάκελο`, `Κλείσιμο`; on Windows + `GAME_DIR_NOT_WRITABLE`
+  also `Άνοιξε ως διαχειριστής` (loading label `Άνοιγμα ως διαχειριστής…`) with note
+  `Η εφαρμογή θα κλείσει και θα ξανανοίξει με δικαιώματα διαχειριστή, ώστε να μπορεί να γράψει στον φάκελο του παιχνιδιού.`
 - Retry hint (when `retryable` is false): `Αν ξαναδοκιμάσεις χωρίς αλλαγή, πιθανότατα θα ξανασυμβεί. Δοκίμασε πρώτα «Άλλαξε φάκελο».`
 - Archive-mode error: same view, title `Η εγκατάσταση δεν ολοκληρώθηκε`.
 

@@ -53,7 +53,16 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": [
+          "Greek"
+        ],
+        "customLanguageFiles": {
+          "Greek": "windows/nsis-greek.nsh"
+        },
+        "installerHooks": "windows/nsis-hooks.nsh"
       }
     }
   }

@@ -22,6 +22,7 @@ export function mockAdapterWith(overrides: Partial<ApiAdapter> = {}): ApiAdapter
     restoreMod: (gameId) => mockApi.mockRestoreMod(gameId),
     checkMod: (gameId) => mockApi.mockCheckMod(gameId),
     openKnownPath: (kind, gameId) => mockApi.mockOpenKnownPath(kind, gameId),
+    restartAsAdmin: () => mockApi.mockRestartAsAdmin(),
     onInstallProgress: (cb) => mockApi.mockOnInstallProgress(cb),
     pickFolder: () => mockApi.mockPickFolder(),
     ...overrides,

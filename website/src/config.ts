@@ -9,9 +9,9 @@ export const DEFAULT_LANGUAGE = "el" as const;
 export const LOCALE = "el_GR";
 
 export const GITHUB_URL = "https://github.com/RemiZlatinis/ellinify";
+export const CONTACT_EMAIL = "remizlatinis@gmail.com";
 export const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
-// Windows installer is not published yet; link to the releases page until it exists.
-export const WINDOWS_DOWNLOAD_URL = RELEASES_URL;
+export const WINDOWS_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.2_x64-setup.exe`;
 export const LINUX_DOWNLOAD_URL = `${RELEASES_URL}/download/Ellinify_0.1.2_amd64.AppImage`;
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
@@ -55,7 +55,7 @@ export const SITE_COPY = {
     requests: "Αιτήματα",
     credits: "Ευχαριστίες",
     license: "Άδεια MIT",
-    downloadWindows: "Windows (σύντομα)",
+    downloadWindows: "Λήψη για Windows (x64)",
     downloadLinux: "Λήψη για Linux (AppImage)",
   },
 } as const;

@@ -103,7 +103,7 @@ configured catalog URL (normalized).
 - Catalog types mirror snake_case JSON (`SourceGame`, `SourceMod`, `BuiltCatalog`, `PayloadIndex`,
   `PayloadSpec`); `BuiltMod` replaces `payload` with `PayloadSpec`.
 - `ERROR_CODES` / `ErrorCode` cover the error union; `isErrorCode` narrows strings.
-- `CommandName`, `CommandArgsMap`, `CommandResultMap` describe the 9 Tauri commands; event name
+- `CommandName`, `CommandArgsMap`, `CommandResultMap` describe the 10 Tauri commands; event name
   `INSTALL_PROGRESS_EVENT = "install-progress"`.
 
 ## Commands (`PLAN.md` §4.7)
@@ -119,6 +119,7 @@ configured catalog URL (normalized).
 | `restore_mod` | `{gameId}` | `RestoreResultView` |
 | `check_mod` | `{gameId}` | `AppStateView` |
 | `open_known_path` | `{kind, gameId?}` | empty / error |
+| `restart_as_admin` | `{}` | empty on Windows (exits current instance after UAC `runas` spawn); `UNSUPPORTED_PLATFORM` elsewhere |
 
 Requested `style` defaults to the installed style when updating/repairing, otherwise the first
 recipe style (`full`); an unknown style returns `MOD_STYLE_UNKNOWN`. CLI: `install --style <id>`.

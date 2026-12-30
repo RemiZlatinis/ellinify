@@ -1,4 +1,4 @@
-import { Check, Circle, LoaderCircle } from "lucide-react";
+import { Check, Circle, LoaderCircle, Shield } from "lucide-react";
 import { Alert, Button, Dialog, ProgressBar } from "@/components/ui";
 import { el } from "@/i18n/el";
 import type {
@@ -55,6 +55,10 @@ function phaseState(
 export interface InstallFlowDialogProps {
   phase: InstallFlowPhase;
   progress: InstallProgressEvent | null;
+  canRestartAsAdmin?: boolean;
+  restartingAdmin?: boolean;
+  restartError?: string | null;
+  onRestartAsAdmin?: () => void;
   onDone: () => void;
   onRetry: () => void;
   onChangeFolder: () => void;
@@ -64,6 +68,10 @@ export interface InstallFlowDialogProps {
 export function InstallFlowDialog({
   phase,
   progress,
+  canRestartAsAdmin = false,
+  restartingAdmin = false,
+  restartError = null,
+  onRestartAsAdmin,
   onDone,
   onRetry,
   onChangeFolder,
@@ -156,6 +164,8 @@ export function InstallFlowDialog({
   }
 
   const { error } = phase;
+  const showRestartAdmin =
+    canRestartAsAdmin && error.code === "GAME_DIR_NOT_WRITABLE" && onRestartAsAdmin !== undefined;
   return (
     <Dialog
       open
@@ -167,6 +177,16 @@ export function InstallFlowDialog({
           <Button variant="primary" onClick={onRetry}>
             {el.common.retry}
           </Button>
+          {showRestartAdmin && (
+            <Button
+              variant="secondary"
+              icon={<Shield size={15} />}
+              loading={restartingAdmin}
+              onClick={onRestartAsAdmin}
+            >
+              {restartingAdmin ? gameCopy.install.restartAdminBusy : gameCopy.install.restartAdmin}
+            </Button>
+          )}
           <Button variant="secondary" onClick={onChangeFolder}>
             {gameCopy.install.changeFolder}
           </Button>
@@ -180,6 +200,14 @@ export function InstallFlowDialog({
         <p className="game-error__title">{error.title}</p>
         <p>{error.message}</p>
         <p className="game-error__hint">{error.hint}</p>
+        {showRestartAdmin && (
+          <p className="game-error__hint">{gameCopy.install.restartAdminNote}</p>
+        )}
+        {restartError && (
+          <Alert tone="danger" icon={false}>
+            {restartError}
+          </Alert>
+        )}
         {error.detail && <TechnicalDetails detail={error.detail} />}
         {!error.retryable && (
           <Alert tone="info" icon={false}>

@@ -22,6 +22,7 @@ import {
   mockOnInstallProgress,
   mockOpenKnownPath,
   mockPickFolder,
+  mockRestartAsAdmin,
   mockRefreshCatalog,
   mockRefreshDetection,
   mockRestoreMod,
@@ -40,6 +41,7 @@ export interface ApiAdapter {
   restoreMod(gameId: string): Promise<RestoreResultView>;
   checkMod(gameId: string): Promise<AppStateView>;
   openKnownPath(kind: KnownPathKind, gameId?: string): Promise<void>;
+  restartAsAdmin(): Promise<void>;
   onInstallProgress(cb: (event: InstallProgressEvent) => void): Promise<() => void>;
   pickFolder(): Promise<string | null>;
 }
@@ -129,6 +131,7 @@ export function createTauriAdapter(overrides: Partial<TauriDeps> = {}): ApiAdapt
       if (gameId !== undefined) args.gameId = gameId;
       return call<void>("open_known_path", args);
     },
+    restartAsAdmin: () => call<void>("restart_as_admin", {}),
     async onInstallProgress(cb) {
       try {
         return await deps.listen(INSTALL_PROGRESS_EVENT, (event) => {
@@ -163,6 +166,7 @@ const mockAdapter: ApiAdapter = {
   restoreMod: mockRestoreMod,
   checkMod: mockCheckMod,
   openKnownPath: mockOpenKnownPath,
+  restartAsAdmin: mockRestartAsAdmin,
   onInstallProgress: mockOnInstallProgress,
   pickFolder: mockPickFolder,
 };
@@ -232,6 +236,10 @@ export function openKnownPath(kind: KnownPathKind, gameId?: string): Promise<voi
   return run(() => currentAdapter().openKnownPath(kind, gameId));
 }
 
+export function restartAsAdmin(): Promise<void> {
+  return run(() => currentAdapter().restartAsAdmin());
+}
+
 export function onInstallProgress(
   cb: (event: InstallProgressEvent) => void,
 ): Promise<() => void> {
@@ -252,6 +260,7 @@ export const api = {
   restoreMod,
   checkMod,
   openKnownPath,
+  restartAsAdmin,
   onInstallProgress,
   pickFolder,
   isMockMode,

@@ -55,6 +55,7 @@ pub fn run() {
             commands::restore_mod,
             commands::check_mod,
             commands::open_known_path,
+            commands::restart_as_admin,
         ]);
 
     if let Err(error) = builder.run(tauri::generate_context!()) {

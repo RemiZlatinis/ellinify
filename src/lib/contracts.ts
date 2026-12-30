@@ -263,7 +263,8 @@ export type CommandName =
   | "install_mod"
   | "restore_mod"
   | "check_mod"
-  | "open_known_path";
+  | "open_known_path"
+  | "restart_as_admin";
 
 export interface CommandArgsMap {
   get_app_state: GetAppStateArgs;
@@ -275,6 +276,7 @@ export interface CommandArgsMap {
   restore_mod: RestoreModArgs;
   check_mod: CheckModArgs;
   open_known_path: OpenKnownPathArgs;
+  restart_as_admin: EmptyArgs;
 }
 
 export interface CommandResultMap {
@@ -287,6 +289,7 @@ export interface CommandResultMap {
   restore_mod: RestoreResultView;
   check_mod: AppStateView;
   open_known_path: void;
+  restart_as_admin: void;
 }
 
 export type RecipeKind = "overlay" | "archive";

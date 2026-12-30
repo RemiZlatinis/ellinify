@@ -77,6 +77,7 @@ as `{ code, message, detail, retryable }` from `ellinify-api`.
 | `restore_mod` | `{ gameId }` | `RestoreResultView` | Delegates to overlay/archive/legacy restore in `ellinify-api`. |
 | `check_mod` | `{ gameId }` | `AppStateView` | Re-runs integrity checks and returns fresh state. |
 | `open_known_path` | `{ kind: "gameDir" \| "backupDir" \| "configDir" \| "logsDir" \| "cacheDir", gameId?: string }` | `()` | Resolves the path in `AppService` and opens it with `OpenerExt::opener().open_path`. Never accepts a frontend-supplied path. |
+| `restart_as_admin` | `{}` | `()` on Windows; error on other platforms | Windows-only: starts `powershell.exe -NoProfile -NonInteractive -Command "Start-Process -FilePath '<current exe>' -Verb RunAs"` (UAC prompt), then exits the current instance. Used by the «Άνοιξε ως διαχειριστής» button when `GAME_DIR_NOT_WRITABLE` occurs (e.g. default Steam library under `Program Files`). |
 
 ### Install lock
 
@@ -151,7 +152,14 @@ loads settings and is shared as `Arc<AppService>`; `Arc<InstallLock>` is managed
 ## Bundle configuration
 
 - Linux: `deb`, `rpm`, `appimage`.
-- Windows: `nsis` with `installMode: "currentUser"` (per-user install, avoids UAC for the app).
+- Windows: `nsis` with `installMode: "currentUser"` (per-user install under `%LOCALAPPDATA%\Ellinify`,
+  avoids UAC for install), `languages: ["Greek"]` with
+  `customLanguageFiles: { "Greek": "windows/nsis-greek.nsh" }` (Tauri does not bundle Greek
+  custom messages; NSIS ships `Greek.nlf`/`Greek.nsh`), `installerIcon` /
+  `uninstallerIcon: "icons/icon.ico"`, and `installerHooks: "windows/nsis-hooks.nsh"` (removes
+  `%APPDATA%\Ellinify` + `%LOCALAPPDATA%\Ellinify\{cache,logs}` when the uninstaller's “Delete
+  app data” checkbox is selected and not during an update). Installer UI is Greek and branded;
+  `windows-smoke.ps1` exercises silent install/launch/uninstall on Windows CI/release.
 - `bundle.targets` lists `["deb", "rpm", "appimage", "nsis"]`; Tauri's bundler filters this list
   to the current platform's supported types, so Linux builds the three Linux formats and Windows
   builds NSIS only. `"all"` is avoided because it would also include pacman/msi.
@@ -162,15 +170,21 @@ loads settings and is shared as `Arc<AppService>`; `Arc<InstallLock>` is managed
 - `createUpdaterArtifacts: false` (no binary auto-updater in v1; catalog/translation updates are
   in-app via the remote catalog + GitHub Releases payloads, the app binary updates via release
   downloads).
-- NSIS installer UI strings remain English because Tauri's bundled NSIS language set has no
-  Greek translation; the app UI itself is Greek.
+- Tauri's bundled NSIS language files do not include Greek, so Tauri's custom installer strings
+  come from `src-tauri/windows/nsis-greek.nsh`; the standard NSIS wizard strings come from the
+  NSIS distribution's `Greek.nlf`/`Greek.nsh`. The installer is Greek-only (the app UI is also
+  Greek-only).
 
 ## Release signing TODO
 
-Current builds are unsigned. Windows SmartScreen may warn, and Linux packages are not
-repository-signed. Future TODO: Windows Authenticode signing (`bundle.windows.certificateThumbprint`
-/ `digestAlgorithm` / `timestampUrl` or `signCommand`) and Linux package signing/repository setup;
-see `docs/release.md`. Do not enable `createUpdaterArtifacts` without a signing key.
+Current builds are unsigned by decision for this early-stage project. Windows SmartScreen may
+warn (and Windows 11 Smart App Control blocks unsigned apps); the website/README/FAQ explain the
+warning and list `remizlatinis@gmail.com`. Optional future work: Windows Authenticode signing via
+`bundle.windows.signCommand` (SignPath Foundation, Azure Artifact Signing, or OV
+certificate/cloud HSM; pre-2023 OV certs may use `certificateThumbprint` / `digestAlgorithm:
+"sha256"` / `timestampUrl`) and Linux package signing/repository setup; see
+[`windows-build.md`](windows-build.md) and `docs/release.md`. Do not enable
+`createUpdaterArtifacts` without a signing key.
 
 ## Dev workflow
 
@@ -189,5 +203,7 @@ see `docs/release.md`. Do not enable `createUpdaterArtifacts` without a signing 
   `https://ellinify.remiservices.uk/catalog/v1/catalog.json`; the GitHub `catalog` release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` is its mirror.
 - CI: `.github/workflows/ci.yml` job `tauri` runs `cargo check --manifest-path
-  src-tauri/Cargo.toml` on Ubuntu and Windows after `bun run build:web`; `.github/workflows/release.yml`
-  builds the bundles on version tags (not executed on GitHub here).
+  src-tauri/Cargo.toml` on Ubuntu and Windows after `bun run build:web`; job `windows-smoke`
+  builds the NSIS installer and runs `scripts/ci/windows-smoke.ps1` on `windows-latest`.
+  `.github/workflows/release.yml` builds the bundles on version tags and runs the same Windows
+  smoke test before uploading the installer.

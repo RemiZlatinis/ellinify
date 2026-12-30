@@ -192,8 +192,15 @@ describe("ci.yml", () => {
     expect(JSON.stringify(workflow.permissions)).not.toContain("write");
   });
 
-  test("defines exactly the web, catalog, rust, tauri, and site jobs", () => {
-    expect(Object.keys(jobs).sort()).toEqual(["catalog", "rust", "site", "tauri", "web"]);
+  test("defines exactly the web, catalog, rust, tauri, windows-smoke, and site jobs", () => {
+    expect(Object.keys(jobs).sort()).toEqual([
+      "catalog",
+      "rust",
+      "site",
+      "tauri",
+      "web",
+      "windows-smoke",
+    ]);
     for (const jobId of Object.keys(jobs)) {
       expect(jobs[jobId]?.["runs-on"]).toBeDefined();
       expect(stepsOf(jobs[jobId]!)).not.toHaveLength(0);
@@ -295,6 +302,37 @@ describe("ci.yml", () => {
     );
   });
 
+  test("windows-smoke job builds the NSIS installer and smoke-tests install/launch/uninstall", () => {
+    const job = jobs["windows-smoke"]!;
+    expect(job["runs-on"]).toBe("windows-latest");
+    expectCheckout(job, "ci/windows-smoke");
+    expectBunSetup(job, "ci/windows-smoke");
+    findStep(job, (step) => step.uses === "dtolnay/rust-toolchain@stable", "ci/windows-smoke rust toolchain");
+
+    const runs = runCommands(job);
+    expect(runs).toContain("bun install --frozen-lockfile");
+    expect(runs).toContain("bun run tauri build --bundles nsis");
+    expect(runs).toContain("./scripts/ci/windows-smoke.ps1");
+    expect(runs.indexOf("bun run tauri build --bundles nsis")).toBeLessThan(
+      runs.indexOf("./scripts/ci/windows-smoke.ps1"),
+    );
+    const smokeStep = findStep(
+      job,
+      (step) => step.run === "./scripts/ci/windows-smoke.ps1",
+      "ci/windows-smoke script step",
+    );
+    expect(smokeStep.shell).toBe("pwsh");
+
+    const scriptPath = join(ROOT, "scripts", "ci", "windows-smoke.ps1");
+    const script = readFileSync(scriptPath, "utf8");
+    expect(script).toContain("ellinify-app.exe");
+    expect(script).toContain("uninstall.exe");
+    expect(script).toContain("-ArgumentList \"/S\"");
+    expect(script).toContain("Start-Process");
+    expect(script).toContain("Get-AuthenticodeSignature");
+    expect(script).toContain("RequireSigned");
+  });
+
   test("site job builds and tests the website with a deterministic timestamp", () => {
     const job = jobs.site!;
     expect(job["runs-on"]).toBe("ubuntu-latest");
@@ -380,6 +418,16 @@ describe("release.yml", () => {
     const runs = runCommands(job);
     expect(runs).toContain("bun install --frozen-lockfile");
     expect(runs).toContain("bun run tauri build");
+    expect(runs).toContain("./scripts/ci/windows-smoke.ps1");
+    expect(runs.indexOf("bun run tauri build")).toBeLessThan(
+      runs.indexOf("./scripts/ci/windows-smoke.ps1"),
+    );
+    const smokeStep = findStep(
+      job,
+      (step) => step.run === "./scripts/ci/windows-smoke.ps1",
+      "release/build-windows smoke step",
+    );
+    expect(smokeStep.shell).toBe("pwsh");
 
     const collectStep = findStep(
       job,

@@ -14,8 +14,8 @@ use crate::config::{
 };
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{
-    atomic_write_bytes, path_is_within, safe_game_file_path, safe_join, sha256_bytes, sha256_file,
-    unique_temp_suffix, write_probe_writable,
+    atomic_write_bytes, display_path, path_is_within, safe_game_file_path, safe_join, sha256_bytes,
+    sha256_file, unique_temp_suffix, write_probe_writable,
 };
 use crate::ltar05;
 use crate::types::{
@@ -157,10 +157,8 @@ fn manifest_file_path(game_dir: &Path) -> PathBuf {
 }
 
 fn game_dir_string(game_dir: &Path) -> String {
-    fs::canonicalize(game_dir)
-        .unwrap_or_else(|_| game_dir.to_path_buf())
-        .to_string_lossy()
-        .into_owned()
+    let canonical = fs::canonicalize(game_dir).unwrap_or_else(|_| game_dir.to_path_buf());
+    display_path(canonical)
 }
 
 fn recipe_kind_label(kind: RecipeKind) -> &'static str {

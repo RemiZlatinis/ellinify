@@ -11,7 +11,7 @@ use ellinify_core::catalog::{resolve_recipe_style, Catalog};
 use ellinify_core::config;
 use ellinify_core::detect::{self, DetectEnv};
 use ellinify_core::error::{CoreError, CoreResult};
-use ellinify_core::fsutil::{safe_game_file_path, write_probe_writable};
+use ellinify_core::fsutil::{display_path, safe_game_file_path, write_probe_writable};
 use ellinify_core::install::{self, InstallState};
 use ellinify_core::legacy;
 use ellinify_core::paths::{self, AppPaths};
@@ -311,7 +311,7 @@ impl AppService {
                 candidate.problems.join("; ")
             ))));
         }
-        let normalized = display_canonical_path(&canonical);
+        let normalized = display_path(&canonical);
         self.mutate_settings(|settings| {
             settings.set_manual_game_dir(game.id.clone(), normalized);
         })
@@ -577,7 +577,7 @@ impl AppService {
             game_id: game.id.clone(),
             mod_id: game_mod.id.clone(),
             version: game_mod.version.to_string(),
-            installed_path: game_dir.to_string_lossy().into_owned(),
+            installed_path: display_path(game_dir),
             check: check_view,
             state,
         })
@@ -1015,17 +1015,6 @@ fn manifest_recipe_kind(game_dir: &Path) -> Option<RecipeKind> {
     }
 }
 
-fn display_canonical_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
-        format!(r"\\{rest}")
-    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
-        rest.to_string()
-    } else {
-        text.into_owned()
-    }
-}
-
 fn find_game<'a>(catalog: &'a Catalog, game_id: &str) -> CoreResult<&'a BuiltGame> {
     catalog
         .games
@@ -1090,7 +1079,7 @@ fn validate_archive_mode(
 
 fn candidate_from_detected(detected: detect::DetectedPath) -> DetectedCandidate {
     DetectedCandidate {
-        path: detected.path.to_string_lossy().into_owned(),
+        path: display_path(&detected.path),
         source: match detected.source {
             detect::DetectSource::Steam => crate::dto::DetectionSource::Steam,
             detect::DetectSource::Manual => crate::dto::DetectionSource::Manual,

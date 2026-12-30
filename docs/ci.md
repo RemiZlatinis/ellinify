@@ -13,10 +13,11 @@ Top-level permissions are minimal: `contents: read`. No secrets are used in CI, 
 caching is configured (Bun/Rust toolchains and dependencies are fetched on each run).
 
 Both workflows are validated locally by `bun test scripts/ci`
-(`scripts/ci/validate_workflows.test.ts`): YAML parsing with unique keys, no tab characters,
-expected triggers/jobs/steps, commands aligned with root `package.json` scripts, platform
-matrices, apt dependency list, and `bash -n` syntax checks for inline bash scripts. The test
-does **not** execute GitHub Actions.
+(`scripts/ci/validate_workflows.test.ts` + `validate_nsis_language.test.ts`): YAML parsing with
+unique keys, no tab characters, expected triggers/jobs/steps, commands aligned with root
+`package.json` scripts, platform matrices, apt dependency list, `bash -n` syntax checks for
+inline bash scripts, and NSIS Greek config/string/placeholder checks. The tests do **not**
+execute GitHub Actions or PowerShell.
 
 ## Jobs
 
@@ -26,6 +27,7 @@ does **not** execute GitHub Actions.
 | `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.remiservices.uk`, then asserts the build outputs exist, the built catalog parses with that `site_url`, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
 | `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
 | `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
+| `windows-smoke` | `windows-latest` | Bun 1.4.3, Rust stable, frozen install, `bun run tauri build --bundles nsis`, then `scripts/ci/windows-smoke.ps1` (silent install, launch app, verify `%APPDATA%\Ellinify` / `%LOCALAPPDATA%\Ellinify\{cache,logs}`, silent uninstall) |
 | `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, deterministic `site:build` (also fetches payloads/builds catalog), `site:test` |
 
 ### Notes
@@ -114,13 +116,18 @@ bun test scripts/ci
 
 - **GitHub Actions themselves** cannot be executed here. CI is verified only by YAML parsing,
   command/script alignment tests, and `bash -n` syntax checks.
-- **The `tauri` job itself** has not run on GitHub here; the container does have the Tauri native
-  dependencies and the shell was compiled locally for the Linux AppImage (`bun run tauri build
+- **CI and release jobs** run only on GitHub-hosted runners; v0.1.2 CI (including Linux/Windows
+  `rust` and `tauri` checks) and release succeeded there. Locally the container has the Tauri
+  native dependencies and the shell was compiled for the Linux AppImage (`bun run tauri build
   --bundles appimage`), tested natively under Xvfb with the live catalog (see
-  [`release.md`](release.md)). The CI job still covers Linux + Windows `cargo check`.
-- **The Windows matrix** (`rust` / `tauri` on `windows-latest`) cannot be run here; Windows
-  code is covered by CI configuration plus local unit tests using injected environments. A
-  Windows NSIS build has not been produced locally.
+  [`release.md`](release.md)).
+- **The Windows matrix** (`rust` / `tauri` / `windows-smoke` on `windows-latest`) cannot be run
+  here; Windows code is covered by CI configuration, local unit tests with injected
+  environments, and the release workflow build recorded for v0.1.2. A Windows installer has not
+  been built or executed locally, and the new `windows-smoke` job has not run on GitHub yet.
+- **`scripts/ci/windows-smoke.ps1`** is static-checked locally (markers/commands via
+  `validate_workflows.test.ts`) but only executed on `windows-latest`; `-RequireSigned` awaits
+  code signing credentials.
 - **`cargo test --workspace --locked`** on Windows and release bundling for `.deb`/`.rpm`/NSIS
   (the release workflow) are only exercised on GitHub-hosted runners.
 

@@ -128,30 +128,36 @@ re-run passed 21/21.
   `style: "full"`, `status: "installed"` in both `_ellinify_backup/manifest.json`. Screenshots:
   `evidence/appimage/`, `docs/screenshots/appimage-*.png`; details
   [`evidence/appimage-release.md`](evidence/appimage-release.md).
-- **Known gaps:** automated gate does not launch real games (in-game confirmation was done
-  manually by the operator); Windows not built/run; unsigned; CI/release workflows not executed;
-  AppImage built on Ubuntu 26.04 (not tested on older distros).
+- **Known gaps (historical v0.1.0 gate):** automated gate does not launch real games (in-game
+  confirmation was done manually by the operator); Windows not built/run locally; unsigned;
+  AppImage built on Ubuntu 26.04 (not tested on older distros). Windows NSIS was later built by
+  the v0.1.2 release workflow; Windows readiness work (Greek installer, restart-as-admin, path
+  fix, smoke job) is documented in [`docs/windows-build.md`](docs/windows-build.md).
 
 ## Known limitations (environment / honest scope)
 
 - **Tauri desktop shell compiled locally for the AppImage build** on Ubuntu 26.04 (Tauri native
   dependencies installed in this container); the Linux AppImage was built and exercised natively
-  under Xvfb with the live catalog. CI's `tauri` job still has not run on GitHub. No `.deb`/`.rpm`
-  or Windows NSIS bundle was built locally.
+  under Xvfb with the live catalog. CI's `tauri` job ran on GitHub for v0.1.2 (Linux + Windows
+  `cargo check`). No `.deb`/`.rpm` or Windows NSIS bundle was built locally; Windows NSIS is built
+  and smoke-tested in CI/release (`scripts/ci/windows-smoke.ps1`).
 - **Hosted catalog is published live.** The app default catalog URL is
   `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (served by the Vercel deployment;
   GitHub `catalog` release asset is kept as a mirror). Local deterministic builds fix
   `generated_at` via `SOURCE_DATE_EPOCH`; Vercel uses its deploy time. The v0.1.0 AppImage release
   asset upload is performed by the coordinator after this commit.
-- **Windows not executed.** Registry/Steam detection, path handling, NSIS install, and
-  UAC/admin-hint behavior are covered by injected unit tests, static review, and CI config only.
+- **Windows not executed locally.** Registry/Steam detection, path handling, NSIS install, and
+  UAC/elevation behavior are covered by injected unit tests, static review, CI config, and the
+  Windows `windows-smoke` job (pending first GitHub run). Greek NSIS strings compile with
+  `makensis` locally; a manual Windows 10/11 QA pass is still required.
 - **No real game launch / no real Steam folder touched by the automated gate.** All install/restore
   tests use fake game trees and the real v0.2.0 payload files; the native AppImage smoke test used
   a fake Steam home under `/tmp/opencode/nativehome`. In-game confirmation was done manually by
   the operator on real games.
-- **CI/release workflows not executed.** Statically validated and `bash -n` checked; draft
-  release creation, bundle builds, catalog asset upload, and signing are operator/coordinator
-  actions. Binaries are unsigned (SmartScreen expected).
+- **CI/release workflows executed for v0.1.2** (CI 52721875676, Release 52721881429), but the
+  new `windows-smoke` job is not yet verified on GitHub. Binaries are unsigned by decision for
+  this early-stage project (SmartScreen/Smart App Control warnings explained on site/README/FAQ;
+  signing is optional future work).
 - **Parity harness needs the independent mod repo checkouts + Python 3** (available locally;
   override with `ELLINIFY_SOM_MOD_DIR`/`ELLINIFY_SOW_MOD_DIR`); it does not run in CI. Justified
   differences documented in `docs/parity-report.md`.
@@ -169,17 +175,20 @@ re-run passed 21/21.
 1. **Release v0.1.2:** DONE — tag `v0.1.2` pushed; Release workflow run 52721881429 succeeded
    (Linux `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe`, `SHA256SUMS.txt`); published as Latest
    and live site verified (`evidence/release-0.1.2.md`).
-2. **Windows build/signing + code signing:** Windows NSIS bundle is built by the release workflow
-   (v0.1.2 published); it has not been executed on a real Windows machine here. Obtain Windows
-   Authenticode certificate + CI secrets; optional Linux package signing. Keep unsigned note until
-   then. Update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` to wire the direct `.exe` button.
+2. **Windows readiness:** Windows NSIS bundle is built by the release workflow (v0.1.2
+   published) and website `WINDOWS_DOWNLOAD_URL` now points at `Ellinify_0.1.2_x64-setup.exe`.
+   Unreleased work adds Greek installer, restart-as-admin, path normalization, SmartScreen/
+   contact explanation, and the `windows-smoke` job; code signing is skipped for now. See
+   [`docs/windows-build.md`](docs/windows-build.md) for the operator checklist (next version +
+   release, manual Windows QA, Vercel deploy).
 3. **In-game confirmation:** done manually by the operator on real games; keep copy honest about
    what was verified manually vs on simulated folders in automated tests.
 4. **GitHub settings:** Actions `GITHUB_TOKEN` has `contents: write` and release workflow runs
    succeeded; create the `game-request` label if not already present; keep blank issues enabled.
 5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
-   domain); v0.1.2 deploy verified with theme 06 and download link. Keep the GitHub `catalog`
-   release mirror updated with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+   domain); redeploy after the website Windows-button change (live site still showed “Windows —
+   σύντομα” at audit time). Keep the GitHub `catalog` release mirror updated with
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 6. **Run CI/release on GitHub:** DONE for `v0.1.2` (CI run 52721875676, Release run 52721881429);
    continue monitoring future tags.
 

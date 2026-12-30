@@ -35,9 +35,10 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 > **Κατάσταση:** η εφαρμογή, ο κατάλογος v0.2.0 και ο ιστότοπος έχουν υλοποιηθεί και ελεγχθεί με
 > αυτόματα τεστ και με πραγματικά αρχεία μετάφρασης πάνω σε **προσομοιωμένους φακέλους παιχνιδιού**
-> (fixtures). Υπάρχει Linux AppImage (unsigned) που δοκιμάστηκε natively με τον ζωντανό κατάλογο.
-> Η μετάφραση έχει επιβεβαιωθεί μέσα στα πραγματικά παιχνίδια. Δες
-> [Project status](#project-status) και [Λήψεις](#λήψεις) παρακάτω.
+> (fixtures). Υπάρχουν Linux AppImage (δοκιμασμένο natively) και Windows NSIS installer (unsigned,
+> δοκιμασμένος με αυτόματο smoke test στο CI). Η μετάφραση έχει επιβεβαιωθεί μέσα στα πραγματικά
+> παιχνίδια. Δες [Project status](#project-status), [Λήψεις](#λήψεις) και
+> [`docs/windows-build.md`](docs/windows-build.md) για τα Windows.
 
 ---
 
@@ -50,7 +51,13 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
   `release/` (gitignored). Το `v0.1.2` είναι η έκδοση με το θέμα «Off-Black · Teal» (option 06).
 - **Windows installer (v0.1.2):**
   [`Ellinify_0.1.2_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.2/Ellinify_0.1.2_x64-setup.exe)
-  (unsigned NSIS, per-user· SmartScreen μπορεί να προειδοποιήσει).
+  (unsigned NSIS, per-user, Windows 10/11 x64). Το έργο είναι νέο και ο installer δεν έχει ακόμα
+  ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει προειδοποίηση: πάτα «Περισσότερες
+  πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με ενεργό Smart App Control τα
+  ανυπόγραφα προγράμματα μπορεί να μπλοκαριστούν. Για απορίες: `remizlatinis@gmail.com`. Η
+  ελληνική διεπαφή εγκαταστάτη, το κουμπί «Άνοιξε ως διαχειριστής», η διόρθωση των Windows paths
+  και το smoke test εγκατάστασης/εκκίνησης μπαίνουν στο επόμενο release (δες
+  [`docs/windows-build.md`](docs/windows-build.md)).
 - **Κατάλογος (app default):** `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
   (ιστότοπος· καθρέφτης: GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`).
@@ -165,14 +172,17 @@ pieces fit together.
   `libfuse2t64`). The v0.1.2 Linux/Windows assets are built by the tag-triggered release workflow
   (`evidence/release-0.1.2.md`). `src-tauri` stays excluded from the root Cargo workspace; CI's
   `tauri` job still checks `cargo check` on Linux/Windows.
-- Windows-only code (registry lookup, Windows paths) is isolated and tested with injected
-  environments on Linux; it is not executed on a real Windows machine here.
+- Windows-only code (registry lookup, Windows paths, restart-as-admin) is isolated and tested
+  with injected environments on Linux; it is not executed on a real Windows machine in this
+  container. The CI/release workflows build the NSIS installer and run
+  `scripts/ci/windows-smoke.ps1` (silent install, launch, data dirs, silent uninstall) on
+  `windows-latest`; that job has not run locally here.
 - No real Steam/game installation is used. All engine tests use temporary fake game trees and the
   real payload files extracted from the downloaded v0.2.0 zips; the native smoke test used fake
   Steam games under `/tmp/opencode/nativehome`.
-- GitHub Actions/release workflows and code signing are not executed locally; the AppImage is
-  unsigned. The v0.1.2 assets are built by the tag-triggered release workflow; see
-  `evidence/release-0.1.2.md`.
+- GitHub Actions/release workflows are only run on GitHub; the AppImage and Windows installer
+  are unsigned by decision for this early-stage project. The v0.1.2 assets are built by the
+  tag-triggered release workflow; see `evidence/release-0.1.2.md`.
 
 ### Project status
 
@@ -208,36 +218,47 @@ pieces fit together.
   surfaces with the owl logo's teal/amber/coral/olive/cream palette; OG image regenerated.
   Version `0.1.2` across manifests/lockfiles/UI/mock/website link; local `bun run check` passes
   (`evidence/release-0.1.2.md`). Linux `.deb`/`.rpm`/`.AppImage` and Windows NSIS assets are
-  produced by the tag-triggered release workflow on `v0.1.2`.
-- CI workflows (web, catalog, rust on Linux/Windows, tauri check, site) and draft release workflow.
+  produced by the tag-triggered release workflow on `v0.1.2` and published on GitHub Releases.
+- Windows readiness (unreleased changes, see [`docs/windows-build.md`](docs/windows-build.md)):
+  Greek branded NSIS installer, `restart_as_admin` command + «Άνοιξε ως διαχειριστής» button on
+  `GAME_DIR_NOT_WRITABLE`, Windows `\\?\` path normalization in API output/manifests, website
+  Windows download button, and `windows-smoke` CI/release smoke job.
+- CI workflows (web, catalog, rust on Linux/Windows, tauri check, windows smoke, site) and draft
+  release workflow.
 - Parity harness vs the current v0.2.0 legacy Python installers from the independent mod repos
   (14 scenarios, 186 checks, 0 diffs; `docs/parity-report.md`).
 
 **Not verified locally / known limitations:**
 
-- **Windows** was not built or executed; no `.deb`/`.rpm`/NSIS bundles were built here. Windows
-  runtime, registry detection, NSIS install and UAC behavior remain CI/operator items.
-- **GitHub Actions/release workflows have not run on GitHub** here; the release asset upload is
-  done by the coordinator. Binaries are unsigned (SmartScreen warning expected); code signing is
-  deferred.
+- **Windows** NSIS installers are built on GitHub (`v0.1.2` is published) and a real install/launch
+  smoke test is wired into CI/release, but Windows runtime, registry detection, NSIS install and
+  UAC behavior have not been executed in this Linux container; a manual Windows 10/11 QA pass is
+  still required. No `.deb`/`.rpm` bundles were built locally.
+- **GitHub Actions/release workflows**: CI and release ran successfully for `v0.1.2`; the new
+  Windows smoke job is not yet verified on GitHub. Binaries are unsigned by design for this
+  early-stage project (SmartScreen warning expected and explained on the site; Windows 11 Smart
+  App Control blocks unsigned apps). Code signing is an optional future step.
 - In-game confirmation was done manually by the operator on real games; automated tests cover
   simulated game folders only (CLI + native Xvfb AppImage smoke test with fake Steam home).
 - **Archive mode** exists only for Shadow of Mordor (compatibility fallback, all editions). Legacy
   `_greek_mod_backup` restore supports **overlay** installs only; legacy archive-mode backups are
   refused with `RESTORE_REFUSED` (restore them with the original legacy installer).
-- Windows folders under `Program Files` may need the app run as administrator; there is no
-  auto-elevation (the app returns `GAME_DIR_NOT_WRITABLE` with a Greek hint).
+- Windows folders under `Program Files` (including the default Steam library) need administrator
+  rights; the app returns `GAME_DIR_NOT_WRITABLE` and offers «Άνοιξε ως διαχειριστής» (relaunches
+  elevated with UAC). It does not auto-elevate silently.
 - The AppImage was built on Ubuntu 26.04 (glibc up to `GLIBC_2.39`) and tested under Xvfb; older
   distros and real desktop sessions are untested.
 - The production website/catalog domain is `https://ellinify.remiservices.uk` (Vercel);
   `website/src/config.ts` and catalog build default to it, and `ELLINIFY_SITE_URL` overrides at
   build time. The GitHub Release catalog is a mirror; payload zips stay on the mod repo releases.
 
-**Remaining operator steps:** add code signing (Windows Authenticode, optional Linux package
-signing), wire the Windows download button (`WINDOWS_DOWNLOAD_URL`) to the published `.exe`
-asset, keep the GitHub catalog mirror updated, and redeploy Vercel after future site changes.
-See [`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md),
-and [`STATUS.md`](STATUS.md).
+**Remaining operator steps:** bump the version and publish a new release containing the Windows
+readiness changes, run the manual Windows 10/11 QA pass, deploy the website
+(`WINDOWS_DOWNLOAD_URL` now points at the v0.1.2 `.exe`), and keep the GitHub catalog mirror
+updated. Binaries stay unsigned for now (early-stage project; SmartScreen warning explained on
+the site); code signing is an optional future step — see
+[`docs/windows-build.md`](docs/windows-build.md), [`docs/release.md`](docs/release.md),
+[`docs/website-deploy.md`](docs/website-deploy.md), and [`STATUS.md`](STATUS.md).
 
 ### Documentation
 
@@ -245,7 +266,7 @@ and [`STATUS.md`](STATUS.md).
 - [Install engine](docs/install-engine.md) · [Catalog authoring](docs/catalog-authoring.md)
 - [Security](docs/security.md) · [Testing](docs/testing.md)
 - [Contracts](docs/contracts.md) · [Greek UX copy](docs/ux-copy.md) · [Brand](docs/brand.md)
-- [CI](docs/ci.md) · [Release](docs/release.md) · [Website deploy](docs/website-deploy.md)
+- [CI](docs/ci.md) · [Release](docs/release.md) · [Windows build](docs/windows-build.md) · [Website deploy](docs/website-deploy.md)
 - [Tauri shell & IPC](docs/tauri.md) · [Legacy parity report](docs/parity-report.md) · [UI audit](docs/ux-audit.md) · [QA audit](docs/qa-report.md) · [QA resolution log](docs/resolution-log.md)
 - [CLI & fixtures](docs/cli.md) · [Verification](VERIFICATION.md) · [Status](STATUS.md)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

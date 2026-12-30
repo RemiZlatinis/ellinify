@@ -50,6 +50,7 @@ function createStubAdapter(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     restoreMod: notImplemented,
     checkMod: notImplemented,
     openKnownPath: notImplemented,
+    restartAsAdmin: notImplemented,
     onInstallProgress: async () => () => {},
     pickFolder: async () => null,
     ...overrides,
@@ -588,18 +589,147 @@ describe("AppStateProvider restore, check and open paths", () => {
 });
 
 describe("AppStateProvider startup refresh and updates", () => {
-  it("refreshes catalog and detection on startup", async () => {
+  it("shows cached state immediately and refreshes catalog and detection in background", async () => {
+    const cachedState = await mockGetAppState();
+    cachedState.catalog = {
+      source: "cache",
+      fetchedAt: "2026-12-20T09:00:00Z",
+      stale: false,
+      error: null,
+    };
+    const freshState = await mockGetAppState();
+    let resolveRefresh!: (view: AppStateView) => void;
+    const getAppState = vi
+      .fn()
+      .mockResolvedValueOnce(cachedState)
+      .mockImplementationOnce(
+        () =>
+          new Promise<AppStateView>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+    setApiAdapter(createStubAdapter({ getAppState }));
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+
+    await waitFor(() => expect(result.current.state).toEqual(cachedState));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.busy).toBe(false);
+    expect(result.current.error).toBeNull();
+
+    await waitFor(() => expect(getAppState).toHaveBeenCalledTimes(2));
+    expect(getAppState.mock.calls[0]).toEqual([undefined]);
+    expect(getAppState).toHaveBeenNthCalledWith(2, {
+      refreshCatalog: true,
+      refreshDetection: true,
+    });
+    expect(result.current.state).toEqual(cachedState);
+    expect(result.current.busy).toBe(false);
+
+    await act(async () => {
+      resolveRefresh(freshState);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.state).toEqual(freshState));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.busy).toBe(false);
+  });
+
+  it("skips the startup refresh when the initial load was already remote", async () => {
     const state = await mockGetAppState();
     const getAppState = vi.fn(async () => state);
     setApiAdapter(createStubAdapter({ getAppState }));
     const { result } = renderHook(() => useApp(), {
       wrapper: makeWrapper({ autoLoad: true }),
     });
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(getAppState).toHaveBeenCalledWith({
-      refreshCatalog: true,
-      refreshDetection: true,
+    await waitFor(() => expect(result.current.state).toEqual(state));
+    await flush(10);
+    expect(getAppState).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps cached state usable when the background refresh fails", async () => {
+    const cachedState = await mockGetAppState();
+    cachedState.catalog = {
+      source: "cache",
+      fetchedAt: "2026-12-20T09:00:00Z",
+      stale: false,
+      error: null,
+    };
+    let rejectRefresh!: (reason: unknown) => void;
+    const getAppState = vi
+      .fn()
+      .mockResolvedValueOnce(cachedState)
+      .mockImplementationOnce(
+        () =>
+          new Promise<AppStateView>((_resolve, reject) => {
+            rejectRefresh = reject;
+          }),
+      );
+    setApiAdapter(createStubAdapter({ getAppState }));
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
     });
+
+    await waitFor(() => expect(result.current.state).toEqual(cachedState));
+    await waitFor(() => expect(getAppState).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      rejectRefresh(new Error("offline"));
+      await Promise.resolve();
+    });
+    await flush(10);
+    expect(result.current.state).toEqual(cachedState);
+    expect(result.current.error).toBeNull();
+    expect(result.current.loading).toBe(false);
+    expect(result.current.busy).toBe(false);
+  });
+
+  it("does not let a late startup refresh overwrite newer action state", async () => {
+    const cachedState = await mockGetAppState();
+    cachedState.catalog = {
+      source: "cache",
+      fetchedAt: "2026-12-20T09:00:00Z",
+      stale: false,
+      error: null,
+    };
+    const staleRefresh = await mockGetAppState();
+    const actionState = await mockGetAppState();
+    const actionMod = actionState.games[0]?.mods[0];
+    if (!actionMod) throw new Error("missing mod in mock state");
+    actionMod.installState.status = "installed";
+    let resolveRefresh!: (view: AppStateView) => void;
+    const getAppState = vi
+      .fn()
+      .mockResolvedValueOnce(cachedState)
+      .mockImplementationOnce(
+        () =>
+          new Promise<AppStateView>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+    setApiAdapter(
+      createStubAdapter({
+        getAppState,
+        setManualGameDir: async () => actionState,
+      }),
+    );
+    const { result } = renderHook(() => useApp(), {
+      wrapper: makeWrapper({ autoLoad: true }),
+    });
+
+    await waitFor(() => expect(result.current.state).toEqual(cachedState));
+    await waitFor(() => expect(getAppState).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await result.current.setManualGameDir(SOM, MOCK_SOM_PATH);
+    });
+    expect(result.current.state).toEqual(actionState);
+
+    await act(async () => {
+      resolveRefresh(staleRefresh);
+      await Promise.resolve();
+    });
+    await flush(10);
+    expect(result.current.state).toEqual(actionState);
   });
 
   it("passes the selected style to install and stores it", async () => {

@@ -107,6 +107,8 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const [inlineError, setInlineError] = useState<DescribedError | null>(null);
   const [folderNotice, setFolderNotice] = useState<string | null>(null);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+  const [restartingAdmin, setRestartingAdmin] = useState(false);
+  const [restartError, setRestartError] = useState<string | null>(null);
 
   const mountedRef = useRef(true);
   const flowRef = useRef<InstallFlowPhase>({ kind: "idle" });
@@ -280,11 +282,13 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const closeInstallFlow = () => {
     if (flowRef.current.kind === "running") return;
     updateFlow({ kind: "idle" });
+    setRestartError(null);
     actions.resetInstall();
   };
 
   const handleRetryInstall = () => {
     if (flowRef.current.kind === "error") {
+      setRestartError(null);
       startInstall(flowRef.current.mode, flowRef.current.styleId);
     }
   };
@@ -292,8 +296,23 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
   const handleChangeFolderFromError = () => {
     if (flowRef.current.kind === "running") return;
     updateFlow({ kind: "idle" });
+    setRestartError(null);
     actions.resetInstall();
     void handleChooseFolder();
+  };
+
+  const handleRestartAsAdmin = async () => {
+    if (restartingAdmin) return;
+    setRestartingAdmin(true);
+    setRestartError(null);
+    try {
+      await actions.restartAsAdmin();
+    } catch (err) {
+      if (mountedRef.current) {
+        setRestartingAdmin(false);
+        setRestartError(describeError(err).message);
+      }
+    }
   };
 
   const handleRestoreConfirm = async () => {
@@ -417,6 +436,10 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
       <InstallFlowDialog
         phase={installFlow}
         progress={progress}
+        canRestartAsAdmin={state?.app.platform === "windows"}
+        restartingAdmin={restartingAdmin}
+        restartError={restartError}
+        onRestartAsAdmin={() => void handleRestartAsAdmin()}
         onDone={closeInstallFlow}
         onRetry={handleRetryInstall}
         onChangeFolder={handleChangeFolderFromError}

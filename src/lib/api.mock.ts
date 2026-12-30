@@ -977,6 +977,11 @@ export async function mockCheckMod(gameId: string): Promise<AppStateView> {
   return buildAppState(st);
 }
 
+export async function mockRestartAsAdmin(): Promise<void> {
+  // Browser mock has no elevation; native tests stub this to observe the call.
+  return;
+}
+
 export async function mockOpenKnownPath(kind: KnownPathKind, gameId?: string): Promise<void> {
   const st = getState();
   if (!KNOWN_PATH_KINDS.includes(kind)) {

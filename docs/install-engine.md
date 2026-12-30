@@ -435,6 +435,7 @@ Known limitations (honest status):
   target files/loose paths above; Shadow of War has no archive mode.
 - Overlay destinations must be inside `el_overlay/`; config handling supports only
   `x64/default.archcfg` with the two strategies above.
-- No install cancel in v1; no Windows auto-elevation; in-game confirmation verified manually on
-  real installations (tests use fake game trees and synthetic LTAR archives, with the real payload
-  files).
+- No install cancel in v1; no silent Windows auto-elevation — on `GAME_DIR_NOT_WRITABLE` the
+  UI offers user-triggered «Άνοιξε ως διαχειριστής» (UAC relaunch via `restart_as_admin`) or a
+  writable folder; in-game confirmation verified manually on real installations (tests use fake
+  game trees and synthetic LTAR archives, with the real payload files).

@@ -154,11 +154,11 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
 Astro static site (`output: "static"`, trailing slashes, directory build) with routes `/`,
 `/games/`, `/safety/`, `/requests/`, `/credits/`, `/404`. `src/config.ts` holds `SITE_URL`
 (`ELLINIFY_SITE_URL`; production default `https://ellinify.remiservices.uk`, Vercel custom
-domain; app catalog is served from there; AppImage lives on GitHub Releases),
-`GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs (`LINUX_DOWNLOAD_URL`
-→ `Ellinify_0.1.2_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` → releases page until the Windows
-download button is wired to the published asset); game mod credits link to the two mod
-repositories; `src/content/*` holds Greek content (both styles per mod);
+domain; app catalog is served from there; release assets live on GitHub Releases),
+`GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs
+(`LINUX_DOWNLOAD_URL` → `Ellinify_0.1.2_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` →
+`Ellinify_0.1.2_x64-setup.exe`); game mod credits link to the two mod repositories;
+`src/content/*` holds Greek content (both styles per mod);
 `BaseLayout.astro` handles SEO/OG/fonts; `components/RequestForm.astro` +
 `src/scripts/requests.ts` build a prefilled GitHub issue URL (no backend). `scripts/verify_site.ts`
 checks built pages/assets/catalog/payload URLs (external `http(s)` URL ending with `/<archive>`),
@@ -209,12 +209,14 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 ## Build and release architecture
 
 - **App UI:** Vite builds `src/` → `dist/`; Tauri `frontendDist` points at `../dist`.
-- **Desktop bundles:** `src-tauri` links core/api, exposes the 9 IPC commands and Tauri plugins
+- **Desktop bundles:** `src-tauri` links core/api, exposes the 10 IPC commands and Tauri plugins
   dialog/opener/log, and is compiled locally for the Linux AppImage build (`bun run tauri build
   --bundles appimage`); CI's `tauri` job checks `cargo check` on Linux + Windows after
-  `bun run build:web`. The tag-triggered release workflow runs `bun run tauri build` on Ubuntu
-  22.04 (deb/rpm/AppImage) and Windows (NSIS), generates `SHA256SUMS.txt`, and creates a
-  **draft** GitHub Release (not executed on GitHub here). Bundles are unsigned. Local artifact:
+  `bun run build:web`, and `windows-smoke` builds the Greek NSIS installer and runs
+  `scripts/ci/windows-smoke.ps1` (install/launch/uninstall) on Windows. The tag-triggered
+  release workflow runs `bun run tauri build` on Ubuntu 22.04 (deb/rpm/AppImage) and Windows
+  (NSIS), runs the Windows smoke test, generates `SHA256SUMS.txt`, and creates a **draft** GitHub
+  Release (v0.1.2 published). Bundles are unsigned (signing pending). Local artifact:
   `release/Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256
   `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`,
   tested natively under Xvfb with the live catalog); GitHub release asset
@@ -226,8 +228,9 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
   (Vercel) is the canonical landing page/catalog host (`ELLINIFY_SITE_URL` overrides build URL);
   the GitHub `catalog` Release asset is a mirror. Hosting is static; see
   [`website-deploy.md`](website-deploy.md).
-- **CI:** jobs `web`, `catalog`, `rust` (Linux/Windows), `tauri` (Linux/Windows), `site`; details
-  in [`ci.md`](ci.md) and [`release.md`](release.md).
+- **CI:** jobs `web`, `catalog`, `rust` (Linux/Windows), `tauri` (Linux/Windows), `windows-smoke`,
+  `site`; details in [`ci.md`](ci.md) and [`release.md`](release.md). Windows handoff:
+  [`windows-build.md`](windows-build.md).
 
 ## Architecture decision records
 

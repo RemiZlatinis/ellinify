@@ -23,8 +23,10 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
   - `src-tauri/Cargo.toml`
   - `crates/*/Cargo.toml` (when crate versions change) and committed lockfiles (`Cargo.lock`,
     `src-tauri/Cargo.lock`)
-  - `website/src/config.ts` (`LINUX_DOWNLOAD_URL` asset name) and
+  - `website/src/config.ts` (`WINDOWS_DOWNLOAD_URL` and `LINUX_DOWNLOAD_URL` asset names) and
     `website/src/pages/index.astro` (`softwareVersion`)
+  - `website/tests/content.test.ts` / `website/tests/foundation.test.ts` if they assert the
+    asset file name
   - app mock/fallback version (`src/lib/api.mock.ts`, About/Settings fallbacks) and tests that
     assert the app version
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
@@ -64,8 +66,10 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
      - `rpm/*.rpm`
      - `appimage/*.AppImage`
      Uploads them as artifact `ellinify-linux`.
-   - `build-windows` on `windows-latest`: same toolchain setup, `bun run tauri build`, collects
-     `src-tauri/target/release/bundle/nsis/*.exe`, uploads artifact `ellinify-windows`.
+   - `build-windows` on `windows-latest`: same toolchain setup, `bun run tauri build`, then runs
+     `scripts/ci/windows-smoke.ps1` (silent install, launch installed app, verify app dirs,
+     silent uninstall), collects `src-tauri/target/release/bundle/nsis/*.exe`, uploads artifact
+     `ellinify-windows`. The smoke script supports `-RequireSigned` once signing is configured.
    - Both build jobs fail if their expected bundles are missing.
    - `release` on `ubuntu-latest` (needs both builds): downloads the artifacts, generates
      `SHA256SUMS.txt` over all downloaded bundles, creates a draft release with
@@ -121,42 +125,50 @@ PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
   `evidence/appimage/`, `docs/screenshots/appimage-*.png`.
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
-and drafts them. Website download URLs live in `website/src/config.ts` (`LINUX_DOWNLOAD_URL`
-points at the `v0.1.2` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points at the releases
-page until its download button is wired). The tag-triggered release workflow builds and uploads
-all v0.1.2 assets (Linux `.deb`/`.rpm`/`.AppImage` + Windows NSIS `.exe` + `SHA256SUMS.txt`);
-the published release is verified in [`../evidence/release-0.1.2.md`](../evidence/release-0.1.2.md).
+and drafts them. Website download URLs live in `website/src/config.ts`: both
+`WINDOWS_DOWNLOAD_URL` (`Ellinify_0.1.2_x64-setup.exe`) and `LINUX_DOWNLOAD_URL`
+(`Ellinify_0.1.2_amd64.AppImage`) point at the published `v0.1.2` release assets and are shown
+as buttons on the website. The tag-triggered release workflow builds and uploads all v0.1.2
+assets (Linux `.deb`/`.rpm`/`.AppImage` + Windows NSIS `.exe` + `SHA256SUMS.txt`); the published
+release is verified in [`../evidence/release-0.1.2.md`](../evidence/release-0.1.2.md).
 Published `v0.1.2` assets: AppImage `Ellinify_0.1.2_amd64.AppImage` (85,428,728 B, sha256
 `b88b54f10ed5361f9f1e21589a840a624233bfa0cacdd499ae7fe7f944d115f9`), `.deb` (7,532,594 B),
 `.rpm` (7,538,278 B), Windows NSIS `.exe` (4,060,447 B), `SHA256SUMS.txt`; local copies in
 `release/`.
 
-## Unsigned builds (important)
+## Unsigned builds (early-stage policy)
 
-Release bundles are **unsigned**:
+Release bundles are **unsigned by decision** while the project is new (2026-12-30):
 
-- **Windows:** the NSIS installer is not Authenticode-signed, so SmartScreen may show a warning
-  and reputation is not established. No certificate or signing secret is configured.
+- **Windows:** the NSIS installer is not Authenticode-signed, so SmartScreen may warn.
+  Website/README/FAQ explain the warning («Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως»)
+  and list `remizlatinis@gmail.com` for questions; note Windows 11 Smart App Control can block
+  unsigned apps entirely. No certificate or signing secret is configured.
 - **Linux:** `.deb`, `.rpm`, and `.AppImage` are not signed and no package repository is
   published. Verify downloads with `SHA256SUMS.txt`.
 - No macOS build is produced in v1.
 
-Signing is an operator TODO (not implemented in v1):
-
-- Windows Authenticode certificate + `signtool`/Tauri Windows signing configuration in CI
-  secrets.
-- Linux package signing (for example GPG for RPM/deb/AppImage) if distribution grows.
-- Future app binary auto-update signing (no binary auto-updater in v1; catalog/translation updates
-  happen in-app via the remote catalog + GitHub Releases payloads, while app binaries update via
-  GitHub Releases downloads).
+**Optional future signing** (not a shipment blocker; see [`windows-build.md`](windows-build.md)):
+SignPath Foundation (free OSS), Azure Artifact Signing, or an OV certificate; wire Tauri
+`bundle.windows.signCommand` + provider secrets into `build-windows` and use
+`scripts/ci/windows-smoke.ps1 -RequireSigned`. Linux package signing and binary auto-update
+signing are also future work (no binary auto-updater in v1).
 
 ## Windows NSIS per-user install note
 
 The NSIS installer uses Tauri's default per-user install mode (`currentUser`): it installs under
-the user profile without requiring administrator rights. The app itself does not auto-elevate.
-Installing a localization into a game directory under a protected location (for example
-`C:\Program Files (x86)\Steam\...`) can still fail with `GAME_DIR_NOT_WRITABLE`; the app shows a
-Greek hint to run it as administrator or choose a writable/moved game folder.
+`%LOCALAPPDATA%\Ellinify` without requiring administrator rights. The installer is Greek
+(`bundle.windows.nsis.languages: ["Greek"]` + `src-tauri/windows/nsis-greek.nsh`) and uses the
+Ellinify app icon for the installer/uninstaller. Installing a localization into a game directory
+under a protected location (for example the default Steam library under
+`C:\Program Files (x86)\Steam\...`) fails with `GAME_DIR_NOT_WRITABLE` for a non-elevated process;
+on Windows the install error dialog offers «Άνοιξε ως διαχειριστής», which relaunches the app
+elevated via UAC (`restart_as_admin` command) or lets the user choose a writable folder. The app
+does not auto-elevate silently. `scripts/ci/windows-smoke.ps1` exercises silent install, launch,
+app data dirs, and silent uninstall on Windows CI/release. The uninstall hook
+(`src-tauri/windows/nsis-hooks.nsh`) makes the installer's “Delete the application data”
+checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` when selected
+(and not during an update).
 
 ## Operator TODOs before public release
 
@@ -166,10 +178,11 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
   (`evidence/release-0.1.2.md`). Website `LINUX_DOWNLOAD_URL` points at
   `Ellinify_0.1.2_amd64.AppImage`. The catalog release asset is already published live; update
   it after catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-- **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows
-  machine), run it, and update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when a real
-  asset URL exists. No `.deb`/`.rpm` bundle has been built locally either; the release workflow
-  covers them.
+- **Windows readiness (next release):** working tree contains Greek branded NSIS installer,
+  `restart_as_admin`, `\\?\` path normalization, smoke job, and website Windows button. Bump the
+  version, push to trigger CI (including `windows-smoke`), tag and publish the next release,
+  then verify the draft/signatures/manual Windows QA — see
+  [`windows-build.md`](windows-build.md).
 - **Catalog/mod update workflow:** bump the mod repo release (new tag + zip asset), update the
   catalog mod JSON (`version`, `released_at`, `payload.archive`, `payload.url`, `changelog_el`),
   `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts` and `catalog/payloads/index.json`
@@ -186,14 +199,16 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 - **Workflow token permissions:** confirm repository/org Actions settings allow the workflow's
   `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails; create
   the `game-request` label.
-- **Code signing:** obtain a Windows code-signing certificate and add CI signing secrets/config;
-  plan Linux package signing if needed. Until then, keep the unsigned note in release bodies
-  and docs.
+- **Code signing (optional future):** skipped for this early-stage project; keep the unsigned
+  note + SmartScreen/contact explanation in release bodies, docs, and site. If revisited, see
+  [`windows-build.md`](windows-build.md).
 - **In-game confirmation:** confirmed manually by the operator on real games; keep release
   notes, catalog copy, and website copy honest about what was verified manually vs on simulated
   game folders in automated tests.
-- **Run CI/release workflows on GitHub:** they have not run on GitHub here (only static
-  validation). Review the draft release and `SHA256SUMS.txt`, then publish manually.
+- **Run CI/release workflows on GitHub:** the v0.1.2 CI/release runs passed on GitHub, but the
+  new `windows-smoke` job and local `windows-smoke.ps1` script have not run on a Windows runner
+  yet; verify they pass on the next push. Review the draft release and `SHA256SUMS.txt`, then
+  publish manually.
 - **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
   install mode intentionally and document the UAC implications; v1 stays per-user.
 - **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.1` → `0.2.0`),
@@ -206,6 +221,9 @@ bun test scripts/ci
 ```
 
 This parses both workflow files and checks triggers, jobs, commands against `package.json`,
-matrices, apt dependencies, draft release commands, and inline bash syntax. Workflows themselves
-only run on GitHub-hosted runners, but the Tauri shell and Linux AppImage can be compiled and
-smoke-tested locally in this container (see [Local AppImage build](#local-appimage-build)).
+matrices, apt dependencies, draft release commands, inline bash syntax, the NSIS Greek
+config/language file, and the Windows smoke script invocation/contents. Workflows themselves
+only run on GitHub-hosted runners; the Tauri shell and Linux AppImage can be compiled and
+smoke-tested locally in this container (see [Local AppImage build](#local-appimage-build)), and
+the Greek NSIS strings were compiled with `makensis` during validation (see
+[`windows-build.md`](windows-build.md)).

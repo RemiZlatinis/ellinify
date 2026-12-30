@@ -44,6 +44,7 @@ function createStubAdapter(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     restoreMod: notImplemented,
     checkMod: notImplemented,
     openKnownPath: notImplemented,
+    restartAsAdmin: notImplemented,
     onInstallProgress: async () => () => {},
     pickFolder: async () => null,
     ...overrides,
@@ -132,6 +133,7 @@ describe("createTauriAdapter", () => {
     await adapter.checkMod("shadow-of-mordor-goty");
     await adapter.openKnownPath("gameDir", "shadow-of-mordor-goty");
     await adapter.openKnownPath("configDir");
+    await adapter.restartAsAdmin();
 
     expect(calls).toEqual([
       { cmd: "get_app_state", args: {} },
@@ -151,6 +153,7 @@ describe("createTauriAdapter", () => {
       { cmd: "check_mod", args: { gameId: "shadow-of-mordor-goty" } },
       { cmd: "open_known_path", args: { kind: "gameDir", gameId: "shadow-of-mordor-goty" } },
       { cmd: "open_known_path", args: { kind: "configDir" } },
+      { cmd: "restart_as_admin", args: {} },
     ]);
     expect(invoke).toHaveBeenCalledTimes(calls.length);
   });
@@ -297,6 +300,7 @@ describe("api adapter indirection", () => {
       restoreMod: vi.fn(async () => restoreResult),
       checkMod: vi.fn(async () => state),
       openKnownPath: vi.fn(async () => undefined),
+      restartAsAdmin: vi.fn(async () => undefined),
       onInstallProgress,
       pickFolder: vi.fn(async () => "/games/ShadowOfWar"),
     });

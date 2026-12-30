@@ -140,6 +140,21 @@ fn is_drive_prefix(component: &str) -> bool {
     bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
+/// Formats a path for UI, logs, and manifests without Windows extended-length prefixes.
+///
+/// `fs::canonicalize` returns `\\?\C:\...` on Windows; those verbatim paths are valid for
+/// filesystem calls but leak an ugly, non-standard prefix into user-facing text and JSON.
+pub fn display_path(path: impl AsRef<Path>) -> String {
+    let text = path.as_ref().to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        text.into_owned()
+    }
+}
+
 pub fn safe_join(root: impl AsRef<Path>, rel: &str) -> CoreResult<PathBuf> {
     let reject = |reason: &str| -> CoreError {
         CoreError::payload_unsafe_path(format!("{reason}: {rel:?}"))
@@ -405,6 +420,23 @@ mod tests {
             fs::set_permissions(&readonly, fs::Permissions::from_mode(0o755)).unwrap();
             assert!(!result);
         }
+    }
+
+    #[test]
+    fn display_path_strips_windows_verbatim_prefixes() {
+        assert_eq!(
+            display_path(Path::new(r"\\?\C:\Games\Shadow of Mordor")),
+            r"C:\Games\Shadow of Mordor"
+        );
+        assert_eq!(
+            display_path(Path::new(r"\\?\UNC\server\share\games\som")),
+            r"\\server\share\games\som"
+        );
+        assert_eq!(display_path(Path::new("/games/som")), "/games/som");
+        assert_eq!(
+            display_path(Path::new(r"D:\SteamLibrary\SoW")),
+            r"D:\SteamLibrary\SoW"
+        );
     }
 
     #[test]

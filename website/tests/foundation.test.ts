@@ -34,7 +34,7 @@ describe("site config", () => {
     expect(OG_IMAGE_PATH).toBe("/brand/og-image.png");
   });
 
-  test("download URLs are GitHub Releases placeholders", () => {
+  test("download URLs point at GitHub Release assets", () => {
     expect(WINDOWS_DOWNLOAD_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
     expect(LINUX_DOWNLOAD_URL.startsWith(`${GITHUB_URL}/releases/`)).toBe(true);
     expect(WINDOWS_DOWNLOAD_URL).toContain("https://");

@@ -58,12 +58,14 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
   const [updatingAll, setUpdatingAll] = useState(false);
 
   const loadSeqRef = useRef(0);
+  const stateRevisionRef = useRef(0);
   const unlistenRef = useRef<(() => void) | null>(null);
   const subscriptionReadyRef = useRef<Promise<void> | null>(null);
   const stateRef = useRef<AppStateView | null>(null);
   const installLockRef = useRef(false);
 
   const commitState = useCallback((view: AppStateView | null) => {
+    stateRevisionRef.current += 1;
     stateRef.current = view;
     setState(view);
   }, []);
@@ -114,24 +116,31 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     setError(null);
   }, []);
 
-  const load = useCallback(
-    async (opts?: GetAppStateArgs): Promise<AppStateView> => {
+  const loadState = useCallback(
+    async (opts?: GetAppStateArgs, silent = false): Promise<AppStateView> => {
       const seq = loadSeqRef.current + 1;
       loadSeqRef.current = seq;
-      setLoading(true);
-      setError(null);
+      const revision = stateRevisionRef.current;
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const view = await api.getAppState(opts);
         if (loadSeqRef.current === seq) {
-          commitState(view);
-          setLoading(false);
+          if (stateRevisionRef.current === revision) {
+            commitState(view);
+          }
+          if (!silent) setLoading(false);
         }
         return view;
       } catch (err) {
         const apiError = normalizeApiError(err);
         if (loadSeqRef.current === seq) {
-          setError(apiError);
-          setLoading(false);
+          if (!silent) {
+            if (stateRevisionRef.current === revision) setError(apiError);
+            setLoading(false);
+          }
         }
         throw apiError;
       }
@@ -139,15 +148,34 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     [commitState],
   );
 
+  const load = useCallback(
+    (opts?: GetAppStateArgs): Promise<AppStateView> => loadState(opts, false),
+    [loadState],
+  );
+
   useEffect(() => {
     if (!autoLoad) return;
-    // Refresh both catalog and game detection on startup so new mod updates show up.
-    void load({ refreshCatalog: true, refreshDetection: true }).catch(() => undefined);
+    let cancelled = false;
+    const start = async () => {
+      try {
+        const view = await load();
+        // Cached state is already on screen; refresh catalog and detection in the background
+        // without blocking the UI or disabling actions.
+        if (cancelled || view.catalog.source !== "cache" || view.catalog.stale) return;
+        void loadState({ refreshCatalog: true, refreshDetection: true }, true).catch(
+          () => undefined,
+        );
+      } catch {
+        // Initial load already recorded the error state.
+      }
+    };
+    void start();
     return () => {
+      cancelled = true;
       // Invalidate an in-flight load on unmount / StrictMode remount.
       loadSeqRef.current += 1;
     };
-  }, [autoLoad, load]);
+  }, [autoLoad, load, loadState]);
 
   const refreshCatalog = useCallback(async (): Promise<AppStateView> => {
     setRefreshingCatalog(true);
@@ -380,6 +408,10 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
     [],
   );
 
+  const restartAsAdmin = useCallback(async (): Promise<void> => {
+    await api.restartAsAdmin();
+  }, []);
+
   const actions = useMemo<AppActions>(
     () => ({
       load,
@@ -394,6 +426,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       restore,
       checkMod,
       openKnownPath,
+      restartAsAdmin,
       clearError,
       clearProgress,
       clearInstallResult,
@@ -413,6 +446,7 @@ export function AppStateProvider({ children, autoLoad = true }: AppStateProvider
       restore,
       checkMod,
       openKnownPath,
+      restartAsAdmin,
       clearError,
       clearProgress,
       clearInstallResult,

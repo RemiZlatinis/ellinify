@@ -38,6 +38,7 @@ export interface AppActions {
   restore(gameId: string): Promise<RestoreResultView>;
   checkMod(gameId: string): Promise<AppStateView>;
   openKnownPath(kind: KnownPathKind, gameId?: string): Promise<void>;
+  restartAsAdmin(): Promise<void>;
   clearError(): void;
   clearProgress(): void;
   clearInstallResult(): void;

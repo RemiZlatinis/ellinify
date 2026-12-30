@@ -7,6 +7,8 @@ use ellinify_api::dto::{
 };
 use ellinify_api::errors::ApiError;
 use ellinify_api::service::AppService;
+#[cfg(windows)]
+use ellinify_core::fsutil::display_path;
 use tauri::{AppHandle, State};
 use tauri_plugin_log::log::{debug, info, warn};
 use tauri_plugin_opener::OpenerExt;
@@ -252,4 +254,48 @@ pub async fn open_known_path(
         return Err(api_error);
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn restart_as_admin(app: AppHandle) -> Result<(), ApiError> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let exe = std::env::current_exe().map_err(|error| {
+            ApiError::internal(format!("could not resolve current executable: {error}"))
+        })?;
+        let exe = display_path(&exe);
+        let quoted = exe.replace('\'', "''");
+        let script = format!("Start-Process -FilePath '{quoted}' -Verb RunAs");
+        let status = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script.as_str()])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .map_err(|error| {
+                ApiError::internal(format!("could not start PowerShell for elevation: {error}"))
+            })?;
+        if !status.success() {
+            return Err(ApiError::with_message(
+                "INTERNAL_ERROR",
+                "Δεν ξεκίνησε η εφαρμογή ως διαχειριστής. Δοκίμασε να την ανοίξεις μόνος σου με δεξί κλικ → «Εκτέλεση ως διαχειριστής».",
+                Some(format!("elevation request failed with {status}")),
+                true,
+            ));
+        }
+        info!(target: "ellinify::commands", "elevated instance started; exiting current instance");
+        app.exit(0);
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err(ApiError::with_message(
+            "UNSUPPORTED_PLATFORM",
+            "Η επανεκκίνηση ως διαχειριστής είναι διαθέσιμη μόνο στα Windows.",
+            None,
+            false,
+        ))
+    }
 }

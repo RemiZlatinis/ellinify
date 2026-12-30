@@ -48,9 +48,10 @@ The production site and catalog are live at `https://ellinify.remiservices.uk/` 
 4. **Website config** (`website/src/config.ts`) already uses
    `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
    links. `LINUX_DOWNLOAD_URL` points at the v0.1.2 AppImage release asset
-   (`releases/latest/download/Ellinify_0.1.2_amd64.AppImage`); `WINDOWS_DOWNLOAD_URL` currently
-   points at the releases page (the `.exe` asset is published on the v0.1.2 release; point this
-   constant at it when ready). Update both if asset names/version change.
+   (`releases/latest/download/Ellinify_0.1.2_amd64.AppImage`) and `WINDOWS_DOWNLOAD_URL` points
+   at the v0.1.2 NSIS installer (`releases/latest/download/Ellinify_0.1.2_x64-setup.exe`). Both
+   are rendered as download buttons on the home page and footer; update both if asset
+   names/version change, then redeploy.
 5. **Issue templates** (`.github/ISSUE_TEMPLATE/config.yml`, `game-request.yml`) already point at
    the real GitHub repository request form; no placeholder domain remains.
 6. **Create the `game-request` label** on GitHub (the issue form applies it) and keep blank issues

@@ -40,6 +40,7 @@ function createStubAdapter(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     restoreMod: notImplemented,
     checkMod: notImplemented,
     openKnownPath: notImplemented,
+    restartAsAdmin: notImplemented,
     onInstallProgress: async () => () => {},
     pickFolder: async () => null,
     ...overrides,
