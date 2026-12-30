@@ -1,4 +1,13 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Gamepad2, Info, Settings } from "lucide-react";
 import { el } from "@/i18n/el";
 import { cn } from "@/lib/cn";
@@ -7,10 +16,19 @@ import wordmarkLight from "../assets/brand/owl/wordmark-light.png";
 import { BrandMark } from "./app/BrandMark";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import type { View } from "./app/view";
-import { AboutPage } from "./features/about/AboutPage";
-import { GamePage } from "./features/game/GamePage";
 import { LibraryPage } from "./features/library/LibraryPage";
-import { SettingsPage } from "./features/settings/SettingsPage";
+
+const GamePage = lazy(() =>
+  import("./features/game/GamePage").then(({ GamePage }) => ({ default: GamePage })),
+);
+const SettingsPage = lazy(() =>
+  import("./features/settings/SettingsPage").then(({ SettingsPage }) => ({
+    default: SettingsPage,
+  })),
+);
+const AboutPage = lazy(() =>
+  import("./features/about/AboutPage").then(({ AboutPage }) => ({ default: AboutPage })),
+);
 
 export type { View } from "./app/view";
 
@@ -178,7 +196,17 @@ export function App({ initialView = { name: "library" }, version, catalogLabel }
       </header>
       <main id="main-content" ref={mainRef} className="app-main" tabIndex={-1}>
         <div className="app-container">
-          <ErrorBoundary>{page}</ErrorBoundary>
+          <ErrorBoundary>
+            <Suspense
+              fallback={
+                <p className="page-meta" role="status">
+                  {el.app.loading}
+                </p>
+              }
+            >
+              {page}
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </main>
       <footer className="app-footer">

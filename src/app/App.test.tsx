@@ -26,30 +26,31 @@ describe("App shell", () => {
     expect(games).toHaveAttribute("aria-current", "page");
 
     await user.click(screen.getByRole("button", { name: el.nav.settings }));
-    expect(screen.getByRole("heading", { level: 1, name: el.nav.settings })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: el.nav.settings })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: el.nav.settings })).toHaveAttribute("aria-current", "page");
     expect(nav).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: el.nav.about }));
-    expect(screen.getByRole("heading", { level: 1, name: el.nav.about })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: el.nav.about })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: el.nav.about })).toHaveAttribute("aria-current", "page");
 
     await user.click(screen.getByRole("button", { name: el.nav.games }));
-    expect(screen.getByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
   });
 
   it("returns to the library from the brand button and from a game page", async () => {
     const user = userEvent.setup();
     render(<App initialView={{ name: "game", gameId: "shadow-of-war" }} />);
-    expect(screen.getByText("shadow-of-war")).toBeInTheDocument();
+    expect(await screen.findByText("shadow-of-war")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: el.nav.games })).toHaveAttribute("aria-current", "page");
 
     await user.click(screen.getByRole("button", { name: new RegExp(el.app.name) }));
-    expect(screen.getByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: el.nav.about }));
+    await screen.findByRole("button", { name: el.nav.back });
     await user.click(screen.getByRole("button", { name: el.nav.back }));
-    expect(screen.getByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: el.nav.library })).toBeInTheDocument();
   });
 
   it("shows version and catalog metadata in the footer when provided", () => {
