@@ -9,7 +9,7 @@ export const manageCopy = {
   styleLabel: "Στυλ",
   checkHeading: "Έλεγχος εγκατάστασης",
   checkDetailsLabel: "Αναλυτικά αποτελέσματα",
-  checkHint: "Κάνε έλεγχο.",
+  checkHint: "Δεν έγινε έλεγχος ακόμη. Πάτα «Έλεγχος» για να ελέγξεις την εγκατάσταση.",
   checkBusy: "Έλεγχος…",
   checkAllOk: "Όλα εντάξει.",
   checkWarn: "Βρέθηκαν θέματα που θέλουν προσοχή.",

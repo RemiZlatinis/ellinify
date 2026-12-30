@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useId } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { BrandMark } from "@/app/BrandMark";
 import { Button, Card } from "@/components/ui";
@@ -24,6 +24,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
   const version = ctx?.state?.app.version || "0.1.4";
   const appName = ctx?.state?.app.name || el.app.name;
   const subtitle = ctx?.state?.app.subtitleEl || el.app.subtitle;
+  const externalLinkHintId = useId();
 
   return (
     <section className="page about-page" aria-labelledby="about-title">
@@ -48,8 +49,16 @@ export function AboutPage({ onBack }: AboutPageProps) {
           </div>
         </header>
         <p className="about-intro">{aboutCopy.intro}</p>
+        <span id={externalLinkHintId} className="visually-hidden">
+          {el.a11y.externalLink}
+        </span>
         <div className="about-links">
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-describedby={externalLinkHintId}
+          >
             {aboutCopy.sourceCode}
             <ExternalLink size={15} aria-hidden="true" />
           </a>
@@ -61,7 +70,12 @@ export function AboutPage({ onBack }: AboutPageProps) {
           <h2 id="about-license-heading">{aboutCopy.licenseHeading}</h2>
           <p>{aboutCopy.licenseBody}</p>
           <div className="about-links">
-            <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">
+            <a
+              href={LICENSE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-describedby={externalLinkHintId}
+            >
               {aboutCopy.licenseLink}
               <ExternalLink size={15} aria-hidden="true" />
             </a>

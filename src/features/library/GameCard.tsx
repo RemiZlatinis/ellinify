@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, FolderOpen, RefreshCw } from "lucide-react";
 import { Alert, Button, Card, CodeText, ProgressBar, StatusPill } from "@/components/ui";
 import { el } from "@/i18n/el";
@@ -56,6 +56,13 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [resetNote, setResetNote] = useState(false);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  // After resetting a manual override its button unmounts; move focus to the
+  // folder button that remains so keyboard users do not lose their place.
+  const focusAfterResetRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (resetNote) focusAfterResetRef.current?.focus();
+  }, [resetNote]);
 
   const mod = game.mods[0] ?? null;
   const installStatus: InstallStatus = mod?.installState.status ?? "not_installed";
@@ -161,6 +168,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
       <div className="library-card__location-actions">
         {locationStatus === "ok" ? (
           <Button
+            ref={focusAfterResetRef}
             variant="ghost"
             size="sm"
             loading={chooseLoading}
@@ -264,6 +272,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
                     name={`${game.id}-candidates`}
                     value={candidate.path}
                     checked={checked}
+                    disabled={busy || candidateLoading}
                     onChange={() => setSelectedPath(candidate.path)}
                   />
                   <span className="library-chooser__option-body">
@@ -345,7 +354,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
               >
                 {updateLoading ? libraryCopy.updating : el.common.update}
               </Button>
-              <Button variant="secondary" onClick={() => onOpenGame(game.id)}>
+              <Button variant="secondary" disabled={busy} onClick={() => onOpenGame(game.id)}>
                 {libraryCopy.manage}
               </Button>
             </>
@@ -355,6 +364,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
             </Button>
           ) : locationStatus !== "ok" ? (
             <Button
+              ref={focusAfterResetRef}
               variant="primary"
               icon={<FolderOpen size={16} />}
               loading={chooseLoading}
@@ -364,7 +374,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
               {el.common.chooseFolder}
             </Button>
           ) : (
-            <Button variant="primary" onClick={() => onOpenGame(game.id)}>
+            <Button variant="primary" disabled={busy} onClick={() => onOpenGame(game.id)}>
               {primaryAction.label}
             </Button>
           )}
@@ -379,7 +389,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
             {refreshingDetection ? libraryCopy.refreshingDetection : el.common.checkAgain}
           </Button>
           {locationStatus !== "ok" ? (
-            <Button variant="ghost" size="sm" onClick={() => onOpenGame(game.id)}>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => onOpenGame(game.id)}>
               {libraryCopy.details}
             </Button>
           ) : null}
