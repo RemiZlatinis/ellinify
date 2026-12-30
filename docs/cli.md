@@ -1,14 +1,16 @@
 # Internal CLI (`ellinify-cli`) & fixtures
 
 `ellinify-cli` is an internal dev/test tool (not shipped in the desktop app). It uses
-`ellinify-api` (`AppService`) and `ellinify-core`. Output is English; API/JSON messages are Greek
-as in the app. Progress lines go to **stderr**, JSON only on **stdout**.
+`ellinify-api` (`AppService`) and `ellinify-core`. Human output is English; API error messages and
+restore-result messages are Greek. Install progress goes to **stderr**; `--json` writes JSON only
+to **stdout**.
 
 ## Build
 
 ```sh
 cargo build -p ellinify-cli
-# or: cargo run -p ellinify-cli -- <args>
+# Run without installing the binary:
+cargo run -p ellinify-cli -- <args>
 ```
 
 ## Global options
@@ -38,7 +40,8 @@ ellinify-cli restore --game-id <id> [--game-dir <path>] [--json]
 
 - `--game-dir <path>` validates the folder and saves it as the manual override for the game in the
   config dir (so a following `status`/`check`/`restore` with the same `--config-dir` reuses it).
-- `install` emits progress lines to stderr; `restore` is silent on success.
+- `install` emits progress lines to stderr. Human-mode `restore` prints its outcome and Greek
+  message; `restore --json` prints the `RestoreResultView`.
 - `install --style <id>` selects a recipe style (`full` or `subtitles` for v0.2.0 mods). When
   omitted, the installed manifest style is preserved (updates/repairs/style-preserving reinstall),
   otherwise the first style (`full`) is used. Unknown style ids exit `3` with
@@ -69,8 +72,10 @@ On failure stdout is empty; the error (code, Greek message, optional detail) is 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `2` | Usage error (clap) or validation failure (`catalog validate`, invalid `--kind`, conflicting flags) |
+| `2` | Usage error (clap) or validation failure (`catalog validate`, conflicting catalog flags) |
 | `3` | Operation failed (`ApiError`, e.g. `GAME_DIR_INVALID`, `CONFIG_INVALID_CRLF`, `MOD_STYLE_UNKNOWN`, `ARCHIVE_MODE_UNAVAILABLE`) |
+
+`--kind` belongs to the fixture generator, not this CLI.
 
 ## Fixtures
 
@@ -100,10 +105,13 @@ Output layout: `catalog.json`, `fixtures.json` (same JSON summary printed to std
 (`x64/default.archcfg` CRLF, exe markers, fake `.arch05`/`.arch06` files). The pure helper is
 exported: `makeFixtures(options)` / `parseFixturesArgs(argv)` from `scripts/fixtures/make_fixtures.ts`.
 
-Example:
+Example (the `--` passes arguments through to the CLI):
 
 ```sh
-ellinify-cli --catalog-file /tmp/ellinify-fixtures/catalog.json \
+cargo run -p ellinify-cli -- --catalog-file /tmp/ellinify-fixtures/catalog.json \
   --config-dir /tmp/cfg --cache-dir /tmp/cache \
   install --game-id shadow-of-war --game-dir /tmp/ellinify-fixtures/games/sow --json
 ```
+
+See [Testing](testing.md) for the automated CLI coverage and
+[Legacy parity report](parity-report.md) for the full installer comparison.

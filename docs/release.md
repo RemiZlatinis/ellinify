@@ -2,6 +2,8 @@
 
 Release packaging is defined in `.github/workflows/release.yml`. It builds unsigned Linux and
 Windows bundles and creates a **draft** GitHub Release for operator review.
+The CI checks are documented in [CI](ci.md); the production website flow is in
+[Website deploy](website-deploy.md).
 
 ## Triggers and permissions
 
@@ -51,8 +53,9 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
 
 1. Make sure `main` is green in CI.
 2. Run the local gate (`bun run check`, plus `bun run scripts/release/verify_rc.ts` and
-   `bun test scripts/ci`). The Tauri shell can be compiled locally for a Linux AppImage (see
-   [Local AppImage build](#local-appimage-build)); CI still runs the `tauri` job on Linux/Windows.
+   `bun test scripts/ci`). A local Linux AppImage build is optional (see
+   [Optional local AppImage build](#optional-local-appimage-build)); CI still checks Tauri on
+   Linux/Windows.
 3. Bump the version files (see above) and commit.
 4. Create and push the tag (operator action; workers do not run git write commands):
 
@@ -107,27 +110,21 @@ the durable copies.
 `beforeBuildCommand` (`bun run build:web`) automatically. The Linux build uses `ubuntu-22.04`
 for broader glibc compatibility.
 
-### Local AppImage build
+### Optional local AppImage build
 
-The v0.1.0 Linux AppImage was built locally in the Ubuntu 26.04 container and tested natively
-under Xvfb with the live catalog; the same steps produce the v0.1.2 asset after the version bump:
+The current container lacks the GTK/WebKit development packages needed for this build. On a
+configured Linux machine, these commands build a local test artifact:
 
 ```bash
-PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
-PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://ellinify.remiservices.uk
-PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
+env PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
+env PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://ellinify.remiservices.uk
+env PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 ```
 
-- Built artifact: `src-tauri/target/release/bundle/appimage/Ellinify_0.1.0_amd64.AppImage`
-- Delivery copy (gitignored): `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS`
-- Size / SHA-256: `90,438,136` B /
-  `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`
-- Max glibc symbol: `GLIBC_2.39` (Ubuntu 26.04 build; older distros would need the
-  `ubuntu-22.04` CI build)
-- GitHub Release asset (published by coordinator after the final commit):
-  `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
-- Evidence: [`../evidence/appimage-release.md`](../evidence/appimage-release.md),
-  `evidence/appimage/`, `docs/screenshots/appimage-*.png`.
+- Published release bundles are built by CI on Ubuntu 22.04; a local build on a newer distribution
+  may require a newer glibc. Do not substitute a local build for the release artifact.
+- Historical native AppImage smoke evidence:
+  [`../evidence/appimage-release.md`](../evidence/appimage-release.md).
 
 Windows NSIS and `.deb`/`.rpm` bundles are not built locally; the tag-triggered workflow builds
 and drafts them. Website download URLs live in `website/src/config.ts`:
@@ -136,24 +133,11 @@ and drafts them. Website download URLs live in `website/src/config.ts`:
 `SHA256SUMS_URL`, and `AUR_PACKAGE_URL` (`ellinify-bin`). They are shown on the
 [`/download/`](https://ellinify.remiservices.uk/download/) page and in the smart platform
 selector on the hero/CTA (`DownloadButtons.astro` detects Windows/Linux in the browser, with a
-no-JS fallback showing all options). Release workflow run
-[52736943723](https://github.com/RemiZlatinis/ellinify/actions/runs/52736943723) built Linux +
-Windows bundles, ran the Windows smoke test, and drafted `v0.1.3`; published as Latest
-`2026-12-30T11:14:30Z`. Full details + asset hashes:
-[`../evidence/release-0.1.3.md`](../evidence/release-0.1.3.md). `v0.1.3` Windows NSIS `.exe`
-= 4,130,747 B, sha256 `8f9b277733f7a42f8d9ad2e651f22b408756d22bd8894e66b96f355fc0abba4d`;
-AppImage 85,445,112 B; `.deb` 7,537,920 B; `.rpm` 7,542,426 B; `SHA256SUMS.txt` verified.
-Published `v0.1.2` assets remain on their release page (see `evidence/release-0.1.2.md`).
-
-Release workflow run
-[52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085) built Linux +
-Windows bundles, ran the Windows smoke test, and drafted `v0.1.4`; published as Latest
-`2026-12-30T13:05:35Z`. Full details + asset hashes:
-[`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md). `v0.1.4` Windows NSIS `.exe`
-= 4,141,632 B, sha256 `8d1c3d25daefeaa84c61aff7df67e3920773458a22be15fbef2405eae50b2649`;
-AppImage 85,522,936 B; `.deb` 7,622,292 B; `.rpm` 7,630,082 B; `SHA256SUMS.txt` verified.
-CI run [52754699617](https://github.com/RemiZlatinis/ellinify/actions/runs/52754699617) passed
-all 8 jobs on main `dbb8926`.
+no-JS fallback showing all options). The current v0.1.4 release and verified asset hashes are
+recorded in [`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md). The latest CI run
+[52754699617](https://github.com/RemiZlatinis/ellinify/actions/runs/52754699617) passed all 8
+jobs; release run
+[52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085) published v0.1.4.
 
 ## AUR package (`ellinify-bin`)
 
@@ -257,57 +241,26 @@ app data dirs, and silent uninstall on Windows CI/release. The uninstall hook
 checkbox remove `%APPDATA%\Ellinify` and `%LOCALAPPDATA%\Ellinify\{cache,logs}` when selected
 (and not during an update).
 
-## Operator TODOs
+## Current release and follow-up
 
-- **Release v0.1.4:** DONE — PR #1 merged (`b2ad1f6`); tag `v0.1.4` triggered release workflow
-  run [52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085) (Linux
-  `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe` with smoke test, `SHA256SUMS.txt`), published as
-  Latest `2026-12-30T13:05:35Z`; live site verified with v0.1.4 download links
-  (`evidence/release-0.1.4.md`). Future releases: use the version bump checklist above.
-- **AUR package (`ellinify-bin`):** DONE — `ellinify-bin 0.1.4-1` published at
-  <https://aur.archlinux.org/packages/ellinify-bin> (AUR commit `ffb38cf`; earlier `0.1.3-1`
-  `d627801`, `0.1.3-2` `3588eda`); packaging files verified in an Arch container and kept in
-  `packaging/aur/ellinify-bin/`
-  ([`../evidence/aur-packaging.md`](../evidence/aur-packaging.md)). Future releases: follow
-  [Updating the AUR package](#updating-the-aur-package-for-a-release).
-- **Release v0.1.3 (Windows readiness):** DONE — tag `v0.1.3` triggered release workflow run
-  52736943723 (Linux `.deb`/`.rpm`/`.AppImage`, Windows Greek NSIS `.exe` with smoke test,
-  `SHA256SUMS.txt`), published as Latest `2026-12-30T11:14:30Z`; live site verified with both
-  v0.1.3 download links + SmartScreen/contact note (`evidence/release-0.1.3.md`). The catalog
-  release asset is already published live; update it after catalog changes with
+- **Current release:** v0.1.4 is published; its CI and release runs passed, and the website links
+  the current assets. See [`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md).
+- **AUR:** `ellinify-bin 0.1.4-1` is published. For the next release, follow
+  [Updating the AUR package](#updating-the-aur-package-for-a-release); packaging evidence is in
+  [`../evidence/aur-packaging.md`](../evidence/aur-packaging.md).
+- **Manual Windows QA:** still pending on a real Windows 10/11 PC or VM. Use the checklist in
+  [Windows build](windows-build.md); CI smoke tests are not a substitute for this pass.
+- **Next app release:** bump the version-bearing files together, run the local gate, push a `v*`
+  tag, review the draft release and `SHA256SUMS.txt`, then publish manually.
+- **Catalog/mod updates:** follow [Catalog authoring](catalog-authoring.md), rebuild and validate
+  the site, then refresh the GitHub `catalog` Release mirror with
   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-- **Manual Windows QA:** only remaining Windows step — run the checklist in
-  [`windows-build.md`](windows-build.md) on a real Windows 10/11 PC/VM (CI already covers
-  silent install, launch, app data dirs, and silent uninstall on `windows-latest`).
-- **Catalog/mod update workflow:** bump the mod repo release (new tag + zip asset), update the
-  catalog mod JSON (`version`, `released_at`, `payload.archive`, `payload.url`, `changelog_el`),
-  `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts` and `catalog/payloads/index.json`
-  (hashes/sizes), then `bun run payloads:fetch`, `bun run payloads:verify`,
-  `bun run catalog:validate`, `bun run catalog:build --site-url https://ellinify.remiservices.uk`,
-  and upload the mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`
-  (see [`catalog-authoring.md`](catalog-authoring.md)).
-- **GitHub repository URL:** `website/src/config.ts` and the issue templates use
-  `https://github.com/RemiZlatinis/ellinify`; update if the repository moves.
-- **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
-  domain); `website/src/config.ts` and catalog build default to it (`ELLINIFY_SITE_URL`
-  overrides at build time / for previews). Redeploy after domain changes so canonical/robots/
-  catalog `site_url` use the custom domain; the GitHub `catalog` Release asset is a mirror.
-- **Workflow token permissions:** confirm repository/org Actions settings allow the workflow's
-  `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails; create
-  the `game-request` label.
-- **Code signing (optional future):** skipped for this early-stage project; keep the unsigned
-  note + SmartScreen/contact explanation in release bodies, docs, and site. If revisited, see
-  [`windows-build.md`](windows-build.md).
-- **In-game confirmation:** confirmed manually by the operator on real games; keep release
-  notes, catalog copy, and website copy honest about what was verified manually vs on simulated
-  game folders in automated tests.
-- **Run CI/release workflows on GitHub:** DONE — v0.1.2/v0.1.3 CI and release runs passed,
-  including `windows-smoke` (CI run 52735876394, release run 52736943723). Continue monitoring
-  future tags; review each draft release and `SHA256SUMS.txt`, then publish manually.
-- **Windows installer details:** if a machine-wide install is ever desired, change the NSIS
-  install mode intentionally and document the UAC implications; v1 stays per-user.
-- **Version bump nuance:** if the coordinator bumps the app version (e.g. `0.1.1` → `0.2.0`),
-  update all version-bearing files together (see Versioning) and rebuild catalog/site.
+- **Website:** live at `https://ellinify.remiservices.uk` on Vercel. See
+  [Website deploy](website-deploy.md) for build, preview, and smoke-test steps.
+- **Code signing:** optional future work. Keep the unsigned-build and SmartScreen notes current;
+  see [Windows build](windows-build.md).
+- **In-game confirmation:** confirmed manually by the operator. Automated install tests use fake
+  game folders; do not describe them as real-game tests.
 
 ## Local validation
 
@@ -319,6 +272,6 @@ This parses both workflow files and checks triggers, jobs, commands against `pac
 matrices, apt dependencies, draft release commands, inline bash syntax, the NSIS Greek
 config/language file, and the Windows smoke script invocation/contents. Workflows themselves
 only run on GitHub-hosted runners; the Tauri shell and Linux AppImage can be compiled and
-smoke-tested locally in this container (see [Local AppImage build](#local-appimage-build)), and
-the Greek NSIS strings were compiled with `makensis` during validation (see
-[`windows-build.md`](windows-build.md)).
+smoke-tested only on supported hosts (see [Optional local AppImage build](#optional-local-appimage-build)).
+The Greek NSIS strings were compiled with `makensis` during validation (see
+[Windows build](windows-build.md)). See [Testing](testing.md) for the full local test matrix.

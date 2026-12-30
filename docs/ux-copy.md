@@ -1,8 +1,9 @@
 # Ellinify — Greek UX copy deck (A04)
 
-This is the single reference for the app and website voice. Every user-visible string in the app
-and website is Greek (el-GR). Shared strings live in `src/i18n/el.ts`; feature-specific screen copy
-lives in each feature's `copy.ts` (see **Handoff** at the end).
+This guide records the app and website voice and representative copy. Every user-visible string is
+Greek (el-GR). The source files are authoritative: shared app strings live in `src/i18n/el.ts`,
+feature copy in each feature's `copy.ts`, and website content in `website/src/content/`. Keep this
+guide aligned when copy or features change.
 
 ## 1. Voice and tone rules
 
@@ -197,7 +198,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Picker dialog title: `Διάλεξε τον φάκελο του παιχνιδιού`
 - After picking, calls `set_manual_game_dir`. Errors inline via `el.errors`:
   - `GAME_DIR_INVALID` → title `Ο φάκελος δεν είναι έγκυρος`; hint `Διάλεξε τον κύριο φάκελο του παιχνιδιού, αυτόν που περιέχει το x64/default.archcfg.`
-  - `GAME_DIR_NOT_WRITABLE` → title `Ο φάκελος δεν δέχεται αλλαγές`; hint `Κλείσε το παιχνίδι, έλεγξε τα δικαιώματα του φακέλου ή άνοιξε το Ellinify ως διαχειριστής στα Windows.`
+  - `GAME_DIR_NOT_WRITABLE` → title `Ο φάκελος δεν δέχεται αλλαγές`; hint `Κλείσε το παιχνίδι. Αν ο φάκελος είναι σε προστατευμένη θέση (π.χ. Program Files), πάτα «Άνοιξε ως διαχειριστής» ή άνοιξε το Ellinify ως διαχειριστής στα Windows.`
 - Manual override active note: `Χρησιμοποιείται ο φάκελος που διάλεξες εσύ.`
 - Reset link/button: `Αυτόματη ανίχνευση`
 - After reset: `Ισχύει ξανά η αυτόματη ανίχνευση.`
@@ -513,36 +514,15 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
 - Version: `Έκδοση {{version}}`
 - Intro: `Το Ellinify εγκαθιστά και επαναφέρει ελληνικές μεταφράσεις για παιχνίδια PC με ασφαλή τρόπο. Είναι δωρεάν και ανοιχτού κώδικα.`
 
-**License**
-- Heading: `Άδεια`
-- Body: `Ο κώδικας του Ellinify διανέμεται με την άδεια MIT.`
-- Link: `Διάβασε την άδεια MIT`
-
-**Credits**
-- Heading: `Ευχαριστίες`
-- Items:
-  - `Ελληνική μετάφραση: οι μεταφραστές του Ellinify. Η μετάφραση είναι ανεπίσημη και φτιαγμένη από φαν για φαν.`
-  - `Γραμματοσειρές: ελληνικά γράμματα από τις γραμματοσειρές DejaVu (Bitstream Vera Fonts License). Οι αλλαγές στις DejaVu είναι δημόσιος τομέας.`
-  - `Shadow of Mordor — βάση πίνακα κειμένου και γραμματοσειράς: το κορεάτικο fan patch (Team Waldo / MordorPacker). Χρησιμοποιήθηκε μόνο ως βάση ευθυγράμμισης· δεν διανέμεται κορεατικό κείμενο.`
-  - `Shadow of War — βάση γραμματοσειράς: το βιετναμέζικο fan patch (hieutran018/MiddleEarthShadowofWar_VIETHOA). Δημόσιος αγγλικός πίνακας κειμένου: Shadow-of-War-Modding-Community / ImHex-Patterns. Αναφορές μελέτης: Thai 2025 (NoØnetranslator), Persian (Poormaz), οδηγοί awgs Foundry.`
-  - `Μορφότυπα αρχείων: MordorFormats (WarpZephyr) και έρευνα της κοινότητας Sow-CE / ImHex-Patterns.`
-  - `Γραμματοσειρές: Commissioner (SIL Open Font License 1.1) και GFS Didot (SIL Open Font License 1.1).`
-  - `Εργαλεία: Tauri, React, Lucide, Rust και οι βιβλιοθήκες τους, με τις άδειές τους ανοιχτού κώδικα.`
-
-**Disclaimer**
-- Heading: `Αποποίηση ευθυνών`
-- Body: `Το Ellinify είναι ανεπίσημο έργο φαν. Δεν έχει σχέση, χορηγία ή έγκριση από τη Monolith Productions, τη Warner Bros. Interactive Entertainment / Warner Bros. Games, τη Middle-earth Enterprises ή τη Valve. Τα παιχνίδια και όλα τα αρχεία τους ανήκουν στους δικαιούχους τους.`
-- Body 2: `Δεν περιλαμβάνονται αρχεία του παιχνιδιού. Χρειάζεσαι νόμιμο αντίγραφο του παιχνιδιού για να χρησιμοποιήσεις τη μετάφραση.`
-
-**Third-party notices**
-- Heading: `Άδειες τρίτων`
-- Intro: `Το Ellinify χρησιμοποιεί λογισμικό και γραμματοσειρές άλλων. Εδώ είναι οι άδειες και οι σημειώσεις τους.`
-- Lines:
-  - `Commissioner — SIL Open Font License 1.1
-  - `GFS Didot — SIL Open Font License 1.1``
-  - `DejaVu / Bitstream Vera — Bitstream Vera Fonts License`
-  - `Tauri, React, Lucide, Rust και οι βιβλιοθήκες τους — άδειες ανοιχτού κώδικα (MIT, Apache-2.0, ISC κ.ά.)`
-  - `Πλήρη κείμενα αδειών: βλ. αρχεία LICENSE και THIRD_PARTY_NOTICES του αποθετηρίου.`
+**Sections**
+- License: heading `Άδεια`, body `Ο κώδικας του Ellinify διανέμεται με την άδεια MIT.`, link
+  `Διάβασε την άδεια MIT`.
+- Credits: heading `Ευχαριστίες`; entries come from
+  [`src/features/about/content/credits.ts`](../src/features/about/content/credits.ts).
+- Disclaimer: heading `Αποποίηση ευθυνών`; text comes from the same credits module.
+- Third-party notices: heading `Άδειες τρίτων`; intro
+  `Το Ellinify χρησιμοποιεί λογισμικό και γραμματοσειρές άλλων. Εδώ είναι οι άδειες και οι σημειώσεις τους.`
+  The full Bitstream Vera Fonts License is expandable.
 
 ### 4.7 Errors (all `ErrorCode` values)
 
@@ -575,6 +555,7 @@ The same table is in `el.errors` (`title` / `message` / `hint`). UI shows `title
 | `NOT_INSTALLED` | Δεν υπάρχει εγκατάσταση | Δεν βρέθηκε εγκατεστημένη μετάφραση για αυτό το παιχνίδι. | Εγκατέστησε πρώτα τη μετάφραση. |
 | `UNSUPPORTED_PLATFORM` | Μη υποστηριζόμενη πλατφόρμα | Αυτό το παιχνίδι δεν υποστηρίζεται στο λειτουργικό σου σύστημα. | Δες τη σελίδα του παιχνιδιού για τις διαθέσιμες πλατφόρμες. |
 | `ARCHIVE_MODE_UNAVAILABLE` | Η λειτουργία αρχείου δεν διατίθεται | Αυτό το παιχνίδι δεν υποστηρίζει τη λειτουργία αρχείου ή λείπει το απαραίτητο αρχείο μετάφρασης. | Χρησιμοποίησε την κανονική εγκατάσταση. |
+| `MOD_STYLE_UNKNOWN` | Άγνωστο στυλ μετάφρασης | Το στυλ μετάφρασης που ζητήθηκε δεν υπάρχει στον κατάλογο. | Διάλεξε ένα από τα διαθέσιμα στυλ (π.χ. Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι) και δοκίμασε ξανά. |
 | `OPEN_PATH_FAILED` | Δεν άνοιξε ο φάκελος | Δεν μπορέσαμε να ανοίξουμε τον φάκελο στον διαχειριστή αρχείων. | Έλεγξε ότι ο φάκελος υπάρχει και δοκίμασε ξανά. |
 | `IO_ERROR` | Σφάλμα αρχείου | Παρουσιάστηκε σφάλμα κατά την ανάγνωση ή την εγγραφή αρχείου. | Έλεγξε τα δικαιώματα και τον ελεύθερο χώρο στον δίσκο και δοκίμασε ξανά. |
 | `INTERNAL_ERROR` | Απρόσμενο σφάλμα | Κάτι δεν πήγε όπως έπρεπε μέσα στην εφαρμογή. | Δοκίμασε ξανά. Αν το πρόβλημα συνεχιστεί, άνοιξε τα αρχεία καταγραφής από τις Ρυθμίσεις. |
@@ -601,38 +582,38 @@ subheadline.
 **Hero**
 - Headline (primary): `Ελληνικά στα παιχνίδια σου.`
 - Subheadline: `Χωρίς κόπο, χωρίς ρίσκο.`
-- Alternative headline A: `Οι ιστορίες σου, στα ελληνικά.`
-- Alternative headline B: `Ελληνικές μεταφράσεις για παιχνίδια PC.`
-- Pitch: `Το Ellinify είναι δωρεάν, ανοιχτού κώδικα εφαρμογή για Windows και Linux που βάζει ελληνική μετάφραση κειμένων στα παιχνίδια σου — με αντίγραφο ασφαλείας και επαναφορά όποτε θέλεις.`
-- Primary CTAs: `Λήψη για Windows`, `Λήψη για Linux`
+- Pitch: `Δωρεάν, ανοιχτού κώδικα. Δύο στυλ: «Πλήρη ελληνικά» ή «Μόνο υπότιτλοι & διάλογοι». Ασφαλής εγκατάσταση και επαναφορά.`
+- Preview styles:
+  - `Πλήρη ελληνικά` — `Όλα τα κείμενα: μενού, HUD, υπότιτλοι, αντικείμενα, οδηγίες.`
+  - `Μόνο υπότιτλοι & διάλογοι` — `Τα μενού, το HUD, τα αντικείμενα και οι οδηγίες μένουν αγγλικά.`
+- Download CTA: the platform selector offers Windows and Linux downloads, with a link to all formats.
 - Secondary CTA: `Δες τα παιχνίδια`
-- Tertiary link: `Πώς δουλεύει`
-- Small honest note under buttons: `Χωρίς λογαριασμό, χωρίς διαφημίσεις, χωρίς τηλεμετρία.`
+- Small note: `Χωρίς λογαριασμό, διαφημίσεις ή τηλεμετρία.`
 
 **Πώς δουλεύει (3 steps)**
 - Heading: `Πώς δουλεύει`
 - Step 1 title: `Διάλεξε παιχνίδι`
 - Step 1 body: `Το Ellinify βρίσκει μόνο του το παιχνίδι στο Steam. Αν δεν το βρει, διαλέγεις εσύ τον φάκελό του.`
-- Step 2 title: `Πάτα Εγκατάσταση`
-- Step 2 body: `Κατεβάζει τη μετάφραση, ελέγχει τα αρχεία, κρατά αντίγραφο ασφαλείας και προσθέτει μόνο ό,τι χρειάζεται.`
-- Step 3 title: `Παίξε στα ελληνικά`
-- Step 3 body: `Άνοιξε το παιχνίδι με γλώσσα κειμένου English στο Steam. Η αγγλική φωνή μένει αγγλική. Όποτε θέλεις, κάνε Επαναφορά.`
+- Step 2 title: `Κατέβασε τη μετάφραση`
+- Step 2 body: `Η εφαρμογή κατεβάζει τη μετάφραση, ελέγχει την ακεραιότητα των αρχείων και κρατά αντίγραφο ασφαλείας πριν αλλάξει οτιδήποτε.`
+- Step 3 title: `Εγκατάσταση με ασφάλεια`
+- Step 3 body: `Προσθέτει μόνο ό,τι χρειάζεται. Άνοιξε το παιχνίδι με γλώσσα κειμένου English στο Steam — η αγγλική φωνή μένει αγγλική. Όποτε θέλεις, κάνε Επαναφορά.`
 
 **Υποστηριζόμενα παιχνίδια**
 - Heading: `Υποστηριζόμενα παιχνίδια`
-- Intro: `Προς το παρόν υποστηρίζονται δύο παιχνίδια. Ο κατάλογος μεγαλώνει με δικά σου αιτήματα.`
+- Intro: `Δύο παιχνίδια έτοιμα στα ελληνικά.`
 - Link: `Δες όλα τα παιχνίδια`
 - Per game card labels: `Πλατφόρμες`, `Κατάστημα`, `Έκδοση`, `Μέγεθος μετάφρασης`
 
 **Safety teaser**
-- Heading: `Ασφάλεια πρώτα`
+- Heading: `Ασφαλές και εύκολο`
 - Lead: `Δεν πειράζουμε τίποτα χωρίς αντίγραφο ασφαλείας και τρόπο να γυρίσουμε πίσω.`
 - Bullets:
   - `Πριν αλλάξουμε οτιδήποτε, κρατάμε αντίγραφο ασφαλείας του x64/default.archcfg.`
   - `Η Επαναφορά επιστρέφει τα αρχεία στην αρχική τους κατάσταση, ίδια byte με byte.`
   - `Κάθε λήψη ελέγχεται με άθροισμα ελέγχου πριν εγκατασταθεί.`
   - `Αν βρούμε άγνωστα αρχεία ή κατεστραμμένο αντίγραφο, σταματάμε και σου λέμε τι συμβαίνει — δεν τα σβήνουμε.`
-  - `Καμία τηλεμετρία, κανένας λογαριασμός, καμία διαφήμιση.`
+  - `Ο κώδικας είναι ανοιχτός με άδεια MIT, χωρίς τηλεμετρία και χωρίς λογαριασμό.`
 - Link: `Διάβασε τα πάντα για την ασφάλεια`
 
 **FAQ heading on home**
@@ -642,7 +623,8 @@ subheadline.
 **Bottom CTA**
 - Heading: `Ξεκίνα στα ελληνικά`
 - Body: `Κατέβασε το Ellinify και βάλε ελληνική μετάφραση στο παιχνίδι σου σε λίγα λεπτά.`
-- Buttons: `Λήψη για Windows`, `Λήψη για Linux`
+- Note: `Χωρίς λογαριασμό, χωρίς διαφημίσεις, χωρίς τηλεμετρία.`
+- Buttons use the same platform selector as the hero.
 
 ### 5.3 Safety page (`/safety`)
 
@@ -657,6 +639,11 @@ subheadline.
   - `Προσθέτει μία γραμμή ..\el_overlay στο x64/default.archcfg, στη σωστή θέση για κάθε παιχνίδι.`
   - `Δημιουργεί φάκελο _ellinify_backup με αντίγραφο ασφαλείας του x64/default.archcfg.`
   - `Δεν αλλάζει τα saves, τις ρυθμίσεις γραφικών ή τη φωνή.`
+
+**Δύο στυλ μετάφρασης**
+- Heading: `Δύο στυλ μετάφρασης`
+- Body: `Κάθε παιχνίδι έχει δύο στυλ: «Πλήρη ελληνικά» για όλα τα κείμενα ή «Μόνο υπότιτλοι & διάλογοι» όπου διάλογοι, υπότιτλοι και ηχητικές λεζάντες είναι στα ελληνικά και μενού, HUD, αντικείμενα και οδηγίες μένουν αγγλικά.`
+- Bullets: the style can be changed from the game page without restoring; the original backup stays unchanged. The included dialogue/subtitle list is curated, not an official game category.
 
 **Αντίγραφο ασφαλείας και επαναφορά**
 - Heading: `Αντίγραφο ασφαλείας και επαναφορά`
@@ -673,7 +660,7 @@ subheadline.
 
 **Windows: δικαιώματα διαχειριστή**
 - Heading: `Windows: αν ο φάκελος δεν δέχεται αλλαγές`
-- Body: `Το Ellinify δεν ζητά μόνο του δικαιώματα διαχειριστή. Αν το παιχνίδι είναι σε προστατευμένη θέση (για παράδειγμα μέσα στα Program Files) και ο φάκελος δεν επιτρέπει εγγραφή, κλείσε το παιχνίδι και άνοιξε το Ellinify ως διαχειριστής.`
+- Body: `Το Ellinify δεν ζητά μόνο του δικαιώματα διαχειριστή. Αν το παιχνίδι είναι σε προστατευμένη θέση, για παράδειγμα μέσα στα Program Files, και ο φάκελος δεν επιτρέπει εγγραφή, κλείσε το παιχνίδι και πάτα «Άνοιξε ως διαχειριστής» στο μήνυμα σφάλματος. Η εφαρμογή θα κλείσει και θα ξανανοίξει με δικαιώματα διαχειριστή.`
 
 **Χειροκίνητος φάκελος**
 - Heading: `Αν το παιχνίδι δεν βρεθεί αυτόματα`
@@ -691,24 +678,27 @@ subheadline.
 
 - Page title: `Παιχνίδια`
 - Intro: `Παιχνίδια με ελληνική μετάφραση κειμένων στο Ellinify. Διάλεξε παιχνίδι για να δεις λεπτομέρειες.`
+- Notice: `Πώς γίνεται η εγκατάσταση;` — explain that the Ellinify app downloads, checks, and installs the translation files; page download buttons are for the app.
 - Labels:
   - `Πλατφόρμες`
   - `Κατάστημα`
   - `Έκδοση μετάφρασης`
   - `Μέγεθος μετάφρασης`
   - `Ημερομηνία κυκλοφορίας`
+  - `Στυλ μετάφρασης`
+  - `Τι θα αλλάξει`
   - `Σημειώσεις`
   - `Περιορισμοί`
-  - `Λήψη αρχείου μετάφρασης` (if a direct link is shown; otherwise omit)
+- Download CTA: `Λήψη εφαρμογής`, followed by the Windows/Linux platform selector. Translation archives are not offered as direct downloads here.
+- Detail link: `Οδηγίες ασφάλειας` → `/safety/`
 - Recurring facts (from catalog/game data):
   - `Η αγγλική φωνή παραμένει αγγλική. Αλλάζει μόνο το κείμενο.`
   - `Στο Steam: Ιδιότητες → Γλώσσα → English.`
   - `Δεν περιλαμβάνονται αρχεία του παιχνιδιού.`
 - Per-game facts (for content owners, from legacy):
-  - Shadow of Mordor (όλες οι εκδόσεις): `27.863 φράσεις κειμένου μεταφρασμένες στα ελληνικά.`
+  - Shadow of Mordor (όλες οι εκδόσεις): `27.863 φράσεις κειμένου` (`32.354 μη κενές καταχωρίσεις`).
   - Shadow of War: `68.547 κλειδιά κειμένου (59.968 μοναδικά μη κενά κείμενα, 68.142 μη κενές καταχωρίσεις) μεταφρασμένα στα ελληνικά.`
 - Honest status note: `Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί και με αυτόματα τεστ.`
-- CTA per game: `Οδηγίες εγκατάστασης` → link to `/safety` or `Δες την ασφάλεια`
 - Bottom: `Δεν βρίσκεις το παιχνίδι σου;` + link `Ζήτα ένα παιχνίδι`
 
 ### 5.5 Requests page (`/requests`)
