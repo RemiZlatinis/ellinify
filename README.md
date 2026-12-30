@@ -47,7 +47,7 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
   [`Ellinify_0.1.0_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage)
   · τοπικό αντίγραφο για παράδοση: `release/Ellinify_0.1.0_amd64.AppImage` (gitignored) +
   `release/SHA256SUMS` (sha256
-  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`, 90,188,280 B). Χωρίς
+  `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`, 90,434,040 B). Χωρίς
   υπογραφή (unsigned)· δοκιμασμένο σε Ubuntu 26.04 (glibc έως `GLIBC_2.39`) με Xvfb και ζωντανό
   κατάλογο.
 - **Windows installer:** δεν έχει κυκλοφορήσει ακόμη· η σελίδα
@@ -196,8 +196,8 @@ pieces fit together.
   against `catalog/payloads/index.json`.
 - Static Greek website (home, games, safety, requests, credits, 404) with built-site verifier,
   prefilled GitHub game-request flow, catalog + local payload download mirrors, deploy docs.
-- Linux AppImage `Ellinify_0.1.0_amd64.AppImage` (90,188,280 B, sha256
-  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`, max glibc `GLIBC_2.39`,
+- Linux AppImage `Ellinify_0.1.0_amd64.AppImage` (90,434,040 B, sha256
+  `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`, max glibc `GLIBC_2.39`,
   unsigned), built locally and tested natively under Xvfb with the live catalog: both fake games
   detected, «Ενημέρωση όλων» clicked → both manifests updated to mod `0.2.0`, style `full`,
   status `installed`. Evidence: `evidence/appimage-release.md`, `evidence/appimage/`,

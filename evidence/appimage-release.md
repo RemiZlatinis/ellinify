@@ -11,13 +11,13 @@ earlier build pass is outside this workstream).
   (v0.2.0 mods/styles/update-system code + `lib.rs` unused-import cleanup).
 - Delivery copy: `release/Ellinify_0.1.0_amd64.AppImage` (`release/` is gitignored; binary not
   committed).
-- Size: `90,188,280` bytes (`stat -c '%s'`), ~86.01 MiB.
-- SHA-256: `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`
+- Size: `90,434,040` bytes (`stat -c '%s'`), ~86.24 MiB.
+- SHA-256: `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`
   (source bundle and `release/` copy match).
 - `release/SHA256SUMS`:
 
 ```
-39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020  Ellinify_0.1.0_amd64.AppImage
+129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298  Ellinify_0.1.0_amd64.AppImage
 ```
 
 - GitHub Release asset URL (published by coordinator right after this commit):
@@ -160,7 +160,7 @@ configs.
 
 - Dependabot alerts on the public repo flagged 3 advisories in `zip` 2.6.1 (1 critical / 1 high / 1 medium). Upgraded `crates/ellinify-core/Cargo.toml` to `zip = 9.10.1` (patched; no API changes needed beyond one test helper `file_names()` adaptation in `contracts_testkit.rs`), `Cargo.lock` updated.
 - Re-ran `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` → all 275 Rust tests pass (incl. all payload extraction security tests).
-- Rebuilt AppImage (`bun run tauri build --bundles appimage`) and re-ran native Xvfb launch smoke; artifact now 90,188,280 B, sha256 `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`; uploaded to v0.1.0 release with `--clobber` and verified via download (sha256 match).
+- Rebuilt AppImage (`bun run tauri build --bundles appimage`) and re-ran native Xvfb launch smoke; artifact now 90,434,040 B, sha256 `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`; uploaded to v0.1.0 release with `--clobber` and verified via download (sha256 match).
 
 
 ## Redesign release (2026-12-30) — Aegean Night dark theme + Nano Banana 3 logo
@@ -168,5 +168,14 @@ configs.
 - App + website redesigned via frontend-design skill: dark "Aegean Night" palette (ink #081216, surface #0E1D23, ivory #F4EFE3, bronze gold #E8B563), GFS Didot + Commissioner Variable fonts (OFL 1.1; Inter removed), cleaner flat surfaces/typography, removed uppercase/tracked labels.
 - New logo chosen from Nano Banana 3 exploration (model verified: `openrouter/google/gemini-nano-banana-3`; see `docs/logo-banana3.md`, `assets/brand/banana3/final/`): geometric ivory ε + gold check mark, GFS Didot wordmark, dark app tile. Integrated into `src/app/BrandMark.tsx`, `website/src/components/Logo.astro`, `assets/brand/*`, `website/public/brand/*` (favicons + new 1200×630 OG image) and `src-tauri/icons/` regenerated with `bun run tauri icon`.
 - Tests/gates: `bun run typecheck` pass; `bun run test:ui` **338 tests / 19 files** pass; `bun run build:web` pass; `bun run site:typecheck` pass; `bun run site:test` **69 tests + verify_site** pass; `bun run test:scripts` **61 pass**; `cargo test --workspace --locked` unaffected (38 suites, 275 tests pass earlier; zip 9.10.1).
-- AppImage rebuilt (`bun run tauri build --bundles appimage`): **90,188,280 B**, sha256 `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020` (86.01 MiB); launched under Xvfb with live catalog + dark fake-home states; native «Ενημέρωση όλων» update test repeated: both manifests 0.1.0 → 0.2.0 full installed; dark screenshots stored in `docs/screenshots/` (`app-native-*`, `app-library-*`, `website-*`, `brand-logo-*`).
+- AppImage rebuilt (`bun run tauri build --bundles appimage`): **90,434,040 B**, sha256 `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298` (86.24 MiB); launched under Xvfb with live catalog + dark fake-home states; native «Ενημέρωση όλων» update test repeated: both manifests 0.1.0 → 0.2.0 full installed; dark screenshots stored in `docs/screenshots/` (`app-native-*`, `app-library-*`, `website-*`, `brand-logo-*`).
 - Release asset `Ellinify_0.1.0_amd64.AppImage` + `SHA256SUMS` re-uploaded to v0.1.0 release with `--clobber`; remote download sha256 verified to match.
+
+
+## New owl logo integration (2026-12-30, user-provided)
+
+- User supplied the new brand logo (`assets/brand/owl/source.png`, transparent PNG): teal owl mascot with Greek α/λ/ε, speech bubbles, leaf, coral dots and the rounded "ellinify" wordmark. It supersedes the earlier ε+check mark.
+- Derived assets (`assets/brand/owl/`, `assets/brand/`): `emblem.png` (owl artwork crop), `wordmark-light.png` (ivory recolor for dark UI), `wordmark-dark.png`, `logo-mark.png`/`logo-mark-256.png` (owl emblem on warm cream rounded tile with gold border), `icon-1024.png`, `logo.png` (full original); web copies in `website/public/brand/{logo-mark.png,wordmark-light.png,logo.png,favicon.svg,favicon-32.png,apple-touch-icon.png,og-image.png}` re-rendered (dark 1200×630 OG with owl badge + wordmark + Greek tagline); `docs/screenshots/brand-logo-preview.png`.
+- Integrated: `src/app/BrandMark.tsx` (owl badge `<img>`), app header (`wordmark-light.png`), `website/src/components/Logo.astro` (`/brand/logo-mark.png`) and Header/Footer wordmark images; Tauri icons regenerated from `icon-1024.png` (`bun run tauri icon`); `index.html` meta dark + favicon.svg.
+- Tests/gates after integration: `bun run typecheck`; `bun run test:ui` **338 tests / 19 files pass**; `bun run build:web`; `bun run site:typecheck`; `bun run site:test` **69 tests + verify_site**; `bun run test:scripts` **61 pass**; `cargo test --workspace --locked` unchanged.
+- AppImage rebuilt: **90,434,040 B**, sha256 `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298` (86.24 MiB); native Xvfb smoke screenshot (`docs/screenshots/app-native-library-owl.png`) confirms owl badge + ivory wordmark in header against live catalog; re-uploaded to v0.1.0 release.

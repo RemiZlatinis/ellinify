@@ -6,23 +6,23 @@ selection. No neon/gamer RGB, no pure black, no gradients or glow.
 
 ## Logo
 
-Chosen from the Nano Banana 3 exploration (`assets/brand/banana3/`, full prompts and review in
-[`docs/logo-banana3.md`](logo-banana3.md)): a geometric marble-ivory Greek **ε** with square-cut
-inscription terminals, paired with a separate bronze-gold **checkmark** (verified install). The
-wordmark `Ellinify` is set in GFS Didot.
+Current logo (2026-12-30, user-provided transparent PNG): a friendly teal **owl mascot** surrounded
+by Greek letters (α, λ, ε), speech bubbles and a leaf, with the rounded lowercase **ellinify**
+wordmark. It is presented on dark UI as a warm cream rounded badge (`#F4EDDC` fill, gold `#E8B563`
+border) plus an ivory wordmark (`#F4EFE3`). The earlier Nano Banana 3 ε+check exploration in
+`assets/brand/banana3/` (`docs/logo-banana3.md`) is kept as history and superseded.
 
 | Asset | Path |
 |---|---|
-| Vector mark (transparent, primary) | `assets/brand/logo-mark.svg` |
-| App icon tile (vector) | `assets/brand/icon.svg` |
-| Raster sources | `assets/brand/icon-1024.png`, `logo-mark-1024.png` |
-| Horizontal lockup | `assets/brand/logo.svg` |
-| Web assets | `website/public/brand/{logo-mark.svg,logo.svg,favicon.svg,favicon-32.png,apple-touch-icon.png,og-image.png}` |
+| Source logo (transparent PNG) | `assets/brand/owl/source.png`, `assets/brand/logo.png` |
+| Emblem crop / wordmark variants | `assets/brand/owl/{emblem.png,wordmark-light.png,wordmark-dark.png}` |
+| App mark badge (cream rounded tile) | `assets/brand/logo-mark.png`, `logo-mark-256.png` |
+| App icon tile | `assets/brand/icon-1024.png` |
+| Web assets | `website/public/brand/{logo-mark.png,wordmark-light.png,logo.png,favicon.svg,favicon-32.png,apple-touch-icon.png,og-image.png}` |
 | Tauri desktop icons | `src-tauri/icons/` (generated from `icon-1024.png` with `bun run tauri icon`) |
-| Logo exploration / candidates | `assets/brand/banana3/` |
+| Previous exploration (superseded) | `assets/brand/banana3/` |
 
-App inline mark mirrors `assets/brand/logo-mark.svg` in `src/app/BrandMark.tsx`; website inline
-mark mirrors it in `website/src/components/Logo.astro`.
+App uses `assets/brand/logo-mark-256.png` via `src/app/BrandMark.tsx` and `wordmark-light.png` in the header; website uses `/brand/logo-mark.png` via `website/src/components/Logo.astro` and `/brand/wordmark-light.png` in Header/Footer.
 
 ## Palette ("Aegean Night")
 

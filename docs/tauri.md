@@ -182,7 +182,7 @@ see `docs/release.md`. Do not enable `createUpdaterArtifacts` without a signing 
   then `bun run tauri build --bundles appimage`.
 - Local release artifact: `Ellinify_0.1.0_amd64.AppImage` (delivery copy
   `release/Ellinify_0.1.0_amd64.AppImage`, sha256
-  `39dbd6336b43d9e9e79951a053d12df096c77b8ae5ea059a3eb3cce3aa73a020`, unsigned);
+  `129d0952245ccfb9aa6e9bda3d9046f712c5d34ce0d212e514914acf84d9e298`, unsigned);
   GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
   (coordinator upload). The app's default catalog is the live `catalog` release asset
