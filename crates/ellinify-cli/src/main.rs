@@ -2,8 +2,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+#[cfg(test)]
+use ellinify_api::dto::CatalogSource;
 use ellinify_api::dto::{
-    AppStateView, CheckItemStatus, GameView, GetAppStateOptions, InstallLocationStatus, InstallMode,
+    AppStateView, CatalogStatus, CheckItemStatus, GameView, GetAppStateOptions,
+    InstallLocationStatus, InstallMode,
 };
 use ellinify_api::errors::ApiError;
 use ellinify_api::messages_el;
@@ -131,7 +134,7 @@ impl From<CliInstallMode> for InstallMode {
 
 enum CliError {
     Api(ApiError),
-    Validation(String),
+    Validation(ApiError),
     Internal(String),
 }
 
@@ -144,17 +147,34 @@ impl CliError {
     }
 
     fn print(&self) {
+        eprint!("{}", self.diagnostic());
+    }
+
+    fn diagnostic(&self) -> String {
         match self {
-            CliError::Api(error) => {
-                eprintln!("error: {}: {}", error.code, error.message);
-                if let Some(detail) = &error.detail {
-                    eprintln!("detail: {detail}");
-                }
+            CliError::Api(error) => format_api_error(error, None),
+            CliError::Validation(error) => {
+                let context = if error.code == "CATALOG_INVALID" {
+                    "catalog invalid"
+                } else {
+                    "catalog validation failed"
+                };
+                format_api_error(error, Some(context))
             }
-            CliError::Validation(message) => eprintln!("error: {message}"),
-            CliError::Internal(message) => eprintln!("error: {message}"),
+            CliError::Internal(message) => format!("error: {message}\n"),
         }
     }
+}
+
+fn format_api_error(error: &ApiError, context: Option<&str>) -> String {
+    let prefix = context
+        .map(|context| format!("{context}: "))
+        .unwrap_or_default();
+    let mut diagnostic = format!("error: {prefix}{}: {}\n", error.code, error.message);
+    if let Some(detail) = &error.detail {
+        diagnostic.push_str(&format!("detail: {}\n", detail.escape_debug()));
+    }
+    diagnostic
 }
 
 impl From<ApiError> for CliError {
@@ -175,8 +195,7 @@ fn main() -> ExitCode {
 }
 
 fn build_service(cli: &Cli) -> Result<AppService, CliError> {
-    let mut env = AppEnv::from_process()
-        .map_err(|error| CliError::Internal(format!("{}: {}", error.code(), error.detail())))?;
+    let mut env = AppEnv::from_process().map_err(ApiError::from_core)?;
     if let Some(dir) = &cli.config_dir {
         env.vars.insert(
             ENV_CONFIG_DIR.to_string(),
@@ -193,8 +212,7 @@ fn build_service(cli: &Cli) -> Result<AppService, CliError> {
         env.vars
             .insert(ENV_LOG_DIR.to_string(), dir.to_string_lossy().into_owned());
     }
-    let paths = AppPaths::from_env(&env)
-        .map_err(|error| CliError::Internal(format!("{}: {}", error.code(), error.detail())))?;
+    let paths = AppPaths::from_env(&env).map_err(ApiError::from_core)?;
     let mut service = AppService::new(paths);
     if let Some(path) = &cli.catalog_file {
         service = service.with_catalog_file(path.clone());
@@ -312,11 +330,7 @@ fn run_catalog(command: &CatalogCommand) -> Result<(), CliError> {
                 println!("ok: {} games, {} mods", parsed.games.len(), mod_count);
                 Ok(())
             }
-            Err(error) => Err(CliError::Validation(format!(
-                "catalog invalid: {}: {}",
-                error.code(),
-                error.detail()
-            ))),
+            Err(error) => Err(CliError::Validation(ApiError::from_core(error))),
         },
     }
 }
@@ -380,18 +394,22 @@ fn print_detect_human(state: &AppStateView) {
 
 fn print_status_human(state: &AppStateView) {
     println!("{} {}", state.app.name, state.app.version);
-    let fetched = state.catalog.fetched_at.as_deref().unwrap_or("-");
-    print!(
-        "catalog: {:?} fetchedAt={} stale={}",
-        state.catalog.source, fetched, state.catalog.stale
-    );
-    if let Some(error) = &state.catalog.error {
-        print!(" error={}", error.code);
-    }
-    println!();
+    println!("{}", format_catalog_summary(&state.catalog));
     for game in &state.games {
         print_game_human(game);
     }
+}
+
+fn format_catalog_summary(status: &CatalogStatus) -> String {
+    let fetched = status.fetched_at.as_deref().unwrap_or("-");
+    let mut summary = format!(
+        "catalog: {:?} fetchedAt={} stale={}",
+        status.source, fetched, status.stale
+    );
+    if let Some(error) = &status.error {
+        summary.push_str(&format!(" error={}: {}", error.code, error.message));
+    }
+    summary
 }
 
 fn print_state_summary(state: &AppStateView) {
@@ -480,5 +498,50 @@ fn check_status_label(status: CheckItemStatus) -> &'static str {
         CheckItemStatus::Warn => "warn",
         CheckItemStatus::Fail => "fail",
         CheckItemStatus::Info => "info",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_validation_error_shows_greek_message_and_keeps_exit_code() {
+        let error = CliError::Validation(ApiError::new(
+            "CATALOG_INVALID",
+            Some("missing games".to_string()),
+        ));
+
+        assert_eq!(error.exit_code(), EXIT_VALIDATION);
+        let diagnostic = error.diagnostic();
+        assert!(diagnostic.contains("catalog invalid: CATALOG_INVALID"));
+        assert!(diagnostic.contains(messages_el::error_message("CATALOG_INVALID")));
+        assert!(diagnostic.contains("detail: missing games"));
+    }
+
+    #[test]
+    fn api_error_details_cannot_inject_extra_terminal_lines() {
+        let error = CliError::Api(ApiError::new(
+            "GAME_DIR_INVALID",
+            Some("bad\nerror: forged".to_string()),
+        ));
+
+        let diagnostic = error.diagnostic();
+        assert!(diagnostic.contains("detail: bad\\nerror: forged"));
+        assert!(!diagnostic.contains("detail: bad\nerror: forged"));
+    }
+
+    #[test]
+    fn human_catalog_summary_includes_the_greek_error_message() {
+        let status = CatalogStatus {
+            source: CatalogSource::None,
+            fetched_at: None,
+            stale: false,
+            error: Some(ApiError::new("CATALOG_FETCH_FAILED", None)),
+        };
+
+        let summary = format_catalog_summary(&status);
+        assert!(summary.contains("error=CATALOG_FETCH_FAILED"));
+        assert!(summary.contains(messages_el::error_message("CATALOG_FETCH_FAILED")));
     }
 }
