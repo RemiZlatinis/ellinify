@@ -1,8 +1,9 @@
 # Legacy parity report (v0.2.0 mods + styles)
 
-Date: 2026-12-29
+Date: 2026-12-30
 Harness: `scripts/parity/run_parity.ts` + `scripts/parity/lib.ts` + `scripts/parity/ltar_fixture.py`
-Log: `evidence/parity/parity.log` · Structured results: `evidence/parity/results.json`
+Log: [`../evidence/parity/parity.log`](../evidence/parity/parity.log) · Structured results:
+[`../evidence/parity/results.json`](../evidence/parity/results.json)
 
 ## How it works
 
@@ -33,11 +34,11 @@ byte-identity. Backup directory names differ by design (`_greek_mod_backup` vs
 
 Reproduce:
 
-```
-PATH="$HOME/.cargo/bin:$PATH" cargo build -p ellinify-cli --locked
+``` 
+env PATH="$HOME/.cargo/bin:$PATH" cargo build -p ellinify-cli --locked
 bun run scripts/parity/run_parity.ts --no-build
 bun test scripts/parity/parity.test.ts
-bun test scripts
+bun run test:scripts
 ```
 
 The fixture catalog must be regenerated when catalog sources change (the full harness does this
@@ -45,7 +46,7 @@ itself).
 
 ## Results
 
-Run: 2026-12-29 · **PASS — 14/14 scenarios, 186/186 checks, 0 diffs**.
+Run: 2026-12-30 · **PASS — 14/14 scenarios, 186/186 checks, 0 diffs**.
 
 | # | Scenario | Result | Checks | Notes |
 |---|---|---|---|---|
@@ -116,8 +117,10 @@ v0.2.0 run has 0 diffs across all 14 scenarios including style switches.
 
 ## Test coverage added
 
-`scripts/parity/parity.test.ts` (6 tests, runs in `bun test scripts`): fixture catalog generation +
+`scripts/parity/parity.test.ts` (6 tests, runs in `bun run test:scripts`): fixture catalog generation +
 schema validation (including v0.2.0 styles), independent mod repo root resolution, snapshot diff,
 manifest semantic normalization/diff (style and v0.1 omitted-style default; extra v0.2 legacy
 fields tolerated), cross-installer tree comparison with backup dir normalization. The full harness
 stays manual/full (runs Python installers and copies real payloads from the mod repos).
+
+For the broader test matrix and internal CLI examples, see [Testing](testing.md) and [CLI](cli.md).

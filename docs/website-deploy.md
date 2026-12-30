@@ -16,7 +16,7 @@ contains:
 
 | Path | What it is |
 |---|---|
-| `index.html`, `games/index.html`, `safety/index.html`, `requests/index.html`, `credits/index.html`, `404.html` | Greek static pages (trailing-slash directory routes) |
+| `index.html`, `games/index.html`, `download/index.html`, `safety/index.html`, `requests/index.html`, `credits/index.html`, `404.html` | Greek static pages (trailing-slash directory routes) |
 | `catalog/v1/catalog.json` | Built catalog, identical to `dist/catalog/v1/catalog.json` (mods v0.2.0, styles full/subtitles) |
 | `downloads/shadow-of-mordor-greek-0.2.0.zip`, `downloads/shadow-of-war-greek-0.2.0.zip` | Local mirror of the v0.2.0 payload archives (same bytes as `catalog/payloads/`); catalog `payload.url` points at the GitHub Releases assets of the mod repos |
 | `brand/*` | Logo, favicons, `og-image.png` (local only, no CDN) |
@@ -26,7 +26,7 @@ contains:
 `website/public/catalog/`, `website/public/downloads/`, `website/src/generated/`,
 `website/dist/`, and `website/.astro/` are generated and gitignored. Never edit them by hand.
 
-## 2. Before the first deploy (operator TODOs)
+## 2. Production configuration and operator checks
 
 The production site and catalog are live at `https://ellinify.remiservices.uk/` (Vercel).
 
@@ -45,7 +45,7 @@ The production site and catalog are live at `https://ellinify.remiservices.uk/` 
    `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` is a mirror;
    update it after catalog changes with
    `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-4. **Website config** (`website/src/config.ts`) already uses
+4. **Website config** (`website/src/config.ts`) uses
    `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
    links. `LINUX_DOWNLOAD_URL` points at the v0.1.4 AppImage release asset
    (`releases/latest/download/Ellinify_0.1.4_amd64.AppImage`), `LINUX_DEB_DOWNLOAD_URL` at the
@@ -55,12 +55,10 @@ The production site and catalog are live at `https://ellinify.remiservices.uk/` 
    `https://aur.archlinux.org/packages/ellinify-bin`. They render on the `/download/` page and in
    the smart platform selector on the hero/CTA/footer; update versioned URLs if asset
    names/version change, then redeploy.
-5. **Issue templates** (`.github/ISSUE_TEMPLATE/config.yml`, `game-request.yml`) already point at
-   the real GitHub repository request form; no placeholder domain remains.
-6. **Create the `game-request` label** on GitHub (the issue form applies it) and keep blank issues
-   enabled (`blank_issues_enabled: true`) because the prefilled form opens a blank issue with
-   `?title=...&body=...`.
-7. **No secrets are needed** for the static site: do not add analytics, tokens, or `.env` files.
+5. **Issue templates** (`.github/ISSUE_TEMPLATE/config.yml`, `game-request.yml`) point at the
+   repository's request form. The form applies the `game-request` label; ensure the label exists
+   in GitHub and keep blank issues enabled for the prefilled request flow.
+6. **No secrets are needed** for the static site: do not add analytics, tokens, or `.env` files.
 
 ## 3. Build and verify locally
 
@@ -251,7 +249,7 @@ For a subdomain (for example `ellinify.example.org` on `example.org`):
 | `/downloads/*.zip` | `public, max-age=31536000, immutable` | File names include the version; never replace bytes under the same name — publish a new version name instead |
 | `/_astro/*` | `public, max-age=31536000, immutable` | Hashed assets/fonts |
 | `/brand/*` | `public, max-age=86400` | Stable brand assets |
-| `/catalog/v1/catalog.json` | `public, max-age=300` | Short cache; the app refreshes the catalog and payload URLs point at immutable archives |
+| `/catalog/v1/catalog.json` | Vercel: `public, max-age=0, must-revalidate`; Caddy/nginx examples: `public, max-age=300` | Keep catalog changes fresh; the app refreshes the catalog and payload URLs point at immutable archives |
 | `/*.html` | `public, max-age=0, must-revalidate` | HTML references current hashed assets |
 | `robots.txt` | any | Static |
 
@@ -283,6 +281,7 @@ deploy elsewhere).
 
 ```fish
 curl -fsS https://ellinify.remiservices.uk/catalog/v1/catalog.json | head -c 400
+curl -fsSI https://ellinify.remiservices.uk/download/
 curl -fsSI https://ellinify.remiservices.uk/downloads/shadow-of-mordor-greek-0.2.0.zip
 curl -fsSI https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip
 curl -fsS https://ellinify.remiservices.uk/requests/ | grep -o 'template=game-request.yml' | head -1
@@ -291,8 +290,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://ellinify.remiservices.uk/does
 
 Check manually:
 
-1. `/`, `/games/`, `/safety/`, `/requests/`, `/credits/` load over HTTPS; fonts/CSS come from the
-   same origin.
+1. `/`, `/games/`, `/download/`, `/safety/`, `/requests/`, `/credits/` load over HTTPS; fonts/CSS
+   come from the same origin.
 2. `/requests/`: invalid input shows Greek errors; valid input updates «Άνοιγμα αιτήματος στο
    GitHub» to a prefilled GitHub issue (not the template URL); «Αντιγραφή κειμένου» copies text;
    with JavaScript disabled the template link still opens the GitHub issue form.
@@ -320,8 +319,7 @@ build, so Vercel needs no custom dashboard settings:
 3. Leave the detected settings as-is (they come from `vercel.json`; Root Directory is the repo
    root). No environment variables or secrets are required.
 4. Click **Deploy**. The build downloads the public v0.2.0 payload zips from the mod repos' GitHub
-   Releases, builds the catalog + static site, and serves it on the custom domain
-   `https://ellinify.remiservices.uk/` (and `https://ellinify.vercel.app/`).
+   Releases, builds the catalog + static site, and serves it on the configured Vercel domain.
 5. **Canonical URL:** the build resolves `SITE_URL` automatically:
    `ELLINIFY_SITE_URL` / `SITE_URL` → `VERCEL_PROJECT_PRODUCTION_URL` (production deployment;
    the custom domain `ellinify.remiservices.uk`) → `VERCEL_URL` (preview deployment) →

@@ -2,6 +2,8 @@
 
 Continuous integration runs on GitHub Actions via `.github/workflows/ci.yml`.
 The release workflow is documented in [`docs/release.md`](./release.md).
+The local test layers are listed in [Testing](testing.md); manual Windows checks are in
+[Windows build](windows-build.md).
 
 ## Triggers and permissions
 
@@ -27,7 +29,7 @@ execute GitHub Actions or PowerShell.
 | `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.remiservices.uk`, then asserts the build outputs exist, the built catalog parses with that `site_url`, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
 | `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
 | `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
-| `windows-smoke` | `windows-latest` | Bun 1.4.3, Rust stable, frozen install, `bun run tauri build --bundles nsis`, then `scripts/ci/windows-smoke.ps1` (silent install, launch app, verify `%APPDATA%\Ellinify` / `%LOCALAPPDATA%\Ellinify\{cache,logs}`, silent uninstall) — passed in CI run 52735876394 and release run 52736943723 |
+| `windows-smoke` | `windows-latest` | Bun 1.4.3, Rust stable, frozen install, `bun run tauri build --bundles nsis`, then `scripts/ci/windows-smoke.ps1` (silent install, launch app, verify `%APPDATA%\Ellinify` / `%LOCALAPPDATA%\Ellinify\{cache,logs}`, silent uninstall) |
 | `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, deterministic `site:build` (also fetches payloads/builds catalog), `site:test` |
 
 ### Notes
@@ -45,10 +47,14 @@ execute GitHub Actions or PowerShell.
   `dist/checksums.sha256`, `website/public/catalog/v1/catalog.json`,
   `website/src/generated/catalog.json`, and payload zips in `dist/downloads/` and
   `website/public/downloads/`.
+- Latest recorded run: [CI 52754699617](https://github.com/RemiZlatinis/ellinify/actions/runs/52754699617)
+  passed all 8 jobs on `main` (`dbb8926`); the v0.1.4 release run is recorded in
+  [Release](release.md).
 
 ## Local equivalents
 
-Run from the repo root (prepend `PATH="$HOME/.cargo/bin:$PATH"` if Rust was installed via rustup).
+Run from the repo root. If Rust was installed via rustup, prefix Cargo commands with
+`env PATH="$HOME/.cargo/bin:$PATH"`.
 
 **web**
 
@@ -67,7 +73,7 @@ bun run build:web
 bun run payloads:fetch
 bun run payloads:verify
 bun run catalog:validate
-SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.remiservices.uk
+env SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.remiservices.uk
 test -s dist/catalog/v1/catalog.json
 test -s dist/checksums.sha256
 test -s website/public/catalog/v1/catalog.json
@@ -78,9 +84,9 @@ ls dist/downloads website/public/downloads
 **rust**
 
 ```bash
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --locked
+env PATH="$HOME/.cargo/bin:$PATH" cargo fmt --all --check
+env PATH="$HOME/.cargo/bin:$PATH" cargo clippy --workspace --all-targets -- -D warnings
+env PATH="$HOME/.cargo/bin:$PATH" cargo test --workspace --locked
 ```
 
 **tauri** (Linux dependencies are required first; see the apt list above)
@@ -88,7 +94,7 @@ cargo test --workspace --locked
 ```bash
 bun install --frozen-lockfile
 bun run build:web
-cargo check --manifest-path src-tauri/Cargo.toml
+env PATH="$HOME/.cargo/bin:$PATH" cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 **site**
@@ -96,7 +102,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```bash
 bun install --frozen-lockfile
 bun run payloads:fetch
-SOURCE_DATE_EPOCH=1798416000 bun run site:build
+env SOURCE_DATE_EPOCH=1798416000 bun run site:build
 bun run site:test
 ```
 
@@ -116,15 +122,13 @@ bun test scripts/ci
 
 - **GitHub Actions themselves** cannot be executed here. CI is verified only by YAML parsing,
   command/script alignment tests, and `bash -n` syntax checks.
-- **CI and release jobs** run only on GitHub-hosted runners; v0.1.2 CI (including Linux/Windows
-  `rust` and `tauri` checks) and release succeeded there. Locally the container has the Tauri
-  native dependencies and the shell was compiled for the Linux AppImage (`bun run tauri build
-  --bundles appimage`), tested natively under Xvfb with the live catalog (see
-  [`release.md`](release.md)).
-- **The Windows matrix** (`rust` / `tauri` / `windows-smoke` on `windows-latest`) cannot be run
-  here; Windows code is covered by CI configuration, local unit tests with injected
-  environments, and the release workflow build recorded for v0.1.2. A Windows installer has not
-  been built or executed locally, and the new `windows-smoke` job has not run on GitHub yet.
+- **Tauri native compile/bundle:** this container lacks the GTK/WebKit development packages.
+  CI checks the Tauri shell on Linux and Windows; the v0.1.4 release workflow built both
+  platforms. Earlier local AppImage smoke evidence is in
+  [`../evidence/appimage-release.md`](../evidence/appimage-release.md), but that build cannot be
+  reproduced here.
+- **Windows runners** (`rust`, `tauri`, `windows-smoke`) cannot run locally. The v0.1.4 CI and
+  release smoke jobs passed on `windows-latest`; manual Windows 10/11 QA is still pending.
 - **`scripts/ci/windows-smoke.ps1`** is static-checked locally (markers/commands via
   `validate_workflows.test.ts`) but only executed on `windows-latest`; `-RequireSigned` awaits
   code signing credentials.

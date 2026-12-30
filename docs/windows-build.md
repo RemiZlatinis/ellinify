@@ -1,12 +1,13 @@
 # Windows Build — Status & Operator Handoff
 
-Date: 2026-12-30 · App version `0.1.3` (**released** as `v0.1.3`) · Windows readiness shipped.
+Date: 2026-12-30 · Current app version `0.1.4` (**released**) · Windows readiness shipped in
+`v0.1.3`.
 
 Decision (2026-12-30): **code signing skipped for now.** The project is new; an unsigned
 installer with a clear SmartScreen explanation + contact email is accepted for this early stage.
 Signing remains optional future work.
 
-## What shipped in v0.1.3
+## Windows readiness shipped in v0.1.3
 
 - **Website:** Windows + Linux download buttons (`Ellinify_0.1.3_x64-setup.exe` /
   `Ellinify_0.1.3_amd64.AppImage`), early-stage SmartScreen warning + `remizlatinis@gmail.com`,
@@ -28,23 +29,18 @@ Signing remains optional future work.
 
 ## Verified
 
-- **CI run [52735876394](https://github.com/RemiZlatinis/ellinify/actions/runs/52735876394)
-  (main `9f21c62`) — all 8 jobs passed**, including the first real Windows run:
-  - `windows-smoke` job 163216778303: NSIS installer built, silent install, window `Ellinify`
-    opened, `%APPDATA%\Ellinify` + `%LOCALAPPDATA%\Ellinify\{cache,logs}` created, silent uninstall
-    passed.
-  - `Rust (windows-latest)` and `Tauri check (windows-latest)` passed (Windows compile of
-    `restart_as_admin` etc.).
-- **Release run [52736943723](https://github.com/RemiZlatinis/ellinify/actions/runs/52736943723)
-  — all jobs passed** (Linux bundles, Windows installer + smoke test, draft release). `v0.1.3`
-  published as Latest `2026-12-30T11:14:30Z`; `SHA256SUMS.txt` verified; `Ellinify_0.1.3_x64-setup.exe`
-  = 4,130,747 B, sha256 `8f9b277733f7a42f8d9ad2e651f22b408756d22bd8894e66b96f355fc0abba4d`.
-- **Live site:** `https://ellinify.remiservices.uk/` now links both v0.1.3 assets; contains
-  `mailto:remizlatinis@gmail.com` and `SmartScreen`; no «σύντομα».
-- **Local gate:** `bun run check` passed on 0.1.3 (Rust 39 groups/280, UI 343, scripts 69, site
-  73 + `verify_site ok`); Greek NSIS strings + hooks compiled with local `makensis`; smoke script
-  parsed with PowerShell 7.7.1. Details: `evidence/release-0.1.3.md`,
-  `evidence/windows-readiness.md`.
+- **CI:** [run 52754699617](https://github.com/RemiZlatinis/ellinify/actions/runs/52754699617)
+  passed all 8 jobs, including Windows Rust/Tauri checks and `windows-smoke`.
+- **Release:** [run 52754741085](https://github.com/RemiZlatinis/ellinify/actions/runs/52754741085)
+  built the v0.1.4 NSIS installer, passed the install/launch/uninstall smoke test, and published
+  the release. `Ellinify_0.1.4_x64-setup.exe` is 4,141,632 B
+  (SHA-256 `8d1c3d25daefeaa84c61aff7df67e3920773458a22be15fbef2405eae50b2649`).
+- **Live site:** the download page links the v0.1.4 installer and explains SmartScreen; all release
+  downloads returned HTTP 200 in the release check.
+- **Local checks:** the v0.1.4 gate passed (Rust 285, UI 343, scripts 76, site 77). The Greek NSIS
+  resources were compiled with `makensis`; the smoke script was parsed locally but only executed
+  on Windows. See [`../evidence/release-0.1.4.md`](../evidence/release-0.1.4.md) and
+  [`../evidence/windows-readiness.md`](../evidence/windows-readiness.md).
 
 ## Only remaining step: manual Windows 10/11 QA (operator)
 
@@ -59,12 +55,13 @@ verify on a real Windows 10/11 PC/VM (use a fake/copied game folder, not a real 
       `\\?\...`.
 - [ ] Game folder under `Program Files` → `GAME_DIR_NOT_WRITABLE` → «Άνοιξε ως διαχειριστής» →
       UAC → app reopens elevated → install succeeds; «Άλλαξε φάκελο» works for a writable folder.
-- [ ] Manual folder picker, install/check/switch style/restore on copied/fake game folder, open
-      folders, upgrade over v0.1.2, uninstall with/without “Delete application data”.
+- [ ] Manual folder picker, install/check/switch style/restore on a copied/fake game folder, open
+      folders, upgrade from a previous release, uninstall with/without “Delete application data”.
 - [ ] Windows 11 Smart App Control: confirm unsigned-installer warning/blocking matches the FAQ
       wording (optional).
 
-If QA finds a bug: fix, bump to `0.1.4` per `docs/release.md`, tag/push, verify draft, publish.
+If QA finds a bug, fix it and follow the version/tag/release steps in
+[Release](release.md); do not reuse an existing release version.
 
 ## Optional future work
 
@@ -81,8 +78,8 @@ If QA finds a bug: fix, bump to `0.1.4` per `docs/release.md`, tag/push, verify 
 ## Evidence commands
 
 ```bash
-gh run view 52735876394 --json conclusion,jobs   # CI incl. windows-smoke success
-gh run view 52736943723 --json conclusion,jobs   # v0.1.3 release success
-gh release view v0.1.3 --json isDraft,assets,publishedAt
-curl -sL https://ellinify.remiservices.uk/ | grep -E "Ellinify_0.1.3_(x64-setup.exe|amd64.AppImage)|SmartScreen|remizlatinis@gmail.com|σύντομα"
+gh run view 52754699617 --json conclusion,jobs
+gh run view 52754741085 --json conclusion,jobs
+gh release view v0.1.4 --json isDraft,assets,publishedAt
+curl -fsSL https://ellinify.remiservices.uk/download/ | grep -E "Ellinify_0.1.4_x64-setup.exe|SmartScreen|remizlatinis@gmail.com"
 ```

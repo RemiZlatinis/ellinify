@@ -29,7 +29,9 @@ and E2E tests use the real v0.2.0 payload zips fetched by `bun run payloads:fetc
 | Legacy parity harness | `scripts/parity/run_parity.ts` (+ `ltar_fixture.py`) | `bun run scripts/parity/run_parity.ts` (see below) |
 | Aggregate local gate | root `package.json` | `bun run check` |
 
-Run Rust commands with `PATH="$HOME/.cargo/bin:$PATH"` if rustup is in `$HOME/.cargo`.
+Run Rust commands with `env PATH="$HOME/.cargo/bin:$PATH" ...` if rustup is in `$HOME/.cargo`.
+For CI jobs and local equivalents, see [CI](ci.md); the CLI and parity workflows are described in
+[CLI](cli.md) and [the parity report](parity-report.md).
 
 ### Core (`ellinify-core`)
 
@@ -166,23 +168,21 @@ pure helpers.
 
 ## What cannot run locally (this container)
 
-- **Tauri native compile/bundle:** the Tauri shell was compiled locally in this container for the
-  Linux AppImage (`bun run tauri build --bundles appimage`) and smoke-tested natively under Xvfb
-  with the live catalog (evidence in `evidence/appimage-release.md`, screenshots in
-  `evidence/appimage/` and `docs/screenshots/appimage-*.png`). `.deb`/`.rpm` and Windows NSIS
-  bundles were **not** built locally; CI's `tauri` job runs
-  `cargo check --manifest-path src-tauri/Cargo.toml` on Linux/Windows after `bun run build:web`,
-  and the tag-triggered release workflow builds all bundles (not executed on GitHub here).
+- **Tauri native compile/bundle:** this container lacks the GTK/WebKit development packages needed
+  to compile `src-tauri`. CI checks the shell on Linux and Windows; the release workflow builds the
+  Linux and Windows bundles. Earlier local AppImage smoke evidence is recorded in
+  [`../evidence/appimage-release.md`](../evidence/appimage-release.md), but that build is not
+  reproducible in this environment.
 - **Windows runtime:** `detect`/`paths` have injected `Platform::Windows` tests and `winreg` is
-  `cfg(windows)`, but actual Windows execution / registry / NSIS install / UAC behavior is only
-  exercised on Windows CI runners and real machines (not yet verified here).
+  `cfg(windows)`. Windows CI and release smoke jobs exercise the installer, launch, app-data paths,
+  and uninstall. A manual Windows 10/11 pass is still pending; see
+  [Windows build](windows-build.md).
 - **Real game installs / in-game confirmation:** in-game confirmation was done manually by the
   operator outside this container; all engine tests use fake games and the real fetched payloads,
   and the native AppImage smoke test used a fake Steam home (`/tmp/opencode/nativehome`).
-- **GitHub Actions execution and real release publishing:** workflows are validated statically
-  and via `bash -n`; no runners are executed locally. Live domain/HTTPS/cloud deploy smoke tests
-  require the operator. The catalog release asset is published live; the v0.1.0 AppImage asset
-  upload is a coordinator step.
+- **GitHub Actions execution:** workflows are validated locally but run on GitHub-hosted runners.
+  The v0.1.4 CI and release runs passed; see [CI](ci.md) and [Release](release.md) for run links.
+  Live deployment checks are documented in [Website deploy](website-deploy.md).
 - **Payload fetch / GitHub network:** `payloads:fetch` downloads the v0.2.0 zips from the mod
   repos' GitHub Releases (or copies from `ELLINIFY_PAYLOAD_CACHE`); CI and `bun run check` need
   network once (or a warm cache). Unit tests themselves stay offline.
