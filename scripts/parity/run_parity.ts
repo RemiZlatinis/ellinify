@@ -8,12 +8,16 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import {
   buildParityCatalog,
   compareSnapshots,
   compareTreesAcrossInstallers,
   extractJsonObject,
+  findMissingLegacyInputs,
+  legacyToolPaths,
+  parseParityArgs,
+  parityUsage,
   REPO_ROOT,
   runCmd,
   sha256File,
@@ -27,6 +31,7 @@ import {
   SOW_MOD_ROOT,
   SOW_STOCK_ARCHCFG,
   type CmdResult,
+  type LegacyToolPaths,
   type ParityKind,
   type TreeSnapshot,
 } from "./lib.ts";
@@ -97,7 +102,7 @@ function scenarioHeader(id: string, title: string): void {
   log(`=== ${id} — ${title} ===`);
 }
 
-function recordCheck(checks: Check[], name: string, ok: boolean, detail?: string): boolean {
+function recordCheck(checks: Check[], name: string, ok: boolean, detail?: string | null): boolean {
   const entry: Check = { name, ok, detail: detail ?? null };
   checks.push(entry);
   log(`  [${ok ? "PASS" : "FAIL"}] ${name}${detail ? ` — ${detail}` : ""}`);
@@ -131,19 +136,8 @@ function gameIdFor(kind: ParityKind): string {
   return kind === "som" ? SOM_GAME_ID : SOW_GAME_ID;
 }
 
-function legacyTool(kind: ParityKind): { root: string; script: string; payloadDir: string } {
-  if (kind === "som") {
-    return {
-      root: SOM_MOD_ROOT,
-      script: join(SOM_MOD_ROOT, "tools/install.py"),
-      payloadDir: join(SOM_MOD_ROOT, "payload"),
-    };
-  }
-  return {
-    root: SOW_MOD_ROOT,
-    script: join(SOW_MOD_ROOT, "tools/sow_install.py"),
-    payloadDir: join(SOW_MOD_ROOT, "payload"),
-  };
+function legacyTool(kind: ParityKind): LegacyToolPaths {
+  return legacyToolPaths(kind);
 }
 
 function newAppDir(ctx: HarnessContext, label: string): AppDir {
@@ -1519,48 +1513,16 @@ function scenarioLegacyV1Manifest(ctx: HarnessContext): Promise<ScenarioResult> 
   });
 }
 
-function parseWorkDirArg(argv: string[]): { workDir: string; noBuild: boolean } {
-  let workDir = join(REPO_ROOT, "target/parity/work");
-  let noBuild = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--") continue;
-    if (arg === "--no-build") {
-      noBuild = true;
-      continue;
-    }
-    if (arg === "--work") {
-      const value = argv[index + 1];
-      if (!value) throw new Error("missing value for --work");
-      workDir = resolve(value);
-      index += 1;
-      continue;
-    }
-    if (arg?.startsWith("--work=")) {
-      workDir = resolve(arg.slice("--work=".length));
-      continue;
-    }
-    throw new Error(`unknown argument: ${arg}`);
-  }
-  return { workDir, noBuild };
+function missingLegacyInputs(): string[] {
+  const missing = findMissingLegacyInputs([legacyTool("som"), legacyTool("sow")]);
+  if (!existsSync(LTAR_FIXTURE_SCRIPT)) missing.push(`missing helper: ${LTAR_FIXTURE_SCRIPT}`);
+  return missing;
 }
 
-function ensureLegacyInputs(): void {
-  for (const kind of ["som", "sow"] as ParityKind[]) {
-    const tool = legacyTool(kind);
-    if (!existsSync(tool.root)) {
-      throw new Error(
-        `legacy mod repository missing: ${tool.root} (set ${kind === "som" ? "ELLINIFY_SOM_MOD_DIR" : "ELLINIFY_SOW_MOD_DIR"} to override)`,
-      );
-    }
-    if (!existsSync(tool.script)) {
-      throw new Error(`legacy installer script missing: ${tool.script}`);
-    }
-    if (!existsSync(tool.payloadDir)) {
-      throw new Error(`legacy payload dir missing: ${tool.payloadDir}`);
-    }
-  }
-  if (!existsSync(LTAR_FIXTURE_SCRIPT)) throw new Error(`missing helper: ${LTAR_FIXTURE_SCRIPT}`);
+function writeEvidence(payload: Record<string, unknown>): void {
+  mkdirSync(EVIDENCE_DIR, { recursive: true });
+  writeFileSync(PARITY_LOG, `${logLines.join("\n")}\n`, "utf8");
+  writeFileSync(PARITY_RESULTS, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
 }
 
 function buildCli(workDir: string, noBuild: boolean): string {
@@ -1643,10 +1605,11 @@ function loadCatalogMods(catalogFile: string): Record<ParityKind, CatalogModInfo
 }
 
 async function main(): Promise<void> {
-  const { workDir, noBuild } = parseWorkDirArg(process.argv.slice(2));
-  if (workDir.length < 5) throw new Error(`refusing unsafe work dir: ${workDir}`);
-  rmSync(workDir, { recursive: true, force: true });
-  mkdirSync(workDir, { recursive: true });
+  const { workDir, noBuild, keepWork, help } = parseParityArgs(process.argv.slice(2));
+  if (help) {
+    console.log(parityUsage());
+    return;
+  }
   mkdirSync(EVIDENCE_DIR, { recursive: true });
 
   log(`Ellinify legacy parity harness (v0.2.0 mods/styles)`);
@@ -1656,7 +1619,28 @@ async function main(): Promise<void> {
   log(`work: ${workDir}`);
   log(`started: ${new Date().toISOString()}`);
 
-  ensureLegacyInputs();
+  // Graceful skip before touching the work dir: without the legacy mod
+  // repos no scenario can run, but unit tests (bun test scripts/parity) can.
+  const missing = missingLegacyInputs();
+  if (missing.length > 0) {
+    log("SKIP: legacy parity checks require the legacy mod repositories; missing input(s):");
+    for (const item of missing) log(`  missing: ${item}`);
+    log("Scenario parity requires the legacy directory; run `bun test scripts/parity` for the unit tests.");
+    writeEvidence({
+      finishedAt: new Date().toISOString(),
+      skipped: true,
+      missing,
+      somModRoot: SOM_MOD_ROOT,
+      sowModRoot: SOW_MOD_ROOT,
+      workDir,
+      catalogFile: null,
+      results: [],
+    });
+    return;
+  }
+
+  rmSync(workDir, { recursive: true, force: true });
+  mkdirSync(workDir, { recursive: true });
   const cliBin = buildCli(workDir, noBuild);
 
   const catalog = buildParityCatalog(workDir);
@@ -1704,23 +1688,21 @@ async function main(): Promise<void> {
   log(`overall: ${failed.length === 0 ? "PASS" : `FAIL (${failed.length} scenario(s))`}`);
   log(`finished: ${new Date().toISOString()}`);
 
-  writeFileSync(PARITY_LOG, `${logLines.join("\n")}\n`, "utf8");
-  writeFileSync(
-    PARITY_RESULTS,
-    `${JSON.stringify(
-      {
-        finishedAt: new Date().toISOString(),
-        somModRoot: SOM_MOD_ROOT,
-        sowModRoot: SOW_MOD_ROOT,
-        workDir,
-        catalogFile: catalog.catalogFile,
-        results,
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
+  if (failed.length === 0 && !keepWork) {
+    rmSync(workDir, { recursive: true, force: true });
+    log(`cleanup: removed work dir ${workDir} (pass --keep-work to keep it)`);
+  } else if (failed.length > 0) {
+    log(`work dir kept for inspection: ${workDir}`);
+  }
+  writeEvidence({
+    finishedAt: new Date().toISOString(),
+    skipped: false,
+    somModRoot: SOM_MOD_ROOT,
+    sowModRoot: SOW_MOD_ROOT,
+    workDir,
+    catalogFile: catalog.catalogFile,
+    results,
+  });
   if (failed.length > 0) process.exitCode = 1;
 }
 
@@ -1728,8 +1710,16 @@ main().catch((error) => {
   const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
   log(`FATAL: ${message}`);
   try {
-    mkdirSync(EVIDENCE_DIR, { recursive: true });
-    writeFileSync(PARITY_LOG, `${logLines.join("\n")}\n`, "utf8");
+    writeEvidence({
+      finishedAt: new Date().toISOString(),
+      skipped: false,
+      fatal: message,
+      somModRoot: SOM_MOD_ROOT,
+      sowModRoot: SOW_MOD_ROOT,
+      workDir: null,
+      catalogFile: null,
+      results: [],
+    });
   } catch {
     // ignore log write failure
   }
