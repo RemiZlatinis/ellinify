@@ -17,6 +17,7 @@ import {
   type FaqItem,
 } from "../src/content/site.ts";
 import {
+  CREATOR_COPY,
   HOME_FAQ,
   HOME_GAMES_COPY,
   HOME_HERO,
@@ -154,6 +155,16 @@ describe("Greek content modules", () => {
     expect(HOME_HERO.pitch).toContain("Πλήρη ελληνικά");
     expect(HOME_HERO.pitch).toContain("Μόνο υπότιτλοι & διάλογοι");
     expect(faqText).toContain("στυλ μετάφρασης");
+  });
+
+  test("home hero subtitle and creator section are complete", () => {
+    expect(HOME_HERO.previewSubtitle).toBe("Ελληνική μετάφραση κειμένων βιντεοπαιχνιδιών");
+    expect(CREATOR_COPY.eyebrow).toBe("Ο δημιουργός");
+    expect(CREATOR_COPY.heading).toContain("Remi");
+    expect(CREATOR_COPY.quote).toContain("γρι αγγλικά");
+    expect(CREATOR_COPY.quote).toContain("εμπόδιο");
+    expect(CREATOR_COPY.imageAlt).toContain("Remi");
+    expect(existsSync(join(websiteRoot, "public", CREATOR_COPY.image.slice(1)))).toBe(true);
   });
 
   test("safety content covers changes, backup, Steam verify, admin and privacy", () => {
@@ -411,6 +422,7 @@ describe("credits content", () => {
 describe("copy hygiene", () => {
   const contentBlob = JSON.stringify({
     HOME_HERO,
+    CREATOR_COPY,
     HOW_STEPS,
     SAFETY_HIGHLIGHTS,
     REQUEST_TEASER,
@@ -544,6 +556,9 @@ describe("built pages", () => {
     expect(mainText).toContain("Πώς δουλεύει");
     expect(mainText).toContain("Υποστηριζόμενα παιχνίδια");
     expect(mainText).toContain("Ασφαλές και εύκολο");
+    expect(mainText).toContain("Ο δημιουργός");
+    expect(mainText).toContain(CREATOR_COPY.quote);
+    expect(main.querySelector(`img[src="${CREATOR_COPY.image}"]`)).not.toBeNull();
     expect(mainText).toContain("Συχνές ερωτήσεις");
     expect(mainText).toContain("Ξεκίνα στα ελληνικά");
 

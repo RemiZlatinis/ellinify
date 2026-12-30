@@ -19,12 +19,21 @@ export const HOME_HERO = {
   note: "Χωρίς λογαριασμό, διαφημίσεις ή τηλεμετρία.",
   secondaryCta: "Δες τα παιχνίδια",
   previewBadge: "Ασφάλεια πρώτα",
-  previewSubtitle: "Ελληνική μετάφραση κειμένων",
+  previewSubtitle: "Ελληνική μετάφραση κειμένων βιντεοπαιχνιδιών",
   previewItems: [
     { icon: "shield", label: "Αντίγραφο ασφαλείας πριν από κάθε αλλαγή" },
     { icon: "restore", label: "Επαναφορά στην αρχική κατάσταση" },
     { icon: "check", label: "Έλεγχος ακεραιότητας σε κάθε αρχείο" },
   ] satisfies readonly PreviewItem[],
+} as const;
+
+export const CREATOR_COPY = {
+  eyebrow: "Ο δημιουργός",
+  heading: "Γεια, είμαι ο Remi.",
+  image: "/brand/remi.webp",
+  imageAlt: "Ο Remi, δημιουργός του Ellinify",
+  quote:
+    "Μου αρέσουν τα παιχνίδια που βασίζονται κυρίως σε ιστορία/σενάριο. Όταν ήμουν μικρός, δεν ήξερα γρι αγγλικά και θα έδινα τα πάντα για να έχουν κάποια παιχνίδια έστω και λίγη ελληνική υποστήριξη, έστω υπότιτλους. Σήμερα αυτό το εμπόδιο δεν υπάρχει πια, γι' αυτό και εγώ έφτιαξα αυτό το app ανοιχτού κώδικα, για να μην υπάρχει αυτό το εμπόδιο ξανά για κανέναν.",
 } as const;
 
 export const HOW_STEPS: readonly HomeStep[] = [

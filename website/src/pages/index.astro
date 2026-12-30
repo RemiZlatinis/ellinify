@@ -11,6 +11,7 @@ import GameSummaryCard from "../components/sections/GameSummaryCard.astro";
 import { APP_NAME, SUBTITLE_EL } from "../config";
 import {
   HOME_HERO,
+  CREATOR_COPY,
   HOW_STEPS,
   HOW_COPY,
   SAFETY_HIGHLIGHTS,
@@ -177,6 +178,27 @@ const jsonLd = {
             ))
           }
         </ul>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="creator" tone="surface" labelledBy="creator-title">
+    <div class="creator-card">
+      <img
+        class="creator-avatar"
+        src={CREATOR_COPY.image}
+        alt={CREATOR_COPY.imageAlt}
+        width="512"
+        height="512"
+        loading="lazy"
+        decoding="async"
+      />
+      <div class="creator-copy">
+        <p class="eyebrow">{CREATOR_COPY.eyebrow}</p>
+        <h2 id="creator-title">{CREATOR_COPY.heading}</h2>
+        <blockquote class="creator-quote">
+          <p>{CREATOR_COPY.quote}</p>
+        </blockquote>
       </div>
     </div>
   </Section>
@@ -559,6 +581,44 @@ const jsonLd = {
     line-height: 1.55;
   }
 
+  .creator-card {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+    padding: clamp(1.6rem, 4vw, 2.5rem);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .creator-avatar {
+    width: clamp(7rem, 16vw, 10rem);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    background: var(--color-surface-2);
+  }
+
+  .creator-copy h2 {
+    margin-bottom: 1rem;
+  }
+
+  .creator-quote {
+    max-width: 68ch;
+    margin: 0;
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--color-primary);
+    color: var(--color-text-soft);
+    font-size: clamp(1rem, 1.4vw, 1.1rem);
+    line-height: 1.75;
+  }
+
+  .creator-quote p {
+    margin: 0;
+  }
+
   .faq-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -598,6 +658,13 @@ const jsonLd = {
 
     .step:last-child {
       padding-right: 0;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .creator-card {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 2rem;
     }
   }
 
