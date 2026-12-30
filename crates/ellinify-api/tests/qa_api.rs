@@ -596,6 +596,6 @@ fn manual_game_dir_is_stored_as_normalized_absolute_path() {
             .settings_snapshot()
             .manual_game_dir(SOM)
             .map(str::to_string),
-        Some(expected.to_string_lossy().into_owned())
+        Some(expected_str.to_string())
     );
 }
