@@ -36,5 +36,19 @@ Date: 2026-12-30 · Base: v0.1.6 (`772f0c7` / docs `21392df`) + library UX/updat
   `verify_site` ok (2 payloads verified 0.3.0).
 - Catalog sync on 0.3.0 (`bun run catalog:sync`): up-to-date, idempotent.
 
-## Release flow (to fill after publish)
-- Pending.
+## Release flow (executed 2026-12-30)
+- Commit `f2805f4`, tag `v0.1.7` pushed to `main`.
+- CI run 52823150777 success (web, catalog, rust, tauri, windows-smoke, site);
+  Release run 52823155406 success (Linux deb/rpm/AppImage + Windows NSIS smoke,
+  `SHA256SUMS.txt`, draft release); catalog-sync `workflow_dispatch` run 52823283251 success
+  (up to date, no-op).
+- All 4 downloaded release assets verified with `sha256sum -c SHA256SUMS.txt` (all OK) before
+  publishing: deb `be8bce35…`, AppImage `5cbc03b6…`, rpm `6c07a476…`, exe `e761af15…`.
+- Published: <https://github.com/RemiZlatinis/ellinify/releases/tag/v0.1.7>
+- Site deploy verified live: `https://ellinify.remiservices.uk/catalog/v1/catalog.json` serves mod
+  `0.3.0` for both games; local mirror downloads match catalog sizes (4,237,652 B SoM /
+  19,964,811 B SoW); `github.com/.../releases/download/catalog/catalog.json` refreshed.
+- AUR: `ellinify-bin 0.1.7-1` pushed to `ssh://aur@aur.archlinux.org/ellinify-bin.git`
+  (AUR commit `47e3b88`, via jump host `main`); deb sha256 taken from the verified
+  `SHA256SUMS.txt`; `LICENSE` / icon hashes unchanged; `bun test scripts/release/aur.test.ts`
+  6/6 pass; AUR HEAD verified via `git ls-remote` (RPC cache lagged at 0.1.6-1 at evidence time).
