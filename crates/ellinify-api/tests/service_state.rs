@@ -86,6 +86,7 @@ fn local_catalog_state_manual_override_and_open_paths() {
     assert_eq!(service.settings_snapshot().manual_game_dir(SOM), None);
 
     let som_dir = testkit::make_som_game(temp.path().join("games/som"));
+    let som_dir_expected = normalized_path_display(&som_dir);
     let state = service
         .set_manual_game_dir(SOM, &som_dir.to_string_lossy())
         .unwrap();
@@ -93,12 +94,12 @@ fn local_catalog_state_manual_override_and_open_paths() {
     assert_eq!(som.install.status, InstallLocationStatus::Ok);
     assert_eq!(
         som.install.manual_path.as_deref(),
-        Some(som_dir.to_string_lossy().as_ref())
+        Some(som_dir_expected.as_str())
     );
     let active = som.install.active.as_ref().expect("manual active");
     assert_eq!(active.source, DetectionSource::Manual);
     assert!(active.valid);
-    assert_eq!(active.path, som_dir.to_string_lossy());
+    assert_eq!(active.path, som_dir_expected);
 
     let state = service.clear_manual_game_dir(SOM);
     assert_eq!(
@@ -228,7 +229,7 @@ fn overlay_install_check_reinstall_restore_both_games() {
         assert_eq!(result.game_id, game_id);
         assert_eq!(result.mod_id, "greek-el");
         assert_eq!(result.version, "0.2.0");
-        assert_eq!(result.installed_path, game_dir.to_string_lossy());
+        assert_eq!(result.installed_path, normalized_path_display(&game_dir));
         assert!(result.check.ok);
         assert_eq!(result.check.items.len(), 9);
         for item in &result.check.items {
@@ -545,4 +546,10 @@ fn install_style_selection_switch_and_unknown_style_error() {
     assert!(has_greek(&err.message));
     assert!(!err.retryable);
     assert!(events.is_empty());
+}
+
+fn normalized_path_display(path: &std::path::Path) -> String {
+    let canonical = std::fs::canonicalize(path).unwrap();
+    let text = canonical.to_string_lossy().into_owned();
+    text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
 }

@@ -388,7 +388,12 @@ fn cli_relative_game_dir_is_resolved_to_absolute_path() {
     let catalog = write_catalog(&temp.path().join("catalog"));
     let flags = flags(&catalog, &temp);
     let game_dir = testkit::make_som_game(temp.path().join("games/som"));
-    let expected = fs::canonicalize(&game_dir).unwrap();
+    let canonical = fs::canonicalize(&game_dir).unwrap();
+    let canonical_text = canonical.to_string_lossy().into_owned();
+    let expected = canonical_text
+        .strip_prefix(r"\\?\")
+        .unwrap_or(&canonical_text)
+        .to_string();
 
     let run = run_cli_in(
         temp.path(),
@@ -409,7 +414,7 @@ fn cli_relative_game_dir_is_resolved_to_absolute_path() {
     let manual = state["games"][0]["install"]["manualPath"]
         .as_str()
         .expect("manualPath present");
-    assert_eq!(manual, expected.to_string_lossy());
+    assert_eq!(manual, expected);
     assert!(Path::new(manual).is_absolute());
 
     // Running from a different CWD still sees the stored absolute manual folder.
@@ -420,7 +425,7 @@ fn cli_relative_game_dir_is_resolved_to_absolute_path() {
     let status_state: Value = serde_json::from_str(&status.stdout).unwrap();
     assert_eq!(
         status_state["games"][0]["install"]["manualPath"].as_str(),
-        Some(expected.to_string_lossy().as_ref())
+        Some(expected.as_str())
     );
 }
 
