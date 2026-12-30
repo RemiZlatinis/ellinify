@@ -95,9 +95,9 @@ pub fn atomic_write_bytes(path: impl AsRef<Path>, data: &[u8]) -> CoreResult<()>
         .file_name()
         .map(OsString::from)
         .unwrap_or_else(|| OsString::from("target"));
-    let existing_permissions = fs::metadata(path)
+    let existing_permissions = fs::symlink_metadata(path)
         .ok()
-        .filter(|metadata| metadata.is_file())
+        .filter(|metadata| metadata.file_type().is_file())
         .map(|metadata| metadata.permissions());
 
     let (mut file, temp_path) = create_unique_temp_file(parent, &target_name)?;
@@ -140,6 +140,71 @@ fn is_drive_prefix(component: &str) -> bool {
     bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
+fn is_windows_reserved_device_name(component: &str) -> bool {
+    let base = component.split('.').next().unwrap_or(component);
+    if base.eq_ignore_ascii_case("CON")
+        || base.eq_ignore_ascii_case("PRN")
+        || base.eq_ignore_ascii_case("AUX")
+        || base.eq_ignore_ascii_case("NUL")
+        || base.eq_ignore_ascii_case("CONIN$")
+        || base.eq_ignore_ascii_case("CONOUT$")
+    {
+        return true;
+    }
+    let bytes = base.as_bytes();
+    bytes.len() == 4
+        && (bytes[..3].eq_ignore_ascii_case(b"COM") || bytes[..3].eq_ignore_ascii_case(b"LPT"))
+        && (b'1'..=b'9').contains(&bytes[3])
+}
+
+/// Returns why a single POSIX path component is unsafe across Windows and Unix filesystems.
+pub(crate) fn relative_component_issue(component: &str) -> Option<&'static str> {
+    if component.is_empty() {
+        return Some("empty path component");
+    }
+    if component == "." || component == ".." {
+        return Some("dot path segment");
+    }
+    if is_drive_prefix(component) {
+        return Some("has a Windows drive prefix");
+    }
+    if component.contains(':') {
+        return Some("contains a colon");
+    }
+    if component.chars().any(|ch| ch.is_control()) {
+        return Some("contains a control character");
+    }
+    if component
+        .chars()
+        .any(|ch| matches!(ch, '<' | '>' | '"' | '|' | '?' | '*'))
+    {
+        return Some("contains a Windows-invalid character");
+    }
+    if component.ends_with('.') || component.ends_with(' ') {
+        return Some("ends with a dot or space");
+    }
+    if is_windows_reserved_device_name(component) {
+        return Some("is a Windows reserved device name");
+    }
+    None
+}
+
+fn is_link_like(metadata: &fs::Metadata) -> bool {
+    metadata.file_type().is_symlink() || is_windows_reparse_point(metadata)
+}
+
+#[cfg(windows)]
+fn is_windows_reparse_point(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+fn is_windows_reparse_point(_metadata: &fs::Metadata) -> bool {
+    false
+}
+
 /// Formats a path for UI, logs, and manifests without Windows extended-length prefixes.
 ///
 /// `fs::canonicalize` returns `\\?\C:\...` on Windows; those verbatim paths are valid for
@@ -173,11 +238,8 @@ pub fn safe_join(root: impl AsRef<Path>, rel: &str) -> CoreResult<PathBuf> {
     }
     let mut output = root.as_ref().to_path_buf();
     for component in rel.split('/') {
-        if component.is_empty() || component == "." || component == ".." {
-            return Err(reject("relative path has an unsafe component"));
-        }
-        if is_drive_prefix(component) {
-            return Err(reject("relative path has a drive prefix"));
+        if let Some(reason) = relative_component_issue(component) {
+            return Err(reject(reason));
         }
         output.push(component);
     }
@@ -198,7 +260,7 @@ pub fn safe_game_file_path(root: impl AsRef<Path>, rel: &str) -> CoreResult<Path
         current.push(part);
         match fs::symlink_metadata(&current) {
             Ok(metadata) => {
-                if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
+                if is_link_like(&metadata) || !metadata.file_type().is_dir() {
                     return Err(CoreError::payload_unsafe_path(format!(
                         "path component {} is not a real directory (in {rel:?})",
                         current.display()
@@ -269,12 +331,28 @@ fn resolve_with_existing_ancestor(path: &Path) -> PathBuf {
     }
 }
 
+fn has_broken_symlink_component(path: &Path) -> bool {
+    let mut current = PathBuf::new();
+    for component in path.components() {
+        current.push(component);
+        if let Ok(metadata) = fs::symlink_metadata(&current) {
+            if metadata.file_type().is_symlink() && fs::canonicalize(&current).is_err() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 pub fn path_is_within(root: impl AsRef<Path>, path: impl AsRef<Path>) -> bool {
     let root_raw = absolute_raw(root.as_ref());
     let path_raw = absolute_raw(path.as_ref());
     let root_normalized = lexical_normalize(&root_raw);
     let path_normalized = lexical_normalize(&path_raw);
     if !path_normalized.starts_with(&root_normalized) {
+        return false;
+    }
+    if has_broken_symlink_component(&root_raw) || has_broken_symlink_component(&path_raw) {
         return false;
     }
     let root_resolved = resolve_with_existing_ancestor(&root_raw);
@@ -476,10 +554,69 @@ mod tests {
             "c:",
             "nul\0byte",
             "dir/nul\0byte",
+            "file:stream",
+            "dir/file::$DATA",
+            "CON",
+            "dir/nul.txt",
+            "dir/COM1.log",
+            "dir/trailing.",
+            "dir/trailing ",
+            "dir/control\tchar",
+            "dir/bad*name",
+            "dir/bad?name",
         ];
         for rel in unsafe_paths {
             let error = safe_join(root, rel).unwrap_err();
             assert_eq!(error.code(), "PAYLOAD_UNSAFE_PATH", "rel={rel:?}");
+        }
+    }
+
+    #[test]
+    fn safe_join_accepts_names_that_only_resemble_reserved_or_invalid_forms() {
+        let root = Path::new("/games/sample");
+        for rel in [
+            "console.txt",
+            "null.txt",
+            "com10.bin",
+            "aux-file.txt",
+            "dir.with.dots/file",
+            "sub/file+name_v1.bin",
+        ] {
+            assert!(safe_join(root, rel).is_ok(), "rel={rel:?}");
+        }
+    }
+
+    #[test]
+    fn path_within_rejects_broken_symlink_ancestors() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join("game");
+            fs::create_dir_all(&root).unwrap();
+            symlink(dir.path().join("missing-outside"), root.join("dangling")).unwrap();
+            assert!(!path_is_within(&root, root.join("dangling")));
+            assert!(!path_is_within(&root, root.join("dangling/file.bin")));
+        }
+    }
+
+    #[test]
+    fn atomic_write_replaces_symlink_without_touching_target() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let dir = tempfile::tempdir().unwrap();
+            let outside = dir.path().join("outside.txt");
+            fs::write(&outside, b"secret").unwrap();
+            let link = dir.path().join("config.archcfg");
+            symlink(&outside, &link).unwrap();
+            atomic_write_bytes(&link, b"replacement").unwrap();
+            assert!(!fs::symlink_metadata(&link)
+                .unwrap()
+                .file_type()
+                .is_symlink());
+            assert_eq!(fs::read(&link).unwrap(), b"replacement");
+            assert_eq!(fs::read(&outside).unwrap(), b"secret");
         }
     }
 
