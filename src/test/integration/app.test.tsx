@@ -545,7 +545,7 @@ describe("navigation and footer wiring", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByText(`${el.app.versionLabel} 0.1.7`)).toBeInTheDocument();
+    expect(screen.getByText(`${el.app.versionLabel} 0.1.8`)).toBeInTheDocument();
     expect(
       screen.getByText(`${el.common.catalogSource}: ${el.status.catalogSource.remote}`),
     ).toBeInTheDocument();

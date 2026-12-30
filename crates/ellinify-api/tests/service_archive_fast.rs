@@ -105,3 +105,51 @@ fn app_state_is_fast_metadata_check_and_check_mod_verifies_with_hash_cache() {
         InstallStatus::NeedsRepair
     );
 }
+
+#[test]
+fn update_without_explicit_mode_preserves_archive_install_mode() {
+    let temp = common::TempDir::new();
+    let catalog_file = write_catalog_file(&temp.path().join("catalog"), PayloadUrlMode::LocalFile);
+    let paths = temp_paths(temp.path());
+    let service = test_service(paths, temp.path(), &catalog_file);
+    let game_dir = testkit::make_som_game(temp.path().join("games/som-archive-update"));
+    let _originals = som_ltar_archives(&game_dir);
+    service
+        .set_manual_game_dir(SOM, &game_dir.to_string_lossy())
+        .unwrap();
+    service
+        .install_mod(SOM, Some(InstallMode::Archive), &mut |_event| {})
+        .unwrap();
+
+    // Simulate an older installed archive version waiting for an update.
+    let manifest_path = game_dir.join("_ellinify_backup/manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["mod_version"] = serde_json::json!("0.1.0");
+    fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+    let before = service.get_app_state(GetAppStateOptions::default());
+    assert_eq!(
+        game(&before, SOM).mods[0].install_state.status,
+        InstallStatus::UpdateAvailable
+    );
+
+    // No explicit mode (as sent by library/game-page update buttons): keep archive mode.
+    let expected_version = common::repo_mod_version(SOM);
+    let result = service.install_mod(SOM, None, &mut |_event| {}).unwrap();
+    assert_eq!(result.version, expected_version);
+    let mod_state = &game(&result.state, SOM).mods[0].install_state;
+    assert_eq!(mod_state.status, InstallStatus::Installed);
+    assert_eq!(mod_state.mode, Some(InstallMode::Archive));
+    assert_eq!(
+        mod_state.installed_version.as_deref(),
+        Some(expected_version.as_str())
+    );
+    assert!(result.check.ok, "check items: {:?}", result.check.items);
+    let after_manifest: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    assert_eq!(after_manifest["mod_version"], expected_version);
+}

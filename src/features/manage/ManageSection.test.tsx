@@ -282,6 +282,7 @@ describe("ManageSection restore flow", () => {
     await user.click(within(dialog).getByRole("button", { name: el.common.restore }));
 
     await waitFor(() => expect(screen.getByText(manageCopy.restoreBusy)).toBeInTheDocument());
+    expect(screen.queryByText(manageCopy.restoreArchiveNote)).toBeNull();
     const dialogWhileBusy = screen.getByRole("dialog", {
       name: manageCopy.restoreDialogTitle,
     });
@@ -309,6 +310,42 @@ describe("ManageSection restore flow", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByText(manageCopy.restoredTitle)).toBeInTheDocument();
+  });
+
+  it("explains the longer archive-mode restore while it is running", async () => {
+    resetMock("update-archive");
+    const archiveState = await mockGetAppState();
+    let resolveRestore!: (value: RestoreResultView) => void;
+    setApiAdapter(
+      createStubAdapter({
+        getAppState: async () => archiveState,
+        restoreMod: () =>
+          new Promise<RestoreResultView>((resolve) => {
+            resolveRestore = resolve;
+          }),
+      }),
+    );
+    const user = userEvent.setup();
+    renderManage();
+
+    await screen.findByRole("heading", { level: 2, name: manageCopy.heading });
+    await user.click(screen.getByRole("button", { name: el.common.restore }));
+    const dialog = screen.getByRole("dialog", { name: manageCopy.restoreDialogTitle });
+    await user.click(within(dialog).getByRole("button", { name: el.common.restore }));
+
+    expect(await screen.findByText(manageCopy.restoreBusy)).toBeInTheDocument();
+    expect(screen.getByText(manageCopy.restoreArchiveNote)).toBeInTheDocument();
+
+    resolveRestore({
+      gameId: SOM,
+      kind: "app",
+      outcome: "restored",
+      keptBackup: false,
+      keptFiles: [],
+      messageEl: "Η επαναφορά ολοκληρώθηκε.",
+      state: setNotInstalled(archiveState),
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("shows a partial restore warning with kept backup location even after status changes", async () => {

@@ -362,6 +362,7 @@
 .ui-alert {
   display: flex;
   gap: 11px;
+  min-width: 0;
   padding: 12px 14px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -385,12 +386,14 @@
   color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .ui-alert__body {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
 }
 
 .ui-alert__actions {

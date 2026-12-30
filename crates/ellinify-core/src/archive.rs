@@ -595,6 +595,44 @@ fn copy_and_hash(input: &mut File, output: &mut File, hasher: &mut Sha256) -> st
     output.sync_all()
 }
 
+/// Move a verified backup file back to its game path. Prefers a hard link + atomic
+/// rename (instant, no multi-GB copy; the backup link stays until the backup folder
+/// is removed after a successful restore) and falls back to a verified streaming copy
+/// when hard links are unavailable (e.g. different volume or unsupported filesystem).
+fn restore_file_from_verified_backup(
+    backup_path: &Path,
+    target: &Path,
+    item_path: &str,
+    expect_sha: &str,
+) -> CoreResult<()> {
+    let parent = target
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let target_name = target
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".to_string());
+    if fs::create_dir_all(parent).is_ok() {
+        let link_path = parent.join(format!(
+            ".{target_name}.ellinify-{}.link.tmp",
+            unique_temp_suffix()
+        ));
+        if fs::hard_link(backup_path, &link_path).is_ok() {
+            if fs::rename(&link_path, target).is_ok() {
+                sync_dir_best_effort(parent);
+                return Ok(());
+            }
+            let _ = fs::remove_file(&link_path);
+        }
+    }
+    copy_file_atomic_verified(backup_path, target, Some(expect_sha))
+        .map_err(|error| {
+            CoreError::restore_failed(format!("could not restore {item_path}: {}", error.detail()))
+        })
+        .map(|_| ())
+}
+
 fn copy_file_atomic_verified(
     src: &Path,
     dst: &Path,
@@ -1908,28 +1946,15 @@ pub fn restore_archive(game_dir: &Path, game: &BuiltGame) -> CoreResult<ArchiveR
     for item in &manifest.backed_up {
         let backup_path = safe_manifest_path(&backup_dir, &item.backup, "backup")?;
         let target = safe_manifest_path(game_dir, &item.path, "target")?;
-        let current = if target.is_file() {
-            Some(sha256_file(&target)?)
-        } else {
-            None
-        };
-        if current.as_deref() == Some(item.sha256.as_str()) {
+        // Only hash the live file when its size could match the original; otherwise
+        // it is clearly modified/patched and needs restoring. This avoids hashing
+        // several GB of archives twice during a typical archive-mode restore.
+        let target_size = fs::metadata(&target).ok().map(|meta| meta.len());
+        if target_size == Some(item.size) && sha256_file(&target)? == item.sha256 {
             already_original.push(item.path.clone());
             continue;
         }
-        copy_file_atomic_verified(&backup_path, &target, Some(&item.sha256)).map_err(|error| {
-            CoreError::restore_failed(format!(
-                "could not restore {}: {}",
-                item.path,
-                error.detail()
-            ))
-        })?;
-        if sha256_file(&target)? != item.sha256 {
-            return Err(CoreError::restore_failed(format!(
-                "restore verification failed for {}",
-                item.path
-            )));
-        }
+        restore_file_from_verified_backup(&backup_path, &target, &item.path, &item.sha256)?;
         restored_files.push(item.path.clone());
     }
     if let Err(error) = fs::remove_dir_all(&backup_dir) {

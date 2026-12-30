@@ -217,6 +217,18 @@ describe("GamePage states and content", () => {
     expect(screen.queryByRole("button", { name: el.common.install })).not.toBeInTheDocument();
   });
 
+  it("renders long archive check labels and sha256 details without truncating content", async () => {
+    resetMock("update-archive");
+    renderGame(SOM);
+    await waitForTitle(SOM_TITLE);
+
+    expect(
+      screen.getByText("Καταχώριση globalbundles\\globalresources_en.embb"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/^sha256 e843f4/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(el.status.mode.archive).length).toBeGreaterThan(0);
+  });
+
   it("shows update CTA and ManageSection when an update is available", async () => {
     resetMock("update-available");
     renderGame(SOM);

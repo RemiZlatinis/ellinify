@@ -395,7 +395,14 @@ export function ManageSection({ gameId }: ManageSectionProps) {
               <p>{manageCopy.restoreDialogBody2}</p>
             </>
           )}
-          {restoring ? <p role="status">{manageCopy.restoreBusy}</p> : null}
+          {restoring ? (
+            <>
+              <p role="status">{manageCopy.restoreBusy}</p>
+              {installState.mode === "archive" ? (
+                <p className="manage__restore-note">{manageCopy.restoreArchiveNote}</p>
+              ) : null}
+            </>
+          ) : null}
         </Dialog>
       </section>
     </Card>

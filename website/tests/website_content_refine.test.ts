@@ -62,8 +62,8 @@ function graphOf(doc: Record<string, unknown>): Array<Record<string, unknown>> {
 }
 
 describe("W02: SEO metadata polish", () => {
-  test("app version is derived from config download URLs and stays 0.1.7", () => {
-    expect(APP_VERSION).toBe("0.1.7");
+  test("app version is derived from config download URLs and stays 0.1.8", () => {
+    expect(APP_VERSION).toBe("0.1.8");
     expect(WINDOWS_DOWNLOAD_URL).toContain(`Ellinify_${APP_VERSION}_`);
     expect(LINUX_DOWNLOAD_URL).toContain(`Ellinify_${APP_VERSION}_`);
     expect(LINUX_DEB_DOWNLOAD_URL).toContain(`Ellinify_${APP_VERSION}_`);
@@ -138,7 +138,7 @@ describe("W02: SEO metadata polish", () => {
 
     const index = read("src/pages/index.astro");
     expect(index).toContain("softwareVersion: APP_VERSION");
-    expect(index).not.toContain('softwareVersion: "0.1.7"');
+    expect(index).not.toContain('softwareVersion: "0.1.8"');
   });
 });
 
@@ -245,7 +245,7 @@ describe("W02: built pages", () => {
     );
   });
 
-  builtTest("built games and download JSON-LD match catalog games and 0.1.7 release", () => {
+  builtTest("built games and download JSON-LD match catalog games and 0.1.8 release", () => {
     const gamesGraph = graphOf(jsonLdScripts(read("dist/games/index.html"))[0]!);
     const list = gamesGraph.find((item) => item["@type"] === "ItemList");
     const elements = list?.["itemListElement"] as Array<Record<string, unknown>>;

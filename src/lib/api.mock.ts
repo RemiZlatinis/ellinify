@@ -31,6 +31,7 @@ export const MOCK_SCENARIOS = [
   "installed-subtitles",
   "needs-repair",
   "update-available",
+  "update-archive",
   "update-all",
   "legacy",
   "backup-damaged",
@@ -52,7 +53,7 @@ const SOM_ID = "shadow-of-mordor-goty";
 const SOW_ID = "shadow-of-war";
 const MOD_ID = "greek-el";
 const MOD_VERSION = "0.3.0";
-const APP_VERSION = "0.1.7";
+const APP_VERSION = "0.1.8";
 const DEFAULT_CATALOG_URL = "https://ellinify.remiservices.uk/catalog/v1/catalog.json";
 const UPDATE_MESSAGE = "Υπάρχει διαθέσιμη ενημέρωση για τη μετάφραση.";
 
@@ -391,6 +392,51 @@ function initialInstallState(scenario: MockScenario, gameId: string): InstallSta
     case "update-available":
     case "update-all":
       return updateAvailableState();
+    case "update-archive": {
+      const hex = "e843f4f621aaac89998436e2af225a6521f5db4c9bd184b75b0bc2ae50e1173e";
+      return {
+        status: "update_available",
+        installedModId: MOD_ID,
+        installedVersion: "0.2.0",
+        installedAt: "2026-12-30T09:49:00Z",
+        mode: "archive",
+        installedStyle: "full",
+        check: {
+          ok: false,
+          items: [
+            { id: "manifest", labelEl: "Αρχείο καταγραφής", status: "ok", detailEl: "greek-el 0.2.0" },
+            { id: "style", labelEl: "Στυλ μετάφρασης", status: "ok", detailEl: "installed style full" },
+            { id: "status", labelEl: "Κατάσταση εγκατάστασης", status: "ok", detailEl: null },
+            { id: "backup", labelEl: "Αντίγραφο ασφαλείας", status: "ok", detailEl: null },
+            {
+              id: "payloads",
+              labelEl: "Περιεχόμενο μετάφρασης",
+              status: "warn",
+              detailEl: "installed payloads differ from the current catalog version",
+            },
+            {
+              id: "archive_entry:hotchunk_Patch.arch05::globalbundles\\globalresources_en.embb",
+              labelEl: "Καταχώριση globalbundles\\globalresources_en.embb",
+              status: "ok",
+              detailEl: `sha256 ${hex}`,
+            },
+            {
+              id: "archive_entry:ui_assets.arch05::interface\\bundles\\gfx\\font_latin.embb",
+              labelEl: "Καταχώριση interface\\bundles\\gfx\\font_latin.embb",
+              status: "ok",
+              detailEl: `sha256 ${hex}`,
+            },
+            {
+              id: "loose:game/globalbundles/globalresources_en.bndlxml05",
+              labelEl: "Αρχείο game/globalbundles/globalresources_en.bndlxml05",
+              status: "ok",
+              detailEl: `sha256 ${hex}`,
+            },
+          ],
+        },
+        messageEl: UPDATE_MESSAGE,
+      };
+    }
     case "legacy":
       return {
         status: "legacy_installed",

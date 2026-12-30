@@ -44,28 +44,27 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 
 ## Λήψεις
 
-- **Linux AppImage (v0.1.7):**
-  [`Ellinify_0.1.7_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_amd64.AppImage)
-  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.7`). Στο
+- **Linux AppImage (v0.1.8):**
+  [`Ellinify_0.1.8_amd64.AppImage`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.8/Ellinify_0.1.8_amd64.AppImage)
+  (χωρίς υπογραφή / unsigned· το asset παράγεται από το release workflow στο tag `v0.1.8`). Στο
   ίδιο release υπάρχουν και `.deb` / `.rpm` (x86_64) και `SHA256SUMS.txt`. Τοπικά αντίγραφα:
-  `release/` (gitignored). Το `v0.1.7` φέρνει βιβλιοθήκη σε στυλ Steam (κάθετα πορτρέτα παιχνιδιών·
-  οι λεπτομέρειες φακέλου/πηγής/εργαλείων μεταφέρθηκαν στη σελίδα κάθε παιχνιδιού) και αυτόματο
-  έλεγχο ενημερώσεων μεταφράσεων: ο κατάλογος συγχρονίζεται αυτόματα από τα GitHub Releases των
-  language packs (`catalog:sync`), ώστε νέες εκδόσεις μεταφράσεων να εμφανίζονται χωρίς χειροκίνητη
-  αλλαγή καταλόγου.
-- **Linux `.deb` (v0.1.7):**
-  [`Ellinify_0.1.7_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_amd64.deb)
+  `release/` (gitignored). Το `v0.1.8` διορθώνει την ενημέρωση μεταφράσεων για εγκαταστάσεις σε
+  λειτουργία αρχείου (archive mode): η ενημέρωση διατηρεί πλέον αυτόματα τη λειτουργία
+  εγκατάστασης αντί να αποτυγχάνει με `BACKUP_EXISTS`. Περιλαμβάνει επίσης τη βιβλιοθήκη σε στυλ
+  Steam (v0.1.7) και τον αυτόματο συγχρονισμό καταλόγου από τα GitHub Releases των language packs.
+- **Linux `.deb` (v0.1.8):**
+  [`Ellinify_0.1.8_amd64.deb`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.8/Ellinify_0.1.8_amd64.deb)
   (x86_64, για Debian/Ubuntu· χωρίς υπογραφή).
-- **Linux `.rpm` (v0.1.7):**
-  [`Ellinify-0.1.7-1.x86_64.rpm`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify-0.1.7-1.x86_64.rpm)
+- **Linux `.rpm` (v0.1.8):**
+  [`Ellinify-0.1.8-1.x86_64.rpm`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.8/Ellinify-0.1.8-1.x86_64.rpm)
   (x86_64· χωρίς υπογραφή). Όλα τα assets του release συνοδεύονται από `SHA256SUMS.txt`.
 - **Arch Linux (AUR):**
   [`ellinify-bin`](https://aur.archlinux.org/packages/ellinify-bin) (`yay -S ellinify-bin` ή
   `paru -S ellinify-bin`). Πακέτο prebuilt από το release `.deb`, συντηρείται από τον δημιουργό.
 - **Σελίδα λήψεων:** [`https://ellinify.remiservices.uk/download/`](https://ellinify.remiservices.uk/download/)
   με έξυπνο επιλογέα πλατφόρμας (Windows, Linux AppImage, `.deb`, AUR).
-- **Windows installer (v0.1.7):**
-  [`Ellinify_0.1.7_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.7/Ellinify_0.1.7_x64-setup.exe)
+- **Windows installer (v0.1.8):**
+  [`Ellinify_0.1.8_x64-setup.exe`](https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.8/Ellinify_0.1.8_x64-setup.exe)
   (unsigned NSIS, per-user, Windows 10/11 x64, ελληνική διεπαφή εγκαταστάτη). Το έργο είναι νέο
   και ο installer δεν έχει ακόμα ψηφιακή υπογραφή, γι' αυτό το SmartScreen μπορεί να δείξει
   προειδοποίηση: πάτα «Περισσότερες πληροφορίες» → «Εκτέλεση ούτως ή άλλως». Σε Windows 11 με

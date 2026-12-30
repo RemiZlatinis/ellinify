@@ -1,10 +1,17 @@
 .ui-card.manage-card {
+  min-width: 0;
+  max-width: 100%;
   border-color: var(--color-border-strong);
 }
 
 .manage {
   display: grid;
   gap: 17px;
+  min-width: 0;
+}
+
+.manage > * {
+  min-width: 0;
 }
 
 .manage__header {
@@ -25,6 +32,12 @@
 
 .manage__message {
   color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.manage__restore-note {
+  color: var(--color-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
 }
@@ -196,12 +209,14 @@
   color: var(--color-text);
   font-size: 0.8125rem;
   font-weight: 550;
+  overflow-wrap: anywhere;
 }
 
 .manage__check-detail {
   color: var(--color-muted);
   font-size: 0.78rem;
   line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
 }
 
 .manage-error__details {

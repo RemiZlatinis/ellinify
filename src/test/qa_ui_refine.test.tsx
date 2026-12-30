@@ -206,6 +206,17 @@ describe("QA refine: responsive layout and overflow safeguards", () => {
     expect(narrow).toMatch(/\.manage__meta-item:nth-child\(3\)\s*\{[^}]*grid-column:\s*auto/s);
   });
 
+  it("keeps long archive check labels, hashes and side-column cards inside the viewport", () => {
+    const game = css["src/features/game/game.css"];
+    const manage = css["src/features/manage/manage.css"];
+    expect(game).toMatch(/\.game-layout__side > \*\s*\{[^}]*min-width:\s*0/s);
+    expect(game).toMatch(/\.game-actions > \*\s*\{[^}]*min-width:\s*0/s);
+    expect(game).toMatch(/\.game-actions__manage\s*\{[^}]*min-width:\s*0/s);
+    expect(manage).toMatch(/\.ui-card\.manage-card\s*\{[^}]*min-width:\s*0/s);
+    expect(manage).toMatch(/\.manage__check-label\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+    expect(manage).toMatch(/\.manage__check-detail\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+  });
+
   it("tightens the library poster grid on narrow viewports", () => {
     const narrow = mediaBlock(css["src/features/library/library.css"], "(max-width: 640px)");
     expect(narrow).toMatch(

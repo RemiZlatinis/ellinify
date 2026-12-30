@@ -379,20 +379,30 @@ impl AppService {
         let game_dir = self
             .active_dir(game, &settings)
             .map_err(ApiError::from_core)?;
+        let existing_manifest = backup::try_load_manifest(&backup::backup_dir(&game_dir))
+            .ok()
+            .flatten()
+            .filter(|manifest| manifest.game_id == game.id && manifest.mod_id == game_mod.id);
         // Requested style defaults to the installed style for updates/repairs, else first style.
         let requested_style = match style {
             Some(explicit) => Some(explicit.to_string()),
-            None => backup::try_load_manifest(&backup::backup_dir(&game_dir))
-                .ok()
-                .flatten()
-                .filter(|manifest| manifest.game_id == game.id && manifest.mod_id == game_mod.id)
-                .and_then(|manifest| manifest.style)
+            None => existing_manifest
+                .as_ref()
+                .and_then(|manifest| manifest.style.clone())
                 .filter(|id| game_mod.recipe.styles.iter().any(|style| style.id == *id)),
         };
         let resolved_style = resolve_recipe_style(&game_mod.recipe, requested_style.as_deref())
             .map_err(ApiError::from_core)?;
         let style_id = resolved_style.id.clone();
-        let effective_mode = mode.unwrap_or(InstallMode::Overlay);
+        // Updates/repairs without an explicit mode keep the installed mode (overlay or archive).
+        let installed_mode =
+            existing_manifest
+                .as_ref()
+                .map(|manifest| match manifest.recipe_kind {
+                    RecipeKind::Overlay => InstallMode::Overlay,
+                    RecipeKind::Archive => InstallMode::Archive,
+                });
+        let effective_mode = mode.or(installed_mode).unwrap_or(InstallMode::Overlay);
         validate_archive_mode(game_mod, effective_mode, Some(&style_id))
             .map_err(ApiError::from_core)?;
 

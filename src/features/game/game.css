@@ -99,6 +99,11 @@
   min-width: 0;
 }
 
+.game-layout__main > *,
+.game-layout__side > * {
+  min-width: 0;
+}
+
 .game-layout__side {
   gap: 14px;
 }
@@ -633,6 +638,15 @@
   min-width: 0;
 }
 
+.game-actions > * {
+  min-width: 0;
+}
+
+.game-actions__manage {
+  min-width: 0;
+  width: 100%;
+}
+
 .game-actions--panel {
   padding: 18px 20px;
   background: var(--color-surface);
@@ -676,6 +690,7 @@
 
 .game-actions .ui-alert {
   width: 100%;
+  min-width: 0;
 }
 
 /* Archive details */

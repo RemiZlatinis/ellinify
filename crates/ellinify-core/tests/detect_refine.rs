@@ -719,8 +719,8 @@ fn catalog_version_validation_distinguishes_unsupported_and_invalid() {
         "0.1.3",
         "0.1.4",
         "0.1.6",
-        "0.1.7",
-        "0.1.7-alpha.1",
+        "0.1.8",
+        "0.1.8-alpha.1",
         "0.0.1",
     ] {
         let mut value = base.clone();
@@ -730,7 +730,7 @@ fn catalog_version_validation_distinguishes_unsupported_and_invalid() {
             "accepted version={version}"
         );
     }
-    for version in ["0.1.8", "0.2.0", "1.0.0-alpha.1", "2.0.0"] {
+    for version in ["0.1.9", "0.2.0", "1.0.0-alpha.1", "2.0.0"] {
         let mut value = base.clone();
         value["app_min_version"] = json!(version);
         assert_eq!(

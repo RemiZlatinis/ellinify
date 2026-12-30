@@ -2,7 +2,7 @@
 
 _pkgname=ellinify
 pkgname=ellinify-bin
-pkgver=0.1.7
+pkgver=0.1.8
 pkgrel=1
 pkgdesc='Safely install and restore Greek game localizations (prebuilt)'
 arch=('x86_64')

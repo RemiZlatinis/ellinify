@@ -1,6 +1,12 @@
 # Status — Ellinify (v0.3.0 mods/styles + auto-synced updates)
 
-Date: 2026-12-30 · App version `0.1.7` (released) · catalog mods `0.3.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.8` (released) · catalog mods `0.3.0` (styles `full` + `subtitles`).
+
+**v0.1.8 — archive-mode update fix (2026-12-30, released):** updating a game installed in Shadow
+of Mordor's archive mode failed with `BACKUP_EXISTS` because updates defaulted to overlay mode.
+`install_mod` now preserves the installed mode when no explicit mode is given, so «Ενημέρωση όλων»
+and the game-page update CTA work for both overlay and archive installs. See
+[`evidence/release-0.1.8.md`](evidence/release-0.1.8.md).
 
 **v0.1.7 — Steam-style library + automatic update sync (2026-12-30, released):** the library is now a
 Steam-like poster grid (portrait cover art, title and status only); path, folder chooser, chips and
@@ -31,8 +37,8 @@ passes (see [`evidence/release-0.1.5.md`](evidence/release-0.1.5.md)).
 `d627801`), `0.1.3-2` (AUR commit `3588eda`) fixing blurry HiDPI hicolor icons from Tauri's
 bundler layout (`evidence/icon-fix.md`), and `0.1.4-1` (AUR commit `ffb38cf`) with the v0.1.4
 release, `0.1.5-1` (AUR commit `663b6bf`) with the v0.1.5 release, `0.1.6-1`
-(AUR commit `0d19e99`) with the v0.1.6 release, and `0.1.7-1` (AUR commit `47e3b88`) with the
-v0.1.7 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
+(AUR commit `0d19e99`) with the v0.1.6 release, `0.1.7-1` (AUR commit `47e3b88`) with the
+v0.1.7 release, and `0.1.8-1` with the v0.1.8 release. Bundles now ship exact scale-1 PNG sizes via `scripts/brand/build_icons.ts`; the AUR
 package adds matching scale-2 hicolor dirs. Arch container build/namcap evidence in
 [`evidence/aur-packaging.md`](evidence/aur-packaging.md).
 Website has a `/download/` page and a smart platform selector on the hero/CTA (Windows
