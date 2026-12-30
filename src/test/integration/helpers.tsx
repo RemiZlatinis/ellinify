@@ -7,7 +7,7 @@ import { AppStateProvider } from "@/state";
 
 export const SOM_ID = "shadow-of-mordor-goty";
 export const SOW_ID = "shadow-of-war";
-export const SOM_TITLE = "Middle-earth: Shadow of Mordor — Game of the Year Edition";
+export const SOM_TITLE = "Middle-earth: Shadow of Mordor";
 export const SOW_TITLE = "Middle-earth: Shadow of War";
 export const LONG_TIMEOUT = { timeout: 6000 };
 

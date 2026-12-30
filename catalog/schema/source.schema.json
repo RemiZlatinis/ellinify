@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ellinify.example/schema/source.schema.json",
+  "$id": "https://ellinify.remiservices.uk/schema/source.schema.json",
   "title": "Ellinify source catalog entry (game or mod)",
   "description": "Root schema validates either a source game file (catalog/games/<id>.json) or a source mod file (catalog/mods/<game-id>/<mod-id>.json). Use #/$defs/game or #/$defs/mod to validate a specific kind.",
   "oneOf": [

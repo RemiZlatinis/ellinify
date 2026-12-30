@@ -305,7 +305,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
         </section>
       </Card>
 
-      <Card variant="subtle">
+      <Card variant="subtle" className="settings-about-card">
         <section className="settings-about" aria-labelledby="settings-about-heading">
           <h2 id="settings-about-heading" className="settings-about__name">
             {state.app.name || el.app.name}

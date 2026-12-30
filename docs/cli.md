@@ -45,7 +45,7 @@ ellinify-cli restore --game-id <id> [--game-dir <path>] [--json]
   `MOD_STYLE_UNKNOWN`. `state.games[].mods[].installState.installedStyle` reports the style;
   overlay checks include a `style` item (9 items total).
 - `install --mode archive` is available only for games/styles with `compat_archive_mode` (Shadow
-  of Mordor GOTY, `full` or `subtitles`); otherwise exits `3` with `ARCHIVE_MODE_UNAVAILABLE`.
+  of Mordor, `full` or `subtitles`); otherwise exits `3` with `ARCHIVE_MODE_UNAVAILABLE`.
   Archive mode requires fake game `.arch05` archives containing the target LTAR entries (see core
   tests); legacy overlay restore (v0.1/v0.2) is supported, legacy archive restore is refused with
   `RESTORE_REFUSED`.

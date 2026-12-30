@@ -36,27 +36,44 @@ export function InstallLocationCard({
       : el.common.chooseFolder;
 
   return (
-    <Card role="region" className="game-location" aria-labelledby="game-location-heading">
-      <div className="game-location__header">
+    <Card
+      role="region"
+      className="game-location"
+      aria-labelledby="game-location-heading"
+      padding="md"
+    >
+      <div className="game-location__bar">
         <h2 id="game-location-heading">{gameCopy.location.heading}</h2>
-      </div>
 
-      <dl className="game-facts">
-        <div className="game-facts__row">
-          <dt>{el.common.source}</dt>
-          <dd>{active ? el.status.source[active.source] : "—"}</dd>
+        <dl className="game-location__facts">
+          <div className="game-location__fact">
+            <dt>{el.common.source}</dt>
+            <dd>{active ? el.status.source[active.source] : "—"}</dd>
+          </div>
+          <div className="game-location__fact game-location__fact--path">
+            <dt>{el.common.path}</dt>
+            <dd>
+              {active ? (
+                <CodeText wrap>{active.path}</CodeText>
+              ) : (
+                <span className="game-location__missing">{gameCopy.location.notFoundPath}</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="game-location__actions">
+          <Button
+            variant={status === "ok" ? "ghost" : "primary"}
+            size={status === "ok" ? "sm" : "md"}
+            icon={<FolderOpen size={15} />}
+            loading={updatingFolder}
+            onClick={onChooseFolder}
+          >
+            {folderButtonLabel}
+          </Button>
         </div>
-        <div className="game-facts__row">
-          <dt>{el.common.path}</dt>
-          <dd>
-            {active ? (
-              <CodeText wrap>{active.path}</CodeText>
-            ) : (
-              <span className="game-muted">{gameCopy.location.notFoundPath}</span>
-            )}
-          </dd>
-        </div>
-      </dl>
+      </div>
 
       {status === "not_found" && <p className="game-location__body">{gameCopy.location.notFoundBody}</p>}
 
@@ -77,9 +94,9 @@ export function InstallLocationCard({
         <div className="game-location__manual">
           <p className="game-muted">{gameCopy.location.manualNote}</p>
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            icon={<RotateCcw size={15} />}
+            icon={<RotateCcw size={14} />}
             disabled={updatingFolder}
             onClick={onClearManual}
           >
@@ -87,17 +104,6 @@ export function InstallLocationCard({
           </Button>
         </div>
       )}
-
-      <div className="game-location__actions">
-        <Button
-          variant={status === "ok" ? "secondary" : "primary"}
-          icon={<FolderOpen size={16} />}
-          loading={updatingFolder}
-          onClick={onChooseFolder}
-        >
-          {folderButtonLabel}
-        </Button>
-      </div>
 
       {notice && (
         <Alert tone="success" icon={false}>

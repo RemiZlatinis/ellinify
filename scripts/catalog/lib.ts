@@ -26,7 +26,7 @@ import type {
 } from "../../src/lib/contracts.ts";
 
 export const DEFAULT_REPO_ROOT = resolve(import.meta.dir, "..", "..");
-export const DEFAULT_SITE_URL = "https://ellinify.example";
+export const DEFAULT_SITE_URL = "https://ellinify.remiservices.uk";
 export const APP_MIN_VERSION = "0.1.0";
 export const ARCHCFG_REL = "x64/default.archcfg";
 export const OVERLAY_LINE = "..\\el_overlay";

@@ -158,7 +158,7 @@ loads settings and is shared as `Arc<AppService>`; `Arc<InstallLock>` is managed
 - Icons: `32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`, `icon.png`
   (from A03).
 - Metadata: publisher `Ellinify`, category `Utility`, license `MIT`, Greek short/long description,
-  homepage `https://github.com/RemiZlatinis/ellinify`.
+  homepage `https://ellinify.remiservices.uk/`.
 - `createUpdaterArtifacts: false` (no binary auto-updater in v1; catalog/translation updates are
   in-app via the remote catalog + GitHub Releases payloads, the app binary updates via release
   downloads).
@@ -178,15 +178,16 @@ see `docs/release.md`. Do not enable `createUpdaterArtifacts` without a signing 
 - Desktop dev: `bun run tauri dev` (requires Tauri system deps locally).
 - Desktop build: `bun run tauri build` (Linux AppImage: `bun run tauri build --bundles appimage`).
   With a production web bundle:
-  `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
+  `bun run payloads:fetch`, `bun run catalog:build --site-url https://ellinify.remiservices.uk`,
   then `bun run tauri build --bundles appimage`.
 - Local release artifact: `Ellinify_0.1.0_amd64.AppImage` (delivery copy
   `release/Ellinify_0.1.0_amd64.AppImage`, sha256
   `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, unsigned);
   GitHub Release asset
   `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
-  (coordinator upload). The app's default catalog is the live `catalog` release asset
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
+  (coordinator upload). The app's default catalog is
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json`; the GitHub `catalog` release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` is its mirror.
 - CI: `.github/workflows/ci.yml` job `tauri` runs `cargo check --manifest-path
   src-tauri/Cargo.toml` on Ubuntu and Windows after `bun run build:web`; `.github/workflows/release.yml`
   builds the bundles on version tags (not executed on GitHub here).

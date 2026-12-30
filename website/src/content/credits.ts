@@ -40,13 +40,13 @@ export const PROJECT_CREDITS = {
 export const LOCALIZATION_CREDITS: readonly LocalizationCredit[] = [
   {
     id: "shadow-of-mordor-goty",
-    title: "Middle-earth: Shadow of Mordor — Game of the Year Edition",
+    title: "Middle-earth: Shadow of Mordor",
     intro:
-      "Ανεπίσημη ελληνική μετάφραση κειμένων από την ομάδα του Ellinify (29 Δεκεμβρίου 2026). Δεν περιλαμβάνονται αρχεία του παιχνιδιού.",
+      "Ανεπίσημη ελληνική μετάφραση κειμένων από την ομάδα του Ellinify (29 Δεκεμβρίου 2026) για όλες τις εκδόσεις του παιχνιδιού. Δεν περιλαμβάνονται αρχεία του παιχνιδιού.",
     items: [
       {
         label: "Μετάφραση",
-        text: "Ελληνική απόδοση και των 27.863 φράσεων του πίνακα κειμένου της έκδοσης GOTY (32.354 μη κενές καταχωρίσεις). Δύο στυλ: «Πλήρη ελληνικά» και «Μόνο υπότιτλοι & διάλογοι» (20.744 αναγνωριστικά διαλόγων/υποτίτλων στα ελληνικά στο μικτό στυλ). Η αγγλική φωνή μένει ανέγγιχτη.",
+        text: "Ελληνική απόδοση και των 27.863 φράσεων του πίνακα κειμένου του παιχνιδιού (32.354 μη κενές καταχωρίσεις). Δύο στυλ: «Πλήρη ελληνικά» και «Μόνο υπότιτλοι & διάλογοι» (20.744 αναγνωριστικά διαλόγων/υποτίτλων στα ελληνικά στο μικτό στυλ). Η αγγλική φωνή μένει ανέγγιχτη.",
       },
       {
         label: "Βάση πίνακα κειμένου",
@@ -58,7 +58,7 @@ export const LOCALIZATION_CREDITS: readonly LocalizationCredit[] = [
       },
       {
         label: "Έρευνα και μορφότυπα",
-        text: "MordorFormats (WarpZephyr, MIT), QuickBMS scripts, δημόσια τεκμηρίωση BNDL/SKDB/GFX, οδηγός awgs Foundry για το GOTY και δημόσιες σημειώσεις του Thai fan patch. Χρησιμοποιήθηκε μόνο η μέθοδος· δεν διανέμονται αρχεία τους.",
+        text: "MordorFormats (WarpZephyr, MIT), QuickBMS scripts, δημόσια τεκμηρίωση BNDL/SKDB/GFX, οδηγός awgs Foundry για το Shadow of Mordor και δημόσιες σημειώσεις του Thai fan patch. Χρησιμοποιήθηκε μόνο η μέθοδος· δεν διανέμονται αρχεία τους.",
       },
       {
         label: "Εργαλεία",
@@ -70,9 +70,9 @@ export const LOCALIZATION_CREDITS: readonly LocalizationCredit[] = [
   },
   {
     id: "shadow-of-war",
-    title: "Middle-earth: Shadow of War — Definitive Edition",
+    title: "Middle-earth: Shadow of War",
     intro:
-      "Ανεπίσημη ελληνική μετάφραση κειμένων από την ομάδα του Ellinify (29 Δεκεμβρίου 2026). Δεν περιλαμβάνονται αρχεία του παιχνιδιού.",
+      "Ανεπίσημη ελληνική μετάφραση κειμένων από την ομάδα του Ellinify (29 Δεκεμβρίου 2026) για όλες τις εκδόσεις του παιχνιδιού. Δεν περιλαμβάνονται αρχεία του παιχνιδιού.",
     items: [
       {
         label: "Μετάφραση",

@@ -322,6 +322,13 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
 
       <header className="game-header">
         <div className="game-header__main">
+          <div className="game-header__top">
+            <h1 id="game-title">{title}</h1>
+            <div className="game-header__status">
+              <StatusPill status={status}>{el.status.install[status]}</StatusPill>
+            </div>
+          </div>
+          <p className="game-header__summary">{game.summaryEl}</p>
           <div className="game-chips">
             {game.platforms.map((platform) => (
               <span key={platform} className="game-chip">
@@ -334,11 +341,6 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
               </span>
             ))}
           </div>
-          <h1 id="game-title">{title}</h1>
-          <p className="game-header__summary">{game.summaryEl}</p>
-        </div>
-        <div className="game-header__status">
-          <StatusPill status={status}>{el.status.install[status]}</StatusPill>
         </div>
       </header>
 
@@ -350,9 +352,18 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
       )}
       {restoreFeedback?.kind === "error" && <ErrorNotice error={restoreFeedback.error} />}
 
+      <InstallLocationCard
+        installLocation={installLocation}
+        updatingFolder={updatingFolder}
+        error={inlineError}
+        notice={folderNotice}
+        onChooseFolder={() => void handleChooseFolder()}
+        onClearManual={() => void handleClearManual()}
+        onUseCandidate={(path) => void handleUseCandidate(path)}
+      />
+
       <div className="game-layout">
         <div className="game-layout__main">
-          <ModCard mod={mod} />
           {showStyleChooser ? (
             <StyleChooser
               gameId={gameId}
@@ -386,16 +397,6 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
         </div>
 
         <div className="game-layout__side">
-          <InstallLocationCard
-            installLocation={installLocation}
-            updatingFolder={updatingFolder}
-            error={inlineError}
-            notice={folderNotice}
-            onChooseFolder={() => void handleChooseFolder()}
-            onClearManual={() => void handleClearManual()}
-            onUseCandidate={(path) => void handleUseCandidate(path)}
-          />
-
           <GameActions
             gameId={gameId}
             status={status}
@@ -410,6 +411,8 @@ function GamePageContent({ gameId, onBack }: GamePageProps) {
           />
         </div>
       </div>
+
+      <ModCard mod={mod} />
 
       <InstallFlowDialog
         phase={installFlow}

@@ -3,7 +3,7 @@ export const SUBTITLE_EL = "Ελληνικές μεταφράσεις για π�
 export const SITE_DESCRIPTION_EL =
   "Δωρεάν, ανοιχτού κώδικα εφαρμογή για Windows και Linux που εγκαθιστά ελληνικές μεταφράσεις κειμένων σε παιχνίδια PC, με αντίγραφο ασφαλείας και επαναφορά.";
 
-export const DEFAULT_SITE_URL = "https://ellinify.example";
+export const DEFAULT_SITE_URL = "https://ellinify.remiservices.uk";
 export const LANGUAGES = ["el"] as const;
 export const DEFAULT_LANGUAGE = "el" as const;
 export const LOCALE = "el_GR";

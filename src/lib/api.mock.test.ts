@@ -64,8 +64,7 @@ describe("mock scenarios", () => {
       name: "Ellinify",
       version: "0.1.0",
       subtitleEl: el.app.subtitle,
-      catalogUrl:
-        "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json",
+      catalogUrl: "https://ellinify.remiservices.uk/catalog/v1/catalog.json",
       platform: "linux",
     });
     expect(state.catalog).toMatchObject({ source: "remote", stale: false, error: null });
@@ -73,7 +72,7 @@ describe("mock scenarios", () => {
     expect(state.games.map((item) => item.id)).toEqual([SOM, SOW]);
 
     const som = game(state, SOM);
-    expect(som.titleEl).toBe("Middle-earth: Shadow of Mordor — Game of the Year Edition");
+    expect(som.titleEl).toBe("Middle-earth: Shadow of Mordor");
     expect(som.platforms).toEqual(["windows", "linux"]);
     expect(som.stores).toEqual([{ store: "steam", appId: "241930" }]);
     expect(som.install).toEqual({

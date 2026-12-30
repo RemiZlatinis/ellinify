@@ -226,20 +226,27 @@ describe("game data from generated catalog", () => {
     expect(som).toBeDefined();
     expect(sow).toBeDefined();
 
-    expect(som!.titleEl).toContain("Shadow of Mordor");
-    expect(sow!.titleEl).toContain("Shadow of War");
+    expect(som!.title).toBe("Middle-earth™: Shadow of Mordor™");
+    expect(som!.titleEl).toBe("Middle-earth: Shadow of Mordor");
+    expect(sow!.title).toBe("Middle-earth™: Shadow of War™");
+    expect(sow!.titleEl).toBe("Middle-earth: Shadow of War");
     expect(som!.modVersion).toBe("0.2.0");
     expect(sow!.modVersion).toBe("0.2.0");
     expect(som!.summaryEl.length).toBeGreaterThan(10);
     expect(sow!.summaryEl.length).toBeGreaterThan(10);
 
     for (const game of games) {
+      expect(game.title).not.toContain("Edition");
+      expect(game.titleEl).not.toContain("Edition");
+      expect(game.summaryEl).not.toContain("GOTY");
       expect(game.platformLabels).toEqual(["Windows", "Linux"]);
       expect(game.storeLabel).toBe("Steam");
       expect(game.modName).toBe("Ελληνικά (Κείμενο)");
       expect(game.notes.length).toBeGreaterThanOrEqual(4);
       expect(game.notes.join(" ")).toContain("αγγλική");
       expect(game.notes.join(" ")).toContain("επιβεβαιωθεί");
+      expect(game.notes.join(" ")).toContain("όλες τις εκδόσεις");
+      expect(game.editorial.highlights.join(" ")).toContain("όλες τις εκδόσεις");
       expect(game.configPath).toBe("x64/default.archcfg");
       expect(game.configLine).toBe("..\\el_overlay");
       expect(game.backupDir).toBe("_ellinify_backup");
@@ -299,7 +306,7 @@ describe("game data from generated catalog", () => {
     expect(GAMES_PAGE_COPY.labels.styles).toBe("Στυλ μετάφρασης");
 
     expect(GAMES_PAGE_COPY.noticeBody).toContain("εφαρμογής Ellinify");
-    expect(GAMES_PAGE_COPY.honestNote).toContain("δεν έχει επιβεβαιωθεί");
+    expect(GAMES_PAGE_COPY.honestNote).toContain("έχει επιβεβαιωθεί");
     expect(GAMES_PAGE_COPY.noGameFiles).toContain("Δεν περιλαμβάνονται αρχεία");
   });
 
@@ -326,6 +333,10 @@ describe("credits content", () => {
 
     const som = LOCALIZATION_CREDITS.find((credit) => credit.id === "shadow-of-mordor-goty")!;
     const sow = LOCALIZATION_CREDITS.find((credit) => credit.id === "shadow-of-war")!;
+    expect(som.title).toBe("Middle-earth: Shadow of Mordor");
+    expect(sow.title).toBe("Middle-earth: Shadow of War");
+    expect(som.intro).toContain("όλες τις εκδόσεις");
+    expect(sow.intro).toContain("όλες τις εκδόσεις");
     const somText = som.items.map((item) => `${item.label} ${item.text}`).join(" ");
     const sowText = sow.items.map((item) => `${item.label} ${item.text}`).join(" ");
 

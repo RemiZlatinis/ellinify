@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import {
+  ChevronDown,
   CircleCheck,
   CircleX,
   Info,
@@ -143,6 +144,13 @@ export function ManageSection({ gameId }: ManageSectionProps) {
   const [restoreError, setRestoreError] = useState<DescribedError | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [localResult, setLocalResult] = useState<RestoreResultView | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState<boolean>(() =>
+    Boolean(
+      installState?.check?.items.some(
+        (item) => item.status === "warn" || item.status === "fail",
+      ),
+    ),
+  );
 
   if (!game || !mod || !installState) return null;
 
@@ -171,6 +179,7 @@ export function ManageSection({ gameId }: ManageSectionProps) {
     setCheckError(null);
     try {
       await actions.checkMod(gameId);
+      setDetailsOpen(true);
     } catch (error) {
       setCheckError(describeError(error));
     }
@@ -203,12 +212,14 @@ export function ManageSection({ gameId }: ManageSectionProps) {
   const checkSummary = check ? summarizeCheck(check) : null;
 
   return (
-    <Card>
+    <Card className="manage-card">
       <section className="manage" aria-labelledby={headingId}>
         <header className="manage__header">
           <div>
             <h2 id={headingId}>{manageCopy.heading}</h2>
-            {installState.messageEl ? (
+            {installState.messageEl &&
+            status !== "update_available" &&
+            status !== "needs_repair" ? (
               <p className="manage__message">{installState.messageEl}</p>
             ) : null}
           </div>
@@ -251,7 +262,7 @@ export function ManageSection({ gameId }: ManageSectionProps) {
 
         <div className="manage__actions">
           <Button
-            variant="primary"
+            variant={status === "installed" ? "primary" : "secondary"}
             icon={<RefreshCw size={16} />}
             loading={checking}
             disabled={busy}
@@ -282,37 +293,50 @@ export function ManageSection({ gameId }: ManageSectionProps) {
           ) : (
             <>
               {checkSummary ? (
-                <Alert tone={checkSummary.tone}>
+                <Alert tone={checkSummary.tone} className="manage__summary">
                   <p>{checkSummary.text}</p>
                 </Alert>
               ) : null}
-              <ul className="manage__check-list">
-                {check.items.map((item) => {
-                  const meta = CHECK_STATUS_META[item.status];
-                  const Icon = meta.icon;
-                  const label =
-                    item.labelEl.trim() !== ""
-                      ? item.labelEl
-                      : (manageCopy.checkItemLabels[item.id] ?? item.id);
-                  return (
-                    <li key={item.id} className="manage__check-item">
-                      <span
-                        className={`manage__check-icon manage__check-icon--${item.status}`}
-                        role="img"
-                        aria-label={meta.label}
-                      >
-                        <Icon size={18} aria-hidden="true" />
-                      </span>
-                      <div className="manage__check-copy">
-                        <p className="manage__check-label">{label}</p>
-                        {item.detailEl ? (
-                          <p className="manage__check-detail">{item.detailEl}</p>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <details
+                className="manage__details"
+                open={detailsOpen}
+                onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+              >
+                <summary className="manage__details-toggle">
+                  <span className="manage__details-label">
+                    {manageCopy.checkDetailsLabel}
+                  </span>
+                  <span className="manage__details-count">{check.items.length}</span>
+                  <ChevronDown size={15} aria-hidden="true" className="manage__details-chevron" />
+                </summary>
+                <ul className="manage__check-list">
+                  {check.items.map((item) => {
+                    const meta = CHECK_STATUS_META[item.status];
+                    const Icon = meta.icon;
+                    const label =
+                      item.labelEl.trim() !== ""
+                        ? item.labelEl
+                        : (manageCopy.checkItemLabels[item.id] ?? item.id);
+                    return (
+                      <li key={item.id} className="manage__check-item">
+                        <span
+                          className={`manage__check-icon manage__check-icon--${item.status}`}
+                          role="img"
+                          aria-label={meta.label}
+                        >
+                          <Icon size={16} aria-hidden="true" />
+                        </span>
+                        <div className="manage__check-copy">
+                          <p className="manage__check-label">{label}</p>
+                          {item.detailEl ? (
+                            <p className="manage__check-detail">{item.detailEl}</p>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             </>
           )}
         </div>

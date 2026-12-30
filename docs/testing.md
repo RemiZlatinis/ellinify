@@ -176,10 +176,9 @@ pure helpers.
 - **Windows runtime:** `detect`/`paths` have injected `Platform::Windows` tests and `winreg` is
   `cfg(windows)`, but actual Windows execution / registry / NSIS install / UAC behavior is only
   exercised on Windows CI runners and real machines (not yet verified here).
-- **Real game installs / in-game confirmation:** prohibited and unavailable here; all engine tests
-  use fake games and the real fetched payloads, and the native AppImage smoke test used a fake
-  Steam home (`/tmp/opencode/nativehome`). In-game confirmation of both localizations and both
-  styles is still pending.
+- **Real game installs / in-game confirmation:** in-game confirmation was done manually by the
+  operator outside this container; all engine tests use fake games and the real fetched payloads,
+  and the native AppImage smoke test used a fake Steam home (`/tmp/opencode/nativehome`).
 - **GitHub Actions execution and real release publishing:** workflows are validated statically
   and via `bash -n`; no runners are executed locally. Live domain/HTTPS/cloud deploy smoke tests
   require the operator. The catalog release asset is published live; the v0.1.0 AppImage asset

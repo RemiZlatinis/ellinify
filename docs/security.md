@@ -42,8 +42,9 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
   preserves source `payload.url` (current v0.2.0 mods point at immutable GitHub Releases assets in
   `RemiZlatinis/shadow-of-mordor-greek-language-pack` and `RemiZlatinis/shadow-of-war-greek-language-pack`)
   or falls back to `${site_url}/downloads/<archive>`; it rejects non-http(s) payload URLs in built
-  catalogs. The catalog itself is published as the `catalog.json` asset on the Ellinify `catalog`
-  GitHub Release and served over HTTPS.
+  catalogs. The catalog itself is served over HTTPS at
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json` and mirrored as the `catalog.json`
+  asset on the Ellinify `catalog` GitHub Release.
 - **Failure isolation:** `get_app_state` never throws for catalog network errors; it reports
   `catalog.error` and falls back to the cached catalog marked `stale` when available. The cache is
   keyed by normalized catalog URL: a cache written for a different URL is ignored and not served
@@ -214,8 +215,8 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - **HTTP redirects:** catalog/payload clients follow up to 5 redirects without re-validating
   scheme/host/credentials on each hop (contract-permitted; hash verification still protects
   payload bytes). Defense-in-depth redirect policy remains a future hardening option.
-- **Game/fan-patch provenance:** localizations are unofficial and in-game confirmation is still
-  pending; translation/font payloads are hosted in the independent mod repositories
+- **Game/fan-patch provenance:** localizations are unofficial and in-game confirmation has been
+  verified; translation/font payloads are hosted in the independent mod repositories
   (`RemiZlatinis/shadow-of-mordor-greek-language-pack`, `...-war-...`) and fetched from GitHub
   Releases with pinned hashes; third-party provenance and licenses are documented in
   `catalog/credits/` and `THIRD_PARTY_NOTICES.md`. Users must own the games; no game files are
@@ -223,7 +224,7 @@ The engine is pure Rust (`ellinify-core`); `ellinify-api` is a sync service with
 - **Legacy archive restore not implemented:** legacy `_greek_mod_backup` archive installs are
   detected but restore is refused (`RESTORE_REFUSED`); use the original legacy tool to restore
   them. Legacy overlay restore is supported for both v0.1 (no `style`) and v0.2 manifests.
-- **Archive mode scope:** only Shadow of Mordor GOTY `*.arch05` layout and fixed target files;
+- **Archive mode scope:** only Shadow of Mordor `*.arch05` layout (all editions) and fixed target files;
   `*.arch05` archives are modified in place after backing up originals. A bug in LTAR handling
   could affect an archive, mitigated by backup-before-write, verification before rename, and tests
   on synthetic fixtures/parity (not verified on real game archives).

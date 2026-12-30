@@ -1,7 +1,7 @@
 # Credits, provenance and licenses
 
-Fan-made Greek (el-GR) text localization for *Middle-earth: Shadow of War — Definitive Edition*
-(Steam app 356190, game version 1.21), built `2026-12-29T17:31:18Z`. Fan-made and non-commercial,
+Fan-made Greek (el-GR) text localization for *Middle-earth: Shadow of War* that works across all
+editions of the game (Steam app 356190, game version 1.21), built `2026-12-29T17:31:18Z`. Fan-made and non-commercial,
 provided for personal use with a legally owned copy of the game. Not affiliated with, sponsored by
 or endorsed by Monolith Productions, Warner Bros. Games, Middle-earth Enterprises or Valve. The
 game and all of its assets remain the property of their respective owners.

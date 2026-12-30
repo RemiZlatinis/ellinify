@@ -1,31 +1,32 @@
 .about-page {
-  gap: 24px;
+  gap: 18px;
+  max-width: 900px;
 }
 
 .about-hero {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px 22px;
+  gap: 16px 20px;
 }
 
 .about-hero__copy {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .about-hero__name {
   font-family: var(--font-display);
-  font-size: 2.125rem;
+  font-size: 1.95rem;
   font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.005em;
+  line-height: 1.08;
+  letter-spacing: 0;
 }
 
 .about-hero__subtitle {
   color: var(--color-text-soft);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 .about-hero__tagline {
@@ -34,16 +35,17 @@
 }
 
 .about-hero__version {
-  margin-top: 4px;
+  margin-top: 3px;
   color: var(--color-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 550;
 }
 
 .about-intro {
   max-width: 68ch;
-  margin-top: 18px;
+  margin-top: 16px;
   color: var(--color-text-soft);
+  font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
 }
 
@@ -51,7 +53,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .about-links a {
@@ -65,32 +67,41 @@
 
 .about-section {
   display: grid;
-  gap: 10px;
+  gap: 9px;
+}
+
+.about-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .about-section > p {
   max-width: 72ch;
   color: var(--color-text-soft);
+  font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
 }
 
 .about-credits {
   display: grid;
-  gap: 10px;
+  gap: 7px;
   margin: 0;
-  padding-inline-start: 1.15rem;
+  padding-inline-start: 1.1rem;
   color: var(--color-text-soft);
-  font-size: var(--text-sm);
+  font-size: 0.8125rem;
   line-height: var(--leading-relaxed);
 }
 
 .about-details {
   margin-top: 4px;
-  padding-top: 14px;
+  padding-top: 13px;
   border-top: 1px solid var(--color-border);
 }
 
 .about-details summary {
+  width: fit-content;
   cursor: pointer;
   color: var(--color-primary);
   font-size: var(--text-sm);
@@ -133,6 +144,6 @@
 
 .about-no-telemetry {
   color: var(--color-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-align: center;
 }

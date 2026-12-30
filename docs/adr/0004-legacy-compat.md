@@ -5,7 +5,7 @@
 
 ## Context
 
-Two Python fan packages now live in independent mod repositories: Shadow of Mordor GOTY
+Two Python fan packages now live in independent mod repositories: Shadow of Mordor (all editions)
 (`RemiZlatinis/shadow-of-mordor-greek-language-pack`: `tools/install.py` with overlay + optional
 LTAR v3 archive mode + `--style full|subtitles`) and Shadow of War
 (`RemiZlatinis/shadow-of-war-greek-language-pack`: `tools/sow_install.py`, overlay only, same

@@ -1,19 +1,27 @@
 .settings-page {
-  gap: 24px;
+  gap: 18px;
+  max-width: 900px;
 }
 
 .settings-section {
   display: grid;
-  gap: 18px;
+  gap: 15px;
 }
 
 .settings-section__head {
   display: grid;
-  gap: 6px;
+  gap: 5px;
+}
+
+.settings-section__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .settings-section__head > p {
-  max-width: 68ch;
+  max-width: 66ch;
   color: var(--color-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
@@ -26,7 +34,7 @@
 
 .settings-games {
   display: grid;
-  gap: 14px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -34,19 +42,22 @@
 
 .settings-game {
   display: grid;
-  gap: 10px;
-  padding: 16px;
-  background: var(--color-surface-inset);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-inset);
+  gap: 9px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-game:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .settings-game__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 6px 16px;
 }
 
 .settings-game__head h3 {
@@ -59,7 +70,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
 }
 
@@ -75,14 +86,24 @@
 }
 
 .settings-game__source {
-  color: var(--color-text-soft);
-  font-size: var(--text-sm);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.settings-game .ui-code {
+  padding: 1px 5px;
+  background: transparent;
+  border-color: var(--color-border);
+  font-size: 0.78rem;
 }
 
 .settings-game__manual {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 11px;
   background: var(--color-primary-soft);
   border: 1px solid var(--color-primary-line);
   border-radius: var(--radius-inset);
@@ -96,21 +117,21 @@
 
 .settings-dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 13px 22px;
   margin: 0;
 }
 
 .settings-dl__item {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .settings-dl__item dt {
   color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: 550;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 .settings-dl__item dd {
@@ -121,30 +142,41 @@
   overflow-wrap: anywhere;
 }
 
+.settings-dl__item .ui-code {
+  padding: 1px 5px;
+  background: transparent;
+  border-color: var(--color-border);
+  font-size: 0.78rem;
+}
+
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .settings-about {
   display: grid;
-  gap: 14px;
+  gap: 13px;
 }
 
 .settings-about__name {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0;
 }
 
 .settings-about__note {
-  max-width: 68ch;
+  max-width: 66ch;
   color: var(--color-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
+}
+
+.ui-card.settings-about-card {
+  background: transparent;
 }
 
 .settings-error__details {

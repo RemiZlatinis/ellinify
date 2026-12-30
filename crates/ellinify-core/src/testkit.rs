@@ -410,14 +410,13 @@ pub fn som_source_game() -> SourceGame {
     SourceGame {
         schema_version: 1,
         id: SOM_GAME_ID.to_string(),
-        title: "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition".to_string(),
-        title_el: "Middle-earth: Shadow of Mordor — Game of the Year Edition".to_string(),
-        summary_el: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam)."
-            .to_string(),
+        title: "Middle-earth™: Shadow of Mordor™".to_string(),
+        title_el: "Middle-earth: Shadow of Mordor".to_string(),
+        summary_el: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).".to_string(),
         stores: vec![GameStore {
             store: StoreKind::Steam,
             app_id: Some("241930".to_string()),
-            steam_dir_hints: vec!["ShadowOfMordor".to_string()],
+            steam_dir_hints: vec!["ShadowOfMordor".to_string(), "Shadow of Mordor".to_string()],
         }],
         platforms: vec![Platform::Windows, Platform::Linux],
         validation: GameValidation {

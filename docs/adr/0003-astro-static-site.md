@@ -1,6 +1,6 @@
 # ADR 0003 — Astro static website with build-time catalog and payload hosting
 
-- Status: accepted
+- Status: accepted (amended 2026-12-30 for production domain `https://ellinify.remiservices.uk`)
 - Date: 2026-12-29
 
 ## Context
@@ -17,8 +17,9 @@ payloads are already generated from repo sources, so the site can be fully stati
   `/games/`, `/safety/`, `/requests/`, `/credits/`, and `404.html`; shared `BaseLayout` for
   Greek `<html lang="el">`, SEO/canonical/OG/Twitter meta, skip link, landmarks, and header/footer.
 - All copy lives in Greek content modules (`website/src/content/*`) and config
-  (`website/src/config.ts`: `SITE_URL` from `ELLINIFY_SITE_URL` with fallback default for local
-  builds, optional custom domain; `GITHUB_URL = https://github.com/RemiZlatinis/ellinify`;
+  (`website/src/config.ts`: `SITE_URL` from `ELLINIFY_SITE_URL` with default
+  `https://ellinify.remiservices.uk` and Vercel production/preview resolution;
+  `GITHUB_URL = https://github.com/RemiZlatinis/ellinify`;
   `WINDOWS_DOWNLOAD_URL`/`LINUX_DOWNLOAD_URL` pointing at GitHub Releases). Game content reads
   `recipe.styles` (v0.2.0 full/subtitles) and links mod credits to the two independent mod repos.
   Commissioner Variable and GFS Didot fonts are self-hosted via `@fontsource-variable/commissioner` and `@fontsource/gfs-didot`; brand assets are local. No
@@ -28,8 +29,9 @@ payloads are already generated from repo sources, so the site can be fully stati
   `website/public/catalog/v1/catalog.json`, local payload mirror zips to
   `website/public/downloads/`, and the built catalog to `website/src/generated/catalog.json`
   (page content imports it at build time). These generated copies are gitignored and always
-  refreshed by the build. The primary app catalog is the GitHub Releases `catalog.json` asset;
-  the site hosts a mirror/landing page.
+  refreshed by the build. The production site at `https://ellinify.remiservices.uk` hosts the
+  primary app catalog at `/catalog/v1/catalog.json` and landing pages; the GitHub Releases
+  `catalog.json` asset is a mirror.
 - **Game requests** are client-side only: `RequestForm.astro` + `src/scripts/requests.ts` validate
   input, produce a prefilled GitHub new-issue URL (`title` + `body` via `URLSearchParams`) and a
   copy-text fallback, and degrade to a direct `.github/ISSUE_TEMPLATE/game-request.yml` link
@@ -50,10 +52,12 @@ payloads are already generated from repo sources, so the site can be fully stati
   (not an SPA rewrite). `website/dist/` includes `catalog/` and `downloads/` as static assets.
 - The site build depends on `payloads:fetch` and the catalog build; editing catalog content
   requires rebuilding the site, and generated website copies must never be edited by hand.
-- `ELLINIFY_SITE_URL` controls canonicals and catalog `site_url`; current mod payload URLs are
-  pinned to GitHub Releases assets from the source mod JSON (site mirror zips exist for fallback).
-  Changing the site domain requires rebuilding site/catalog only. `verify_site.ts` reads the
-  hostname from the built catalog rather than hardcoding it.
+- `ELLINIFY_SITE_URL` (with Vercel environment fallback) controls canonicals and catalog
+  `site_url`; default is `https://ellinify.remiservices.uk`. Current mod payload URLs are pinned
+  to GitHub Releases assets from the source mod JSON (site mirror zips exist for fallback).
+  Changing the site domain requires rebuilding site/catalog and updating `DEFAULT_SITE_URL` /
+  `DEFAULT_CATALOG_URL`. `verify_site.ts` reads the hostname from the built catalog rather than
+  hardcoding it.
 - No dynamic request storage/moderation; requests live in GitHub issues (operator must create the
   `game-request` label; issue-template contact link already points at the GitHub request form).
   Website download URLs may need updating when app release assets are published.

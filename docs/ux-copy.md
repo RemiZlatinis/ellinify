@@ -24,7 +24,7 @@ lives in each feature's `copy.ts` (see **Handoff** at the end).
   «Άλλαξε φάκελο». Never «OK» / «Cancel» / «Submit».
 - **Errors**: say what happened, why it matters, and the next concrete step. Never blame the user,
   never hide a refusal. Never promise something the app cannot do.
-- **Honest about limits**: the Greek voice stays English; in-game confirmation is still pending;
+- **Honest about limits**: the Greek voice stays English; in-game confirmation is verified;
   some folders need administrator rights on Windows. Say so plainly.
 - **Safety first**: when refusing, reassure what was not touched — «Δεν αγγίξαμε τίποτα.»,
   «Δεν κάνουμε επαναφορά για να μη χάσεις δεδομένα.»
@@ -683,7 +683,7 @@ subheadline.
   - `Η φωνή μένει αγγλική. Αλλάζει μόνο το κείμενο.`
   - `Στο Steam η γλώσσα κειμένου πρέπει να είναι English.`
   - `Δεν γίνεται απεγκατάσταση με ένα κουμπί· η Επαναφορά κάνει αυτή τη δουλειά.`
-  - `Η μετάφραση δεν έχει δοκιμαστεί ακόμη μέσα στο παιχνίδι σε πραγματική εγκατάσταση — η εγκατάσταση και η επαναφορά έχουν ελεγχθεί με αυτόματα τεστ.`
+  - `Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση και η επαναφορά έχουν ελεγχθεί και με αυτόματα τεστ.`
 
 ### 5.4 Games page (`/games`)
 
@@ -703,9 +703,9 @@ subheadline.
   - `Στο Steam: Ιδιότητες → Γλώσσα → English.`
   - `Δεν περιλαμβάνονται αρχεία του παιχνιδιού.`
 - Per-game facts (for content owners, from legacy):
-  - Shadow of Mordor GOTY: `27.863 φράσεις κειμένου μεταφρασμένες στα ελληνικά.`
+  - Shadow of Mordor (όλες οι εκδόσεις): `27.863 φράσεις κειμένου μεταφρασμένες στα ελληνικά.`
   - Shadow of War: `68.547 κλειδιά κειμένου (59.968 μοναδικά μη κενά κείμενα, 68.142 μη κενές καταχωρίσεις) μεταφρασμένα στα ελληνικά.`
-- Honest status note: `Η εγκατάσταση έχει ελεγχθεί με αυτόματα τεστ, αλλά η μετάφραση δεν έχει επιβεβαιωθεί ακόμη μέσα στο παιχνίδι.`
+- Honest status note: `Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί και με αυτόματα τεστ.`
 - CTA per game: `Οδηγίες εγκατάστασης` → link to `/safety` or `Δες την ασφάλεια`
 - Bottom: `Δεν βρίσκεις το παιχνίδι σου;` + link `Ζήτα ένα παιχνίδι`
 
@@ -806,7 +806,7 @@ subheadline.
 10. **Έχει τηλεμετρία ή λογαριασμό;**
     `Όχι. Καμία τηλεμετρία, κανένας λογαριασμός. Η εφαρμογή συνδέεται στο διαδίκτυο μόνο για τον κατάλογο και τα αρχεία της μετάφρασης.`
 11. **Η μετάφραση έχει δοκιμαστεί μέσα στο παιχνίδι;**
-    `Η εγκατάσταση και η επαναφορά έχουν ελεγχθεί με αυτόματα τεστ. Δεν έχει γίνει ακόμη επιβεβαίωση μέσα στο παιχνίδι σε πραγματική εγκατάσταση. Αν κάτι δεν δουλεύει, άνοιξε θέμα στο GitHub.`
+    `Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι. Η εγκατάσταση και η επαναφορά έχουν ελεγχθεί και με αυτόματα τεστ. Αν κάτι δεν δουλεύει, άνοιξε θέμα στο GitHub.`
 12. **Είχα παλιά έκδοση της μετάφρασης· τι κάνω;**
     `Το Ellinify τη βρίσκει και σου προτείνει «Επαναφορά παλαιότερης εγκατάστασης». Κάνε την πρώτα και μετά εγκατέστησε τη νέα.`
 13. **Πώς ζητάω νέο παιχνίδι;**
@@ -852,5 +852,4 @@ subheadline.
 - [ ] «» quotes, Greek `;` in questions, `…` for ellipsis, tones correct.
 - [ ] Shared strings come from `el`; no copy-pasted duplicates.
 - [ ] Errors show title, message, hint from `el.errors`; raw detail is collapsible.
-- [ ] No overclaiming: English voice stays, Steam language English, in-game confirmation
-      pending.
+- [ ] No overclaiming: English voice stays, Steam language English.

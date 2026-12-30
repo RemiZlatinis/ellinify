@@ -33,4 +33,4 @@ precedence, restore reporting and final gate fixes`).
 | TOCTOU with concurrent local writers | **Accepted / documented** | OS user permissions are boundary; path guards reject symlinked components present at check time. |
 | Legacy archive-mode restore unsupported | **Accepted / documented** | Refused with `RESTORE_REFUSED` by design; legacy overlay restore supported and parity-tested. |
 | Tauri native compile / Windows runtime / real game launch | **Environment limitation** | Not compiled/executed locally (no pkg-config/webkit2gtk/gtk3, no Windows); static review + CI config; documented in `VERIFICATION.md`/`STATUS.md`. |
-| Unsigned bundles / placeholder domain/repo/download URLs / in-game confirmation pending | **Operator TODO** | Documented in `VERIFICATION.md`, `STATUS.md`, `docs/release.md`. |
+| Unsigned bundles / placeholder domain/repo/download URLs | **Operator TODO** | Documented in `VERIFICATION.md`, `STATUS.md`, `docs/release.md`. In-game confirmation was verified manually on real installations. |

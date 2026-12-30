@@ -191,8 +191,8 @@ Evidence logs: [`../evidence/A28.md`](../evidence/A28.md), `evidence/qa/`.
 
 ## Residual risks / limitations (not findings)
 
-- Unsigned Windows NSIS/Linux bundles; placeholder domain/repo/download URLs and pending in-game
-  confirmation are documented operator TODOs (PLAN §9). Not verified on real game installs.
+- Unsigned Windows NSIS/Linux bundles; placeholder domain/repo/download URLs are documented
+  operator TODOs (PLAN §9). In-game confirmation was verified manually on real installations.
 - Remote catalog payload URLs may be plain `http://` and may target private/loopback hosts
   (`catalog.rs:594-620`); contract-permitted and hash-verified, but SSRF/downgrade risk remains
   if a trusted catalog is compromised. Catalog/payload HTTP clients follow up to 5 redirects without

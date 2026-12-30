@@ -23,7 +23,7 @@ import { gameCopy } from "./copy";
 
 const SOM = "shadow-of-mordor-goty";
 const SOW = "shadow-of-war";
-const SOM_TITLE = "Middle-earth: Shadow of Mordor — Game of the Year Edition";
+const SOM_TITLE = "Middle-earth: Shadow of Mordor";
 const SOW_TITLE = "Middle-earth: Shadow of War";
 const LONG_TIMEOUT = { timeout: 4000 };
 

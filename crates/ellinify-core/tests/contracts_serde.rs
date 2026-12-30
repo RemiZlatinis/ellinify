@@ -35,9 +35,9 @@ fn som_source_game_example() -> Value {
         r#"{
   "schema_version": 1,
   "id": "shadow-of-mordor-goty",
-  "title": "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
-  "title_el": "Middle-earth: Shadow of Mordor — Game of the Year Edition",
-  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam).",
+  "title": "Middle-earth™: Shadow of Mordor™",
+  "title_el": "Middle-earth: Shadow of Mordor",
+  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).",
   "stores": [{ "store": "steam", "app_id": "241930", "steam_dir_hints": ["ShadowOfMordor"] }],
   "platforms": ["windows", "linux"],
   "validation": {
@@ -169,9 +169,9 @@ fn built_catalog_example() -> Value {
     {
       "schema_version": 1,
       "id": "shadow-of-mordor-goty",
-      "title": "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
-      "title_el": "Middle-earth: Shadow of Mordor — Game of the Year Edition",
-      "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam).",
+      "title": "Middle-earth™: Shadow of Mordor™",
+      "title_el": "Middle-earth: Shadow of Mordor",
+      "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).",
       "stores": [{ "store": "steam", "app_id": "241930", "steam_dir_hints": ["ShadowOfMordor"] }],
       "platforms": ["windows", "linux"],
       "validation": {

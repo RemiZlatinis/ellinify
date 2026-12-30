@@ -228,7 +228,7 @@ describe("ci.yml", () => {
     const fetchIndex = runs.indexOf("bun run payloads:fetch");
     expect(fetchIndex).toBeLessThan(runs.indexOf("bun run payloads:verify"));
     expect(runs).toContain("bun run catalog:validate");
-    const catalogBuildCommand = `SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`;
+    const catalogBuildCommand = `SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} bun run catalog:build --site-url https://ellinify.remiservices.uk`;
     expect(runs).toContain(catalogBuildCommand);
     expect(fetchIndex).toBeLessThan(runs.indexOf(catalogBuildCommand));
     const verifyStep = findStep(

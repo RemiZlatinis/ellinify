@@ -43,7 +43,7 @@ describe("site config", () => {
 
   test("SITE_URL resolves from ELLINIFY_SITE_URL or fallback", () => {
     expect(resolveSiteUrl({})).toBe(DEFAULT_SITE_URL);
-    expect(DEFAULT_SITE_URL).toBe("https://ellinify.example");
+    expect(DEFAULT_SITE_URL).toBe("https://ellinify.remiservices.uk");
     expect(resolveSiteUrl({ ELLINIFY_SITE_URL: "https://ellinify.gr/" })).toBe("https://ellinify.gr");
     expect(resolveSiteUrl({ ELLINIFY_SITE_URL: "  https://example.org/sub/  " })).toBe(
       "https://example.org/sub",

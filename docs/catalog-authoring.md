@@ -35,13 +35,18 @@ The two translations are maintained in independent repositories:
 
 | Game | Mod repo | Release payload |
 |---|---|---|
-| Shadow of Mordor GOTY (`shadow-of-mordor-goty`) | [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip` |
+| Shadow of Mordor (`shadow-of-mordor-goty`, all editions) | [`RemiZlatinis/shadow-of-mordor-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip` |
 | Shadow of War (`shadow-of-war`) | [`RemiZlatinis/shadow-of-war-greek-language-pack`](https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack) | `https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.2.0/shadow-of-war-greek-0.2.0.zip` |
 
 Both mods are version `0.2.0` and expose two styles in `recipe.styles`:
 
 - `full` (default, first style): all game text in Greek.
 - `subtitles`: dialogue/subtitles in Greek, UI/menus/HUD stay English.
+
+Every mod must work with **all editions** of its game: keep `title`/`title_el` edition-neutral, keep
+`summary_el` free of edition-only wording, and include a `notes_el` line stating that it works on
+all editions. Detection recipes use markers shared by every edition, and recipes apply to the
+shared layout (same `x64/default.archcfg` / `*.arch05` or `*.arch06` files).
 
 `catalog/mods/*/greek-el.json` sets `payload.url` to the GitHub Releases asset URL. The build
 preserves that URL in the built catalog; the static website still copies the fetched zips into
@@ -244,7 +249,7 @@ catalog (the build still copies the zip to the local downloads mirror).
 bun run payloads:fetch
 bun run payloads:verify
 bun run catalog:validate
-bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+bun run catalog:build --site-url https://ellinify.remiservices.uk
 bun run catalog:build --check
 bun run site:test
 ```
@@ -259,8 +264,8 @@ against `catalog.schema.json`, writes all copies/outputs, and produces `dist/che
 `--generated-at <RFC3339>` or `SOURCE_DATE_EPOCH` for deterministic timestamps.
 
 Source URL precedence for `catalog:build`: `--site-url` > `ELLINIFY_SITE_URL` > default
-`https://ellinify.example` (placeholder fallback for local builds; pass the production repo URL
-explicitly). (`--check` reuses existing metadata when no flag/env is given.)
+`https://ellinify.remiservices.uk` (production site). (`--check` reuses existing metadata when no
+flag/env is given.)
 `catalog:build --check` verifies generated files are up to date and lists stale files.
 
 ### 6. Hosting, publishing, and the update system
@@ -268,21 +273,20 @@ explicitly). (`--check` reuses existing metadata when no flag/env is given.)
 The app's default catalog URL is:
 
 ```
-https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json
+https://ellinify.remiservices.uk/catalog/v1/catalog.json
 ```
 
 (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`; runtime override
 `ELLINIFY_CATALOG_URL`, settings `catalog_url_override`, or CLI `--catalog-url`/`--catalog-file`).
-The v0.2.0 catalog is published live there (16,447 B, sha256
-`512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`). Publishing a new catalog
-means:
+The v0.2.0 catalog is served live there and mirrored on the GitHub `catalog` release. Publishing
+a new catalog means:
 
 1. Update the catalog sources (and `PAYLOAD_SOURCES`/`index.json` for new payloads), then
    `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`.
-2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`
-   (`--check` should pass).
-3. Upload `dist/catalog/v1/catalog.json` as the `catalog.json` asset on the `catalog` release tag
-   of `RemiZlatinis/ellinify`:
+2. Build with `SOURCE_DATE_EPOCH=... bun run catalog:build --site-url https://ellinify.remiservices.uk`
+   (`--check` should pass). Pushing to `main` rebuilds/redeploys the site catalog on Vercel.
+3. Refresh the GitHub mirror: upload `dist/catalog/v1/catalog.json` as the `catalog.json` asset on
+   the `catalog` release tag of `RemiZlatinis/ellinify`:
 
    ```bash
    gh release upload catalog dist/catalog/v1/catalog.json --clobber
@@ -299,12 +303,12 @@ partial-failure summary/retry). Choosing a different style on the game page and 
 στυλ» switches styles on top of the same pristine backup. The app itself has no binary
 auto-updater; only catalog/mod updates and style switches are handled in-app.
 
-The static website (`website/dist/`) optionally hosts `/catalog/v1/catalog.json` and local mirror
-zips `/downloads/<archive>.zip` as fallback/for direct downloads; the app and catalog do not
-depend on it. `verify_site.ts` accepts external `http(s)` payload URLs ending with `/<archive>`
-and verifies that the matching local mirror zip exists with the catalog sha256/size. Optional
-custom domain: set `ELLINIFY_SITE_URL` and rebuild site/catalog; the website source fallback
-remains a placeholder (`https://ellinify.example`) for local builds only.
+The static website (`website/dist/`) is deployed at `https://ellinify.remiservices.uk/` and serves
+`/catalog/v1/catalog.json` plus local mirror zips `/downloads/<archive>.zip` for direct downloads;
+the GitHub Release catalog is the mirror. `verify_site.ts` accepts external `http(s)` payload URLs
+ending with `/<archive>` and verifies that the matching local mirror zip exists with the catalog
+sha256/size. `ELLINIFY_SITE_URL` overrides the build-time site URL (Vercel previews use
+`VERCEL_URL`; production resolves the custom domain).
 
 - Remote catalogs must be `https://` (plain `http://127.0.0.1|localhost|::1` allowed for
   development) and may reference only `http(s)` payload URLs. `file://` payload URLs are allowed
@@ -320,8 +324,8 @@ remains a placeholder (`https://ellinify.example`) for local builds only.
 - Publish a new mod release in the independent mod repo (new tag + payload zip asset), update
   `PAYLOAD_SOURCES`/`index.json`/source mod JSON (`version`, `payload.archive`, `payload.url`,
   hashes/sizes), run `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`,
-  `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`, and republish the
-  catalog asset with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. Installed
+  `bun run catalog:build --site-url https://ellinify.remiservices.uk`, deploy the site, and
+  refresh the GitHub mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. Installed
   apps see the new mod version on next startup and show «Ενημέρωση» / «Ενημέρωση όλων».
 - Add a new payload archive name when payload bytes change (for example
   `example-game-greek-0.2.1.zip`). Remove old cached archives from `catalog/payloads/` when the
@@ -339,11 +343,11 @@ otherwise the first mod; the UI uses the first mod) and two recipe shapes:
   start with `el_overlay/`** (`install::build_recipe_plan` enforces this) and writes one
   `..\el_overlay` line into **`x64/default.archcfg`** (both TS and Rust validators require that
   path and line, `require_crlf: true`).
-  - `strategy: "append_end"` — appends the marker as the last line (used by Shadow of Mordor GOTY;
+  - `strategy: "append_end"` — appends the marker as the last line (used by Shadow of Mordor;
     enforced for that game id by the validator).
   - `strategy: "insert_after_hotchunk"` — inserts the marker after the last
     `..\hotchunk.arch06` line (used by Shadow of War; enforced for that game id).
-- **Archive compatibility:** only Shadow of Mordor GOTY with per-style
+- **Archive compatibility:** only Shadow of Mordor (all editions) with per-style
   `compat_archive_mode: { kind: "som-archive", required_payload_files: [...] }`. For `full` the
   required files are `globalresources_en.embb`, `globalresources_en.bndlxml05`, `font_latin.embb`,
   `font_latin.bndlxml05`; for `subtitles` they are
@@ -380,7 +384,7 @@ source JSON is strict (`additionalProperties: false`).
 - [ ] `payload.url` points to the immutable GitHub Release asset URL (`https://.../releases/download/vX.Y.Z/<archive>`).
 - [ ] `backup.dir` stays `_ellinify_backup` and `legacy_dirs` includes `_greek_mod_backup` (engine
       constants use these names).
-- [ ] Notes are honest: English voice stays, Steam language English, in-game confirmation pending,
+- [ ] Notes are honest: English voice stays, Steam language English, in-game confirmation stated,
       known limitations (DLC/CJK caveats) stated; Greek copy follows `docs/ux-copy.md`.
 - [ ] `bun run payloads:fetch`, `bun run payloads:verify`, `bun run catalog:validate`,
       `bun run catalog:build`, `cargo test --workspace` (catalog repo tests read the real source

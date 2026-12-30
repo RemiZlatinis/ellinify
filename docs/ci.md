@@ -23,7 +23,7 @@ does **not** execute GitHub Actions.
 | Job | Runner | What it does |
 |---|---|---|
 | `web` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `typecheck`, `test:ui`, `test:scripts`, `build:web` |
-| `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://github.com/RemiZlatinis/ellinify`, then asserts the build outputs exist, the built catalog parses, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
+| `catalog` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, `payloads:verify`, `catalog:validate`, deterministic `catalog:build` with `--site-url https://ellinify.remiservices.uk`, then asserts the build outputs exist, the built catalog parses with that `site_url`, mods are v0.2.0 with styles full/subtitles, and payload URLs are GitHub Releases assets |
 | `rust` | `ubuntu-latest`, `windows-latest` | Rust stable + rustfmt + clippy, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` |
 | `tauri` | `ubuntu-latest`, `windows-latest` | Linux apt dependencies, Bun 1.4.3, Rust stable, frozen install, `bun run build:web`, `cargo check --manifest-path src-tauri/Cargo.toml` |
 | `site` | `ubuntu-latest` | Bun 1.4.3, frozen install, `payloads:fetch`, deterministic `site:build` (also fetches payloads/builds catalog), `site:test` |
@@ -65,7 +65,7 @@ bun run build:web
 bun run payloads:fetch
 bun run payloads:verify
 bun run catalog:validate
-SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.remiservices.uk
 test -s dist/catalog/v1/catalog.json
 test -s dist/checksums.sha256
 test -s website/public/catalog/v1/catalog.json

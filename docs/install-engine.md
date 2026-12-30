@@ -213,7 +213,7 @@ no unknown fields). Example overlay manifest:
 
 - **Marker matching:** a line is the overlay marker if, after stripping trailing `\r` and
   trimming whitespace, it equals `..\el_overlay` or `../el_overlay` case-insensitively.
-- **`append_end` (Shadow of Mordor GOTY):** if exactly one marker is the last non-blank line, the
+- **`append_end` (Shadow of Mordor, all editions):** if exactly one marker is the last non-blank line, the
   file is active. Otherwise existing marker lines are stripped, and `..\el_overlay\r\n` is
   appended as the new last line (adding `\r\n` first if the file does not end in a newline; empty
   file becomes just the marker line).
@@ -318,7 +318,7 @@ manifest reads use `backup::validate_manifest` (strict entries/hashes/paths) and
 symlinked `_ellinify_backup` directory or manifest (`BACKUP_DAMAGED`); target/loose paths reject
 symlinked parents and escapes before writes.
 
-## Archive mode (Shadow of Mordor GOTY, LTAR v3)
+## Archive mode (Shadow of Mordor, all editions, LTAR v3)
 
 Archive mode is an advanced compatibility fallback for SoM only, enabled by the mod recipe:
 
@@ -431,9 +431,10 @@ stay inside the game/app directories.
 Known limitations (honest status):
 
 - Legacy archive-mode restore is **not implemented**; API returns `RESTORE_REFUSED`.
-- Archive mode supports only Shadow of Mordor GOTY's `*.arch05` layout and the four fixed target
-  files/loose paths above; Shadow of War has no archive mode.
+- Archive mode supports only Shadow of Mordor's `*.arch05` layout (all editions) and the four fixed
+  target files/loose paths above; Shadow of War has no archive mode.
 - Overlay destinations must be inside `el_overlay/`; config handling supports only
   `x64/default.archcfg` with the two strategies above.
-- No install cancel in v1; no Windows auto-elevation; no real-game in-game verification yet (tests
-  use fake game trees and synthetic LTAR archives, with the real payload files).
+- No install cancel in v1; no Windows auto-elevation; in-game confirmation verified manually on
+  real installations (tests use fake game trees and synthetic LTAR archives, with the real payload
+  files).

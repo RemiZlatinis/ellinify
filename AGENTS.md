@@ -7,8 +7,8 @@ invariants, and your workstream in §6). The plan is binding; do not improvise c
 
 **Ellinify** — «Ελληνικές μεταφράσεις για παιχνίδια PC» — an open-source desktop app
 (Windows + Linux, Tauri v2 + Rust core + React/TS) that **safely** installs and restores Greek text
-localizations for supported PC games. First games: Shadow of Mordor GOTY (Steam 241930) and Shadow of
-War (Steam 356190). Catalog is curated by the author; UI/website/catalog are Greek.
+localizations for supported PC games. First games: Shadow of Mordor (Steam 241930, all editions) and
+Shadow of War (Steam 356190, all editions). Catalog is curated by the author; UI/website/catalog are Greek.
 
 ## Read order
 
@@ -50,8 +50,8 @@ War (Steam 356190). Catalog is curated by the author; UI/website/catalog are Gre
   (core, api, cli) plus Bun tests/builds. CI compiles `src-tauri`.
 - Windows code can't run here: isolate under `#[cfg(windows)]` / injected env; keep cross-platform
   logic pure and tested.
-- Domain placeholder: `https://ellinify.example` (env overrides `ELLINIFY_CATALOG_URL`,
-  `ELLINIFY_SITE_URL`). Legacy dir env override: `ELLINIFY_LEGACY_DIR`.
+- Production site/catalog domain: `https://ellinify.remiservices.uk` (env overrides
+  `ELLINIFY_CATALOG_URL`, `ELLINIFY_SITE_URL`). Legacy dir env override: `ELLINIFY_LEGACY_DIR`.
 
 ## Commands (root)
 
@@ -111,7 +111,7 @@ bun run check                # aggregate (wired by A01)
 - Short, plain, calm sentences. No jargon; explain technical terms in plain Greek.
 - No English UI strings (file names, `Steam`, `Windows`, `Linux`, paths, versions are OK).
 - Button labels are verbs/actions: «Εγκατάσταση», «Επαναφορά», «Έλεγχος», «Δοκιμή ξανά», «Τέλος».
-- Be honest about limitations (in-game confirmation pending, English voice stays, Steam language
+- Be honest about limitations (in-game confirmation verified, English voice stays, Steam language
   English). No overclaiming.
 
 ## Testing & evidence

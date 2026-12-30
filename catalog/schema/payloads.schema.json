@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ellinify.example/schema/payloads.schema.json",
+  "$id": "https://ellinify.remiservices.uk/schema/payloads.schema.json",
   "title": "Ellinify payload index",
   "description": "Validates catalog/payloads/index.json.",
   "type": "object",

@@ -1,6 +1,7 @@
 # ADR 0002 — Manifest-driven catalog with GitHub-hosted, hashed payload zips
 
-- Status: accepted (amended 2026-12-29 for v0.2.0 mods, styles, and GitHub Releases hosting)
+- Status: accepted (amended 2026-12-29 for v0.2.0 mods, styles, and GitHub Releases hosting;
+  amended 2026-12-30 for site/catalog domain `https://ellinify.remiservices.uk`)
 - Date: 2026-12-29
 
 ## Context
@@ -34,17 +35,20 @@ mods now expose two styles (`full`, `subtitles`). The project still has no serve
   mod's `payload` to `{url, sha256, size, files[]}` using the source `payload.url` when present
   (current mods: GitHub Releases URLs), else `${site_url}/downloads/<archive>`; sets
   `generated_at` (from `--generated-at` / `SOURCE_DATE_EPOCH` else UTC now), `app_min_version`, and
-  `site_url` (`--site-url` > `ELLINIFY_SITE_URL` > default `https://ellinify.example`), then
+  `site_url` (`--site-url` > `ELLINIFY_SITE_URL` > default `https://ellinify.remiservices.uk`), then
   validates against `catalog.schema.json` and writes:
   `dist/catalog/v1/catalog.json`, local mirror zips `dist/downloads/*.zip`,
   `dist/checksums.sha256`, `website/public/catalog/v1/catalog.json`,
   `website/public/downloads/*.zip`, `website/src/generated/catalog.json`.
   `catalog:build --check` verifies outputs are current.
-- Publish the built catalog as the **`catalog.json` asset on the Ellinify `catalog` GitHub
-  Release**: `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
-  This is `DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs` (overridable by settings /
-  `ELLINIFY_CATALOG_URL` / CLI). The app checks it at startup and exposes per-game one-click
-  updates and «Ενημέρωση όλων»; installed style is preserved on update.
+- Serve the built catalog from the production static site at
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (Vercel custom domain; rebuilt on
+  deploy). This is `DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs` (overridable by
+  settings / `ELLINIFY_CATALOG_URL` / CLI). Mirror the built catalog as the **`catalog.json`
+  asset on the Ellinify `catalog` GitHub Release**:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. The app
+  checks the catalog at startup and exposes per-game one-click updates and «Ενημέρωση όλων»;
+  installed style is preserved on update.
 - The app validates the **built catalog** again in Rust (`catalog.rs`): schema version,
   `app_min_version ≤ app version`, unique ids, payload hashes/sizes/files, safe paths, style
   constraints, recipe constraints. Remote catalogs require `https://` (loopback `http://` for dev)

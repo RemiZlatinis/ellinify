@@ -199,19 +199,6 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
         <StatusPill status={installStatus}>{el.status.install[installStatus]}</StatusPill>
       </div>
 
-      <ul className="library-card__chips">
-        {game.platforms.map((platform) => (
-          <li key={`platform-${platform}`} className="library-chip">
-            {libraryCopy.platforms[platform]}
-          </li>
-        ))}
-        {game.stores.map((store) => (
-          <li key={`store-${store.store}`} className="library-chip">
-            {el.status.store[store.store]}
-          </li>
-        ))}
-      </ul>
-
       <div className="library-card__location">
         {locationStatus === "ok" && active ? (
           <>
@@ -228,7 +215,7 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
             ) : null}
           </>
         ) : locationStatus === "invalid" ? (
-          <>
+          <div className="library-card__location-copy">
             <p className="library-card__path-line">{libraryCopy.invalidFolder}</p>
             <p className="library-card__helper">{libraryCopy.invalidFolderHelper}</p>
             {active ? (
@@ -236,12 +223,12 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
                 <CodeText>{active.path}</CodeText>
               </div>
             ) : null}
-          </>
+          </div>
         ) : (
-          <>
+          <div className="library-card__location-copy">
             <p className="library-card__path-line">{libraryCopy.noFolder}</p>
             <p className="library-card__helper">{libraryCopy.noFolderHelper}</p>
-          </>
+          </div>
         )}
 
         {installStatus === "unsupported" ? (
@@ -332,55 +319,71 @@ export function GameCard({ game, onOpenGame }: GameCardProps) {
         </div>
       ) : null}
 
-      <div className="library-card__actions">
-        {installStatus === "update_available" && locationStatus === "ok" ? (
-          <>
+      <div className="library-card__footer">
+        <ul className="library-card__chips">
+          {game.platforms.map((platform) => (
+            <li key={`platform-${platform}`} className="library-chip">
+              {libraryCopy.platforms[platform]}
+            </li>
+          ))}
+          {game.stores.map((store) => (
+            <li key={`store-${store.store}`} className="library-chip">
+              {el.status.store[store.store]}
+            </li>
+          ))}
+        </ul>
+
+        <div className="library-card__actions">
+          {installStatus === "update_available" && locationStatus === "ok" ? (
+            <>
+              <Button
+                variant="primary"
+                icon={<Download size={16} />}
+                loading={updateLoading}
+                disabled={busy && !updateLoading}
+                onClick={() => void handleUpdate()}
+              >
+                {updateLoading ? libraryCopy.updating : el.common.update}
+              </Button>
+              <Button variant="secondary" onClick={() => onOpenGame(game.id)}>
+                {libraryCopy.manage}
+              </Button>
+            </>
+          ) : installStatus === "unsupported" ? (
+            <Button variant="primary" disabled>
+              {primaryAction.label}
+            </Button>
+          ) : locationStatus !== "ok" ? (
             <Button
               variant="primary"
-              icon={<Download size={16} />}
-              loading={updateLoading}
-              disabled={busy && !updateLoading}
-              onClick={() => void handleUpdate()}
+              icon={<FolderOpen size={16} />}
+              loading={chooseLoading}
+              disabled={chooseDisabled}
+              onClick={() => void handleChooseFolder()}
             >
-              {updateLoading ? libraryCopy.updating : el.common.update}
+              {el.common.chooseFolder}
             </Button>
-            <Button variant="secondary" onClick={() => onOpenGame(game.id)}>
-              {libraryCopy.manage}
+          ) : (
+            <Button variant="primary" onClick={() => onOpenGame(game.id)}>
+              {primaryAction.label}
             </Button>
-          </>
-        ) : installStatus === "unsupported" ? (
-          <Button variant="primary" disabled>
-            {primaryAction.label}
-          </Button>
-        ) : locationStatus !== "ok" ? (
+          )}
           <Button
-            variant="primary"
-            icon={<FolderOpen size={16} />}
-            loading={chooseLoading}
-            disabled={chooseDisabled}
-            onClick={() => void handleChooseFolder()}
+            variant="ghost"
+            size="sm"
+            icon={<RefreshCw size={15} />}
+            loading={refreshingDetection}
+            disabled={busy && !refreshingDetection}
+            onClick={() => void handleRefresh()}
           >
-            {el.common.chooseFolder}
+            {refreshingDetection ? libraryCopy.refreshingDetection : el.common.checkAgain}
           </Button>
-        ) : (
-          <Button variant="primary" onClick={() => onOpenGame(game.id)}>
-            {primaryAction.label}
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          icon={<RefreshCw size={16} />}
-          loading={refreshingDetection}
-          disabled={busy && !refreshingDetection}
-          onClick={() => void handleRefresh()}
-        >
-          {refreshingDetection ? libraryCopy.refreshingDetection : el.common.checkAgain}
-        </Button>
-        {locationStatus !== "ok" ? (
-          <Button variant="ghost" size="sm" onClick={() => onOpenGame(game.id)}>
-            {libraryCopy.details}
-          </Button>
-        ) : null}
+          {locationStatus !== "ok" ? (
+            <Button variant="ghost" size="sm" onClick={() => onOpenGame(game.id)}>
+              {libraryCopy.details}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </Card>
   );

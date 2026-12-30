@@ -11,7 +11,7 @@ import { ROUTES } from "../content/site";
 const games = getGames();
 const copy = GAMES_PAGE_COPY;
 const pageDescription =
-  "Παιχνίδια με ελληνική μετάφραση κειμένων στο Ellinify: Shadow of Mordor GOTY και Shadow of War. Πλατφόρμες, έκδοση, περιορισμοί και τι αλλάζει σε κάθε παιχνίδι.";
+  "Παιχνίδια με ελληνική μετάφραση κειμένων στο Ellinify: Shadow of Mordor και Shadow of War, για όλες τις εκδόσεις τους. Πλατφόρμες, έκδοση, περιορισμοί και τι αλλάζει σε κάθε παιχνίδι.";
 ---
 
 <BaseLayout title={copy.title} description={pageDescription}>
@@ -54,6 +54,46 @@ const pageDescription =
             </header>
 
             <div class="game-body">
+              <aside class="game-aside" aria-label={`Στοιχεία και λήψη για ${game.titleEl}`}>
+                <div class="game-aside-inner">
+                  <dl class="game-facts">
+                    <div>
+                      <dt>{copy.labels.platforms}</dt>
+                      <dd>{game.platformLabels.join(", ")}</dd>
+                    </div>
+                    <div>
+                      <dt>{copy.labels.store}</dt>
+                      <dd>
+                        {game.storeLabel}
+                        {game.storeAppId && ` (${game.storeAppId})`}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{copy.labels.version}</dt>
+                      <dd>{game.modVersion}</dd>
+                    </div>
+                    <div>
+                      <dt>{copy.labels.releaseDate}</dt>
+                      <dd>{game.releasedLabel}</dd>
+                    </div>
+                    <div>
+                      <dt>{copy.labels.size}</dt>
+                      <dd>{game.sizeLabel}</dd>
+                    </div>
+                  </dl>
+
+                  <div class="game-cta">
+                    <h3>{copy.labels.appCta}</h3>
+                    <p>{copy.appCtaBody}</p>
+                    <DownloadButtons size="sm" />
+                    <p class="game-cta-note">
+                      <Icon name="lock" size={14} />
+                      {copy.noGameFiles}
+                    </p>
+                  </div>
+                </div>
+              </aside>
+
               <div class="game-main">
                 <section class="game-block" aria-labelledby={`${game.id}-includes`}>
                   <h3 id={`${game.id}-includes`}>{copy.labels.includes}</h3>
@@ -140,44 +180,6 @@ const pageDescription =
                   ))}
                 </details>
               </div>
-
-              <aside class="game-aside" aria-label={`Στοιχεία και λήψη για ${game.titleEl}`}>
-                <dl class="game-facts">
-                  <div>
-                    <dt>{copy.labels.platforms}</dt>
-                    <dd>{game.platformLabels.join(", ")}</dd>
-                  </div>
-                  <div>
-                    <dt>{copy.labels.store}</dt>
-                    <dd>
-                      {game.storeLabel}
-                      {game.storeAppId && ` (${game.storeAppId})`}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{copy.labels.version}</dt>
-                    <dd>{game.modVersion}</dd>
-                  </div>
-                  <div>
-                    <dt>{copy.labels.releaseDate}</dt>
-                    <dd>{game.releasedLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>{copy.labels.size}</dt>
-                    <dd>{game.sizeLabel}</dd>
-                  </div>
-                </dl>
-
-                <div class="game-cta">
-                  <h3>{copy.labels.appCta}</h3>
-                  <p>{copy.appCtaBody}</p>
-                  <DownloadButtons size="sm" />
-                  <p class="game-cta-note">
-                    <Icon name="lock" size={14} />
-                    {copy.noGameFiles}
-                  </p>
-                </div>
-              </aside>
             </div>
           </article>
         ))
@@ -253,15 +255,15 @@ const pageDescription =
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    overflow: hidden;
   }
 
   .game-banner {
+    width: 100%;
     aspect-ratio: 12 / 5;
-    max-height: 380px;
     overflow: hidden;
     background: #050c0f;
     border-bottom: 1px solid var(--color-border);
+    border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
   }
 
   .game-banner img {
@@ -521,12 +523,16 @@ const pageDescription =
   }
 
   .game-aside {
+    min-width: 0;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .game-aside-inner {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    padding: clamp(1.5rem, 3vw, 2.25rem);
-    background: var(--color-bg);
-    border-top: 1px solid var(--color-border);
   }
 
   .game-facts {
@@ -556,7 +562,7 @@ const pageDescription =
   }
 
   .game-facts dd {
-    margin: 0;
+    margin: 0 0 0 auto;
     color: var(--color-text);
     font-size: 0.9rem;
     font-weight: 600;
@@ -628,9 +634,24 @@ const pageDescription =
       grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 0.85fr);
     }
 
+    .game-main {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
     .game-aside {
-      border-top: 0;
+      grid-column: 2;
+      grid-row: 1;
+      border-bottom: 0;
       border-left: 1px solid var(--color-border);
+      border-radius: 0 0 calc(var(--radius-card) - 1px) 0;
+    }
+  }
+
+  @media (min-width: 900px) and (min-height: 720px) {
+    .game-aside-inner {
+      position: sticky;
+      top: 5.5rem;
     }
   }
 </style>

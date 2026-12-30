@@ -52,7 +52,7 @@ jobs:
       - name: Validate catalog sources
         run: bun run catalog:validate
       - name: Build catalog
-        run: SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+        run: SOURCE_DATE_EPOCH=1798416000 bun run catalog:build --site-url https://ellinify.remiservices.uk
       - name: Verify catalog build outputs
         shell: bash
         run: |
@@ -77,7 +77,7 @@ jobs:
           done
           bun -e '
           const catalog = await Bun.file("dist/catalog/v1/catalog.json").json();
-          if (catalog.site_url !== "https://github.com/RemiZlatinis/ellinify") {
+          if (catalog.site_url !== "https://ellinify.remiservices.uk") {
             console.error("Unexpected site_url in built catalog:", catalog.site_url);
             process.exit(1);
           }

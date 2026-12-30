@@ -22,87 +22,90 @@ export function ModCard({ mod }: ModCardProps) {
 
   return (
     <Card role="region" aria-label={el.a11y.modCard} className="game-mod">
-      <div className="game-mod__header">
-        <h2>{mod.nameEl}</h2>
-        <StatusPill status={installState.status}>
-          {el.status.install[installState.status]}
-        </StatusPill>
-      </div>
-
-      <dl className="game-facts">
-        <div className="game-facts__row">
-          <dt>{el.common.version}</dt>
-          <dd>{mod.version}</dd>
+      <header className="game-mod__header">
+        <div className="game-mod__title">
+          <h2>{mod.nameEl}</h2>
+          <p className="game-mod__summary">{mod.summaryEl}</p>
         </div>
-        <div className="game-facts__row">
-          <dt>{el.common.releaseDate}</dt>
-          <dd>{formatDate(mod.releasedAt)}</dd>
-        </div>
-        <div className="game-facts__row">
-          <dt>{el.common.size}</dt>
-          <dd>{formatBytes(mod.sizeBytes)}</dd>
-        </div>
-      </dl>
+        <StatusPill status={installState.status}>{el.status.install[installState.status]}</StatusPill>
+      </header>
 
-      <p className="game-mod__summary">{mod.summaryEl}</p>
-
-      {showInstalledInfo && (
-        <section className="game-installed" aria-label={gameCopy.mod.installedVersion}>
+      <div className="game-mod__grid">
+        <div className="game-mod__meta">
           <dl className="game-facts">
             <div className="game-facts__row">
-              <dt>{gameCopy.mod.installedVersion}</dt>
-              <dd>{installState.installedVersion}</dd>
+              <dt>{el.common.version}</dt>
+              <dd>{mod.version}</dd>
             </div>
             <div className="game-facts__row">
-              <dt>{gameCopy.mod.mode}</dt>
-              <dd>{installState.mode ? el.status.mode[installState.mode] : "—"}</dd>
+              <dt>{el.common.releaseDate}</dt>
+              <dd>{formatDate(mod.releasedAt)}</dd>
             </div>
-            {installedStyleName !== null ? (
-              <div className="game-facts__row">
-                <dt>{gameCopy.mod.style}</dt>
-                <dd>{installedStyleName}</dd>
-              </div>
-            ) : null}
             <div className="game-facts__row">
-              <dt>{gameCopy.mod.installedAt}</dt>
-              <dd>{formatDateTime(installState.installedAt)}</dd>
+              <dt>{el.common.size}</dt>
+              <dd>{formatBytes(mod.sizeBytes)}</dd>
             </div>
           </dl>
-        </section>
-      )}
 
-      {mod.notesEl.length > 0 && (
-        <section className="game-mod__section">
-          <h3>{el.common.notes}</h3>
-          <ul className="game-mod__list">
-            {mod.notesEl.map((note) => (
-              <li key={note}>{note}</li>
+          {showInstalledInfo && (
+            <section className="game-installed" aria-label={gameCopy.mod.installedVersion}>
+              <dl className="game-facts">
+                <div className="game-facts__row">
+                  <dt>{gameCopy.mod.installedVersion}</dt>
+                  <dd>{installState.installedVersion}</dd>
+                </div>
+                <div className="game-facts__row">
+                  <dt>{gameCopy.mod.mode}</dt>
+                  <dd>{installState.mode ? el.status.mode[installState.mode] : "—"}</dd>
+                </div>
+                {installedStyleName !== null ? (
+                  <div className="game-facts__row">
+                    <dt>{gameCopy.mod.style}</dt>
+                    <dd>{installedStyleName}</dd>
+                  </div>
+                ) : null}
+                <div className="game-facts__row">
+                  <dt>{gameCopy.mod.installedAt}</dt>
+                  <dd>{formatDateTime(installState.installedAt)}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+        </div>
+
+        {mod.notesEl.length > 0 && (
+          <section className="game-mod__section game-mod__notes">
+            <h3>{el.common.notes}</h3>
+            <ul className="game-mod__list">
+              {mod.notesEl.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {mod.changelogEl.length > 0 && (
+          <section className="game-mod__section game-mod__changelog">
+            <h3>{el.common.changelog}</h3>
+            {mod.changelogEl.map((entry) => (
+              <div key={`${entry.version}-${entry.date}`} className="game-changelog__entry">
+                <h4>
+                  {gameCopy.mod.changelogEntry
+                    .replace("{{version}}", entry.version)
+                    .replace("{{date}}", formatDate(entry.date))}
+                </h4>
+                {entry.itemsEl.length > 0 && (
+                  <ul className="game-mod__list">
+                    {entry.itemsEl.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ))}
-          </ul>
-        </section>
-      )}
-
-      {mod.changelogEl.length > 0 && (
-        <section className="game-mod__section">
-          <h3>{el.common.changelog}</h3>
-          {mod.changelogEl.map((entry) => (
-            <div key={`${entry.version}-${entry.date}`} className="game-changelog__entry">
-              <h4>
-                {gameCopy.mod.changelogEntry
-                  .replace("{{version}}", entry.version)
-                  .replace("{{date}}", formatDate(entry.date))}
-              </h4>
-              {entry.itemsEl.length > 0 && (
-                <ul className="game-mod__list">
-                  {entry.itemsEl.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
+          </section>
+        )}
+      </div>
     </Card>
   );
 }

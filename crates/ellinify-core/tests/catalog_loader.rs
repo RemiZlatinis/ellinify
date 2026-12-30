@@ -172,7 +172,7 @@ fn valid_catalog() -> Value {
         "games": [
             game(
                 "shadow-of-mordor-goty",
-                "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
+                "Middle-earth™: Shadow of Mordor™",
                 som_mod()
             )
         ]

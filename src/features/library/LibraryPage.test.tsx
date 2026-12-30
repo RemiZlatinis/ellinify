@@ -101,7 +101,7 @@ describe("LibraryPage loading and catalog states", () => {
     const somCard = await findCard(/Shadow of Mordor/);
     expect(within(somCard).getByRole("heading", { level: 2, name: /Shadow of Mordor/ })).toBeInTheDocument();
     expect(
-      within(somCard).getByText("Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam)."),
+      within(somCard).getByText("Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam)."),
     ).toBeInTheDocument();
     expect(within(somCard).getByText("Windows")).toBeInTheDocument();
     expect(within(somCard).getByText("Linux")).toBeInTheDocument();

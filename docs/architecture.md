@@ -105,7 +105,7 @@ payloads. See the ADRs in [`docs/adr/`](adr/) for the decisions behind this shap
 - `messages_el.rs` — Greek messages for errors, progress phases, statuses, check labels, restore
   outcomes.
 - `service.rs` — `AppService`: catalog target resolution (explicit local file/URL > settings
-  override > `ELLINIFY_CATALOG_URL` > default GitHub Releases catalog URL), remote
+  override > `ELLINIFY_CATALOG_URL` > default site catalog URL), remote
   fetch/cache-first loading, state assembly (catalog + detection + install state incl.
   `installedStyle` and `styles`), `set_manual_game_dir`, `install_mod` /
   `install_mod_with_style` with progress callback, `restore_mod`, `check_mod`, `open_known_path`.
@@ -153,8 +153,8 @@ crate is built/checked only in CI and the release workflow; see [`ci.md`](ci.md)
 
 Astro static site (`output: "static"`, trailing slashes, directory build) with routes `/`,
 `/games/`, `/safety/`, `/requests/`, `/credits/`, `/404`. `src/config.ts` holds `SITE_URL`
-(`ELLINIFY_SITE_URL`; local placeholder fallback `https://ellinify.example`, optional custom
-domain — the app catalog and AppImage live on GitHub Releases),
+(`ELLINIFY_SITE_URL`; production default `https://ellinify.remiservices.uk`, Vercel custom
+domain; app catalog is served from there; AppImage lives on GitHub Releases),
 `GITHUB_URL` (`https://github.com/RemiZlatinis/ellinify`), download URLs (`LINUX_DOWNLOAD_URL`
 → `Ellinify_0.1.0_amd64.AppImage`; `WINDOWS_DOWNLOAD_URL` → releases page until a Windows asset
 exists); game mod credits link to the two mod repositories; `src/content/*` holds Greek content
@@ -196,11 +196,12 @@ zips from the catalog pipeline.
    validates sources + payload zips; `build.ts` resolves payload URLs (source `payload.url` when
    present, else `${site_url}/downloads/<archive>`), emits `dist/catalog/v1/catalog.json`, copies
    payloads to `dist/downloads/` and website mirror dirs, writes `dist/checksums.sha256`
-   deterministically. The built catalog is published as the `catalog` release asset at
-   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` (live v0.2.0
-   asset, 16,447 B, sha256
-   `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`); update it after catalog
-   changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+   deterministically. The built catalog is served at
+   `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (app default) and mirrored as the
+   `catalog` release asset at
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; update the
+   mirror after catalog changes with
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 
 Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
 [`contracts.md`](contracts.md). Catalog pipeline: [`catalog-authoring.md`](catalog-authoring.md).
@@ -221,9 +222,10 @@ Detailed engine semantics: [`install-engine.md`](install-engine.md). Contracts:
   (coordinator upload). Windows NSIS and `.deb`/`.rpm` bundles were not built locally.
 - **Website:** `site:build` runs `payloads:fetch` + `catalog:build` then `astro build` →
   `website/dist/` (static HTML, hashed `_astro/` assets/fonts, `catalog/v1/catalog.json`, local
-  `downloads/*.zip` mirror, `brand/`). The app default catalog is the GitHub Release asset; the
-  website is an optional mirror/landing site (custom domain via `ELLINIFY_SITE_URL`). Hosting is
-  static (Caddy/nginx/Cloudflare Pages/GitHub Pages); see [`website-deploy.md`](website-deploy.md).
+  `downloads/*.zip` mirror, `brand/`). The production site at `https://ellinify.remiservices.uk`
+  (Vercel) is the canonical landing page/catalog host (`ELLINIFY_SITE_URL` overrides build URL);
+  the GitHub `catalog` Release asset is a mirror. Hosting is static; see
+  [`website-deploy.md`](website-deploy.md).
 - **CI:** jobs `web`, `catalog`, `rust` (Linux/Windows), `tauri` (Linux/Windows), `site`; details
   in [`ci.md`](ci.md) and [`release.md`](release.md).
 

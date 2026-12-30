@@ -66,7 +66,7 @@ fn schemas_are_draft_2020_12_and_strict() {
         assert!(schema["$id"]
             .as_str()
             .unwrap()
-            .starts_with("https://ellinify.example/schema/"));
+            .starts_with("https://ellinify.remiservices.uk/schema/"));
         assert!(schema.get("$defs").is_some(), "{name} must define $defs");
         assert_strict_objects(&schema, name);
     }

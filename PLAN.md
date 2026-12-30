@@ -15,8 +15,8 @@
 Open-source desktop app (Windows + Linux) that installs and manages **Greek text localizations**
 for supported PC games. First supported games:
 
-- **Middle-earth: Shadow of Mordor — Game of the Year Edition** (Steam app `241930`, game id `shadow-of-mordor-goty`)
-- **Middle-earth: Shadow of War** (Steam app `356190`, game id `shadow-of-war`)
+- **Middle-earth: Shadow of Mordor** (Steam app `241930`, game id `shadow-of-mordor-goty`) — all editions
+- **Middle-earth: Shadow of War** (Steam app `356190`, game id `shadow-of-war`) — all editions
 
 ### Audience & positioning
 
@@ -120,7 +120,7 @@ Use prompts like:
   - research: `research/installer.md`, `research/sow-installer.md`, `research/ltar05.md`, `research/goty-overlay-guide.md`
 - Fake game fixtures only. **Never touch a real Steam/game folder** even if found.
 - Network: crates.io / npm / GitHub reachable. Keep runtime network use limited to catalog + payloads.
-- Domain is not chosen yet: use placeholder `https://ellinify.example` everywhere, overridable via
+- Production site/catalog domain: `https://ellinify.remiservices.uk`, overridable via
   `ELLINIFY_CATALOG_URL` / `ELLINIFY_SITE_URL`. Document operator TODOs (`docs/release.md`).
 
 ---
@@ -192,7 +192,7 @@ Use prompts like:
 
 - `ellinify-core`: pure engine, no Tauri, no async runtime. Modules per §6 ownership.
   - `config.rs`: constants — `APP_NAME="Ellinify"`, `SUBTITLE_EL="Ελληνικές μεταφράσεις για παιχνίδια PC"`,
-    `DEFAULT_CATALOG_URL="https://ellinify.example/catalog/v1/catalog.json"`,
+    `DEFAULT_CATALOG_URL="https://ellinify.remiservices.uk/catalog/v1/catalog.json"`,
     `BACKUP_DIR="_ellinify_backup"`, `LEGACY_BACKUP_DIR="_greek_mod_backup"`, `OVERLAY_DIR="el_overlay"`,
     `ARCHCFG_REL="x64/default.archcfg"`, `OVERLAY_LINE="..\\el_overlay"`, `LEGACY_DIRS`.
 - `ellinify-api`: app-facing sync service + serde DTOs (camelCase) + Greek message bundle +
@@ -204,16 +204,18 @@ Use prompts like:
 ### 4.4 Catalog contract (binding)
 
 **Game id / mod id:** `shadow-of-mordor-goty`, `shadow-of-war`; mod `greek-el` v`0.1.0`.
+(Game ids are stable internal identifiers; display titles and mod copy must stay edition-neutral and
+cover every edition of each supported game.)
 
 `catalog/games/<id>.json` (source):
 ```json
 {
   "schema_version": 1,
   "id": "shadow-of-mordor-goty",
-  "title": "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
-  "title_el": "Middle-earth: Shadow of Mordor — Game of the Year Edition",
-  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam).",
-  "stores": [{ "store": "steam", "app_id": "241930", "steam_dir_hints": ["ShadowOfMordor"] }],
+  "title": "Middle-earth™: Shadow of Mordor™",
+  "title_el": "Middle-earth: Shadow of Mordor",
+  "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).",
+  "stores": [{ "store": "steam", "app_id": "241930", "steam_dir_hints": ["ShadowOfMordor", "Shadow of Mordor"] }],
   "platforms": ["windows", "linux"],
   "validation": {
     "strong_markers": ["x64/default.archcfg", "x64/ShadowOfMordor.exe", "ShadowOfMordor.exe"],
@@ -274,12 +276,12 @@ SoW differences: payload `["shadow-of-war-greek", "shadow-of-war-greek-0.1.0.zip
   "schema_version": 1,
   "generated_at": "2026-12-29T00:00:00Z",
   "app_min_version": "0.1.0",
-  "site_url": "https://ellinify.example",
+  "site_url": "https://ellinify.remiservices.uk",
   "games": [
     { ...game fields..., "mods": [
       { ...mod fields...,
         "payload": {
-          "url": "https://ellinify.example/downloads/shadow-of-mordor-greek-0.1.0.zip",
+          "url": "https://ellinify.remiservices.uk/downloads/shadow-of-mordor-greek-0.1.0.zip",
           "sha256": "<64 hex>", "size": 123,
           "files": [{ "name": "globalresources_en.embb", "sha256": "<64 hex>", "size": 3951288 }]
         } }
@@ -299,7 +301,7 @@ SoW differences: payload `["shadow-of-war-greek", "shadow-of-war-greek-0.1.0.zip
 ]}
 ```
 - Payload URLs: absolute `${site_url}/downloads/${archive}`. Site URL precedence:
-  `--site-url` > env `ELLINIFY_SITE_URL` > `https://ellinify.example`.
+  `--site-url` > env `ELLINIFY_SITE_URL` > `https://ellinify.remiservices.uk`.
 - Loader security: remote catalogs (`http(s)`) may only use `http(s)` payload URLs; `file://` payload
   URLs are allowed only when catalog came from a local file / CLI flag (dev/tests). Remote catalog
   URL must be `https://` except `http://127.0.0.1|localhost` (dev/tests).
@@ -725,7 +727,7 @@ and PLAN §3–§5 first. "Tests" means committed automated tests that pass.
     strings, all translated; 69 Greek letters + 3 Hebrew chars added to 3 fonts; etc. SoW: 68,547
     keys, 59,968 unique non-empty strings; 5 fonts; 12 CJK chars only in 4 native-language-name
     labels caveat). Accurate Greek notes: Steam language English, audio stays English, in-game
-    confirmation pending? include honest note if appropriate (catalog `notes_el`).
+    confirmation verified by the author; include honest note if appropriate (catalog `notes_el`).
   - `catalog/credits/shadow-of-mordor-goty.md`, `shadow-of-war.md`: adapted from legacy CREDITS
     (disclaimers, font donors DejaVu/Bitstream Vera, Korean fan patch base, Persian/Thai/Vietnamese
     references as in legacy, translators credits, MIT installer/tools).
@@ -1259,11 +1261,12 @@ Commands (run in repo root unless noted; `PATH="$HOME/.cargo/bin:$PATH"`):
 
 ## 9. Risks & operator TODOs (documented, not blockers)
 
-- **Real domain / catalog URL:** placeholder `https://ellinify.example` and GitHub
-  `https://github.com/ellinify/ellinify`; operator replaces in `config.rs`/`website/src/config.ts`
-  and rebuilds catalog/site. `ELLINIFY_CATALOG_URL` env overrides at runtime.
-- **In-game confirmation pending** for both legacy localizations (per legacy STATUS). Catalog notes
-  and website must not overclaim; mark status honestly.
+- **Catalog/site domain:** production `https://ellinify.remiservices.uk` (Vercel static site +
+  catalog, `DEFAULT_SITE_URL`/`DEFAULT_CATALOG_URL`); `ELLINIFY_CATALOG_URL` overrides at runtime
+  and `ELLINIFY_SITE_URL` at build time. GitHub catalog release asset is kept as a mirror;
+  repository links use `https://github.com/RemiZlatinis/ellinify`.
+- **In-game confirmation verified** for the localizations (manually tested in game by the author).
+  Catalog notes and website state this positively; do not overclaim beyond what was tested.
 - **Tauri compile / Windows runtime** unverified locally → CI workflows + careful review; A28
   explicitly audits for compile pitfalls.
 - **App elevation:** Windows default Steam path write error surfaces `GAME_DIR_NOT_WRITABLE` with

@@ -86,6 +86,7 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
       name="preview"
       rows="10"
       readonly
+      placeholder="Η προεπισκόπηση του αιτήματος θα εμφανιστεί εδώ."
       data-request-preview></textarea>
   </div>
 
@@ -357,11 +358,14 @@ const templateIssueUrl = buildIssueTemplateUrl({ githubUrl: GITHUB_URL });
   }
 
   .request-status {
-    min-height: 1.4rem;
     margin: 0;
     color: var(--color-accent-text);
     font-size: 0.92rem;
     font-weight: 500;
+  }
+
+  .request-status:empty {
+    display: none;
   }
 
   .request-privacy {

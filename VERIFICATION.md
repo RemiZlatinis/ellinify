@@ -107,16 +107,16 @@ re-run passed 21/21.
   (~86.24 MiB), SHA-256
   `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc symbol
   `GLIBC_2.39`. `release/SHA256SUMS` holds the checksum. Build commands:
-  `bun run payloads:fetch`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
+  `bun run payloads:fetch`, `bun run catalog:build --site-url https://ellinify.remiservices.uk`,
   `bun run tauri build --bundles appimage`. Unsigned.
 - **GitHub release asset URL:**
   `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage`
   (uploaded by coordinator right after this commit; HEAD returned 404 at evidence time).
-- **Catalog published live:**
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` — `16,447` B,
-  SHA-256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`, byte-identical to
-  local `dist/catalog/v1/catalog.json`. Repo, mod repos and `v0.2.0` mod releases are live under
-  `RemiZlatinis`.
+- **Catalog published live:** `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (served
+  by the Vercel site; deterministic build via `SOURCE_DATE_EPOCH`). GitHub mirror:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` (refresh after
+  catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`).
+  Repo, mod repos and `v0.2.0` mod releases are live under `RemiZlatinis`.
 - **Native Xvfb smoke test:** AppImage ran under Xvfb with `libfuse2t64` (FUSE) and an isolated
   fake HOME (`/tmp/opencode/nativehome`, two fake Steam games); it fetched the live GitHub catalog,
   detected both games, showed badge `2` / «Διαθέσιμες ενημερώσεις: 2» / «Ενημέρωση όλων» after
@@ -133,10 +133,10 @@ re-run passed 21/21.
   dependencies installed in this container); the Linux AppImage was built and exercised natively
   under Xvfb with the live catalog. CI's `tauri` job still has not run on GitHub. No `.deb`/`.rpm`
   or Windows NSIS bundle was built locally.
-- **Hosted catalog asset is published live.** The app default catalog URL
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` was fetched
-  and hash-verified against the local build (`16,447` B,
-  `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`). The v0.1.0 AppImage release
+- **Hosted catalog is published live.** The app default catalog URL is
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (served by the Vercel deployment;
+  GitHub `catalog` release asset is kept as a mirror). Local deterministic builds fix
+  `generated_at` via `SOURCE_DATE_EPOCH`; Vercel uses its deploy time. The v0.1.0 AppImage release
   asset upload is performed by the coordinator after this commit.
 - **Windows not executed.** Registry/Steam detection, path handling, NSIS install, and
   UAC/admin-hint behavior are covered by injected unit tests, static review, and CI config only.
@@ -150,9 +150,10 @@ re-run passed 21/21.
 - **Parity harness needs the independent mod repo checkouts + Python 3** (available locally;
   override with `ELLINIFY_SOM_MOD_DIR`/`ELLINIFY_SOW_MOD_DIR`); it does not run in CI. Justified
   differences documented in `docs/parity-report.md`.
-- **Optional website domain:** website falls back to `https://ellinify.example` for local builds;
-  set `ELLINIFY_SITE_URL` if hosting the optional static site on a custom domain. Repository and
-  issue-template URLs already use `https://github.com/RemiZlatinis/ellinify`.
+- **Website/catalog domain:** production `https://ellinify.remiservices.uk` (Vercel custom
+  domain); `website/src/config.ts`, catalog build default, schema `$id` and app
+  `DEFAULT_CATALOG_URL` use it; `ELLINIFY_SITE_URL` overrides at build time. Repository and
+  issue-template URLs use `https://github.com/RemiZlatinis/ellinify`.
 - **Not implemented in v1 (by design):** GOG/Epic/Heroic detection (GOG reserved type; manual
   folder works), legacy archive-mode restore (`RESTORE_REFUSED`; overlay legacy restore works),
   binary app auto-updater (in-app catalog/translation updates and style switching work; app
@@ -170,9 +171,10 @@ re-run passed 21/21.
    catalog/site copy honestly afterwards.
 4. **GitHub settings:** Actions `GITHUB_TOKEN` needs `contents: write` for release uploads; create
    the `game-request` label; keep blank issues enabled.
-5. **Optional website custom domain / site deployment:** set `ELLINIFY_SITE_URL` and rebuild
-   site/catalog if using a custom domain; static hosting is optional (app catalog is on GitHub
-   Releases).
+5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
+   domain); redeploy after the domain change so canonical/robots/catalog `site_url` use it
+   instead of `https://ellinify.vercel.app`. Keep the GitHub `catalog` release mirror updated
+   with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 6. **Run CI/release on GitHub:** Tauri compile on Linux/Windows, bundle build, review draft
    release and `SHA256SUMS.txt`, publish manually.
 

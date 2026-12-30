@@ -8,6 +8,7 @@ export const manageCopy = {
   modeLabel: "Λειτουργία",
   styleLabel: "Στυλ",
   checkHeading: "Έλεγχος εγκατάστασης",
+  checkDetailsLabel: "Αναλυτικά αποτελέσματα",
   checkHint: "Κάνε έλεγχο.",
   checkBusy: "Έλεγχος…",
   checkAllOk: "Όλα εντάξει.",

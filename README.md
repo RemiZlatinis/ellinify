@@ -7,9 +7,9 @@
 εύκολα. Φτιάχνει αντίγραφο ασφαλείας πριν αγγίξει οποιοδήποτε αρχείο, ελέγχει όλα τα αρχεία με
 SHA-256 και επαναφέρει τα αρχεία του παιχνιδιού όπως ήταν.
 
-- **Παιχνίδια (v1):** Middle-earth: Shadow of Mordor — Game of the Year Edition (Steam 241930) και
-  Middle-earth: Shadow of War (Steam 356190). Η αγγλική φωνή παραμένει αγγλική· αλλάζει μόνο το
-  κείμενο.
+- **Παιχνίδια (v1):** Middle-earth: Shadow of Mordor (Steam 241930) και
+  Middle-earth: Shadow of War (Steam 356190), για όλες τις εκδόσεις τους. Η αγγλική φωνή παραμένει
+  αγγλική· αλλάζει μόνο το κείμενο.
 - **Δύο στυλ μετάφρασης (mods v0.2.0):** «Πλήρη ελληνικά» (`full`) ή «Μόνο υπότιτλοι & διάλογοι»
   (`subtitles`, μενού/HUD μένουν αγγλικά). Αλλάζεις στυλ όποτε θέλεις χωρίς επαναφορά.
 - **Ανεξάρτητα mod repos:** οι μεταφράσεις και οι οδηγίες εγκατάστασης ζουν στα
@@ -20,9 +20,9 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 - **Κατάλογος v0.2.0:** επιμελημένος από τον δημιουργό του έργου, με δύο στυλ ανά παιχνίδι. Το app
   ενημερώνει τον κατάλογο στην εκκίνηση, δείχνει «Ενημέρωση διαθέσιμη» ανά παιχνίδι, «Ενημέρωση
   όλων» για όλα μαζί, και αλλάζει στυλ με ένα κλικ. Το app δεν έχει δικό του auto-updater· οι
-  ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από το
-  δημοσιευμένο GitHub Release asset
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
+  ενημερώσεις αφορούν μεταφράσεις/κατάλογο. Ο προεπιλεγμένος κατάλογος φορτώνεται από τον
+  ιστότοπο `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (καθρέφτης στο GitHub
+  Release asset `catalog/catalog.json`).
 - **Ασφάλεια:** αντίγραφο ασφαλείας + αρχείο καταγραφής πριν από κάθε αλλαγή, ατομικές εγγραφές,
   επαναφορά byte-προς-byte όταν το αρχείο ρυθμίσεων δεν έχει αλλαχθεί, μερική επαναφορά που
   κρατάει αλλαγές άλλων και αρνείται κατεστραμμένα αντίγραφα.
@@ -36,7 +36,7 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
 > **Κατάσταση:** η εφαρμογή, ο κατάλογος v0.2.0 και ο ιστότοπος έχουν υλοποιηθεί και ελεγχθεί με
 > αυτόματα τεστ και με πραγματικά αρχεία μετάφρασης πάνω σε **προσομοιωμένους φακέλους παιχνιδιού**
 > (fixtures). Υπάρχει Linux AppImage (unsigned) που δοκιμάστηκε natively με τον ζωντανό κατάλογο.
-> Δεν έχει επιβεβαιωθεί ακόμη μέσα στα πραγματικά παιχνίδια. Δες
+> Η μετάφραση έχει επιβεβαιωθεί μέσα στα πραγματικά παιχνίδια. Δες
 > [Project status](#project-status) και [Λήψεις](#λήψεις) παρακάτω.
 
 ---
@@ -52,9 +52,10 @@ SHA-256 και επαναφέρει τα αρχεία του παιχνιδιο�
   κατάλογο.
 - **Windows installer:** δεν έχει κυκλοφορήσει ακόμη· η σελίδα
   [Releases](https://github.com/RemiZlatinis/ellinify/releases) θα το δείξει όταν δημοσιευτεί.
-- **Κατάλογος (app default):** GitHub Release asset
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
-  (δημοσιευμένος). Τα zip των μεταφράσεων κατεβαίνουν από τα GitHub Releases των mod repos.
+- **Κατάλογος (app default):** `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
+  (ιστότοπος· καθρέφτης: GitHub Release asset
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`).
+  Τα zip των μεταφράσεων κατεβαίνουν από τα GitHub Releases των mod repos.
 - **Ενημερώσεις μέσα στο app:** ο κατάλογος ελέγχεται στην εκκίνηση· «Ενημέρωση» ανά παιχνίδι ή
   «Ενημέρωση όλων» εγκαθιστά τη νεότερη έκδοση με το ίδιο στυλ· «Αλλαγή στυλ» αλλάζει `full` /
   `subtitles`. Το app δεν έχει binary auto-updater — νέα έκδοση app κατεβαίνει από τα Releases.
@@ -124,7 +125,7 @@ bun run payloads:fetch                      # download v0.2.0 zips from GitHub R
 bun run payloads:verify                     # verify payload index against the downloaded zips
 bun run catalog:validate
 bun run catalog:build --site-url http://127.0.0.1:8787   # local build/test URL
-bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify  # production catalog
+bun run catalog:build --site-url https://ellinify.remiservices.uk  # production catalog
 bun run catalog:build --check               # verify generated outputs are current
 ```
 
@@ -188,9 +189,10 @@ pieces fit together.
   batch update, update badge (Vitest suite).
 - Catalog v0.2.0 sources for both games (`recipe.styles` full/subtitles), JSON schemas, GitHub
   Releases payload URLs, deterministic catalog build, URL/hash validation. The built v0.2.0
-  catalog is published live as the `catalog` release asset
-  (`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`, 16,447 B,
-  sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`).
+  catalog is served live at `https://ellinify.remiservices.uk/catalog/v1/catalog.json` and
+  mirrored as the `catalog` release asset
+  (`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`, refreshed
+  after catalog changes).
 - Payload pipeline: `scripts/payloads/fetch.ts` downloads the two v0.2.0 zips from the mod
   repositories' GitHub Releases and verifies sha256/size/files; zips are gitignored and verified
   against `catalog/payloads/index.json`.
@@ -215,21 +217,21 @@ pieces fit together.
   deferred.
 - Both localizations are **not yet confirmed in-game**; verified only against simulated game
   folders (CLI + native Xvfb AppImage smoke test with fake Steam home; no real game launched).
-- **Archive mode** exists only for Shadow of Mordor GOTY (compatibility fallback). Legacy
+- **Archive mode** exists only for Shadow of Mordor (compatibility fallback, all editions). Legacy
   `_greek_mod_backup` restore supports **overlay** installs only; legacy archive-mode backups are
   refused with `RESTORE_REFUSED` (restore them with the original legacy installer).
 - Windows folders under `Program Files` may need the app run as administrator; there is no
   auto-elevation (the app returns `GAME_DIR_NOT_WRITABLE` with a Greek hint).
 - The AppImage was built on Ubuntu 26.04 (glibc up to `GLIBC_2.39`) and tested under Xvfb; older
   distros and real desktop sessions are untested.
-- The website's `DEFAULT_SITE_URL` (`website/src/config.ts`) still falls back to
-  `https://ellinify.example` for local/static builds; a custom public domain is optional for the
-  website and can be set with `ELLINIFY_SITE_URL` at build time.
+- The production website/catalog domain is `https://ellinify.remiservices.uk` (Vercel);
+  `website/src/config.ts` and catalog build default to it, and `ELLINIFY_SITE_URL` overrides at
+  build time. The GitHub Release catalog is a mirror; payload zips stay on the mod repo releases.
 
 **Remaining operator steps:** publish the v0.1.0 AppImage asset on the GitHub Release (coordinator
 after the final commit), build/publish the Windows NSIS bundle and set `WINDOWS_DOWNLOAD_URL` when
-it exists, add code signing, confirm both localizations in-game, optionally deploy the static
-website/custom domain with `ELLINIFY_SITE_URL`, and run CI/release workflows on GitHub. See
+it exists, add code signing, confirm both localizations in-game, keep the GitHub catalog mirror
+updated, redeploy Vercel after domain/canonical changes, and run CI/release workflows on GitHub. See
 [`docs/release.md`](docs/release.md), [`docs/website-deploy.md`](docs/website-deploy.md), and
 [`STATUS.md`](STATUS.md).
 

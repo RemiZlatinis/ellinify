@@ -34,12 +34,23 @@ const pageDescription =
 
             {section.id === "what-changes" && (
               <figure class="folder-figure">
-                <pre tabindex="0" aria-label="Δομή φακέλου παιχνιδιού μετά την εγκατάσταση">
-{`παιχνίδι/
-├── el_overlay/          αρχεία μετάφρασης
-├── _ellinify_backup/    αντίγραφο ασφαλείας
-└── x64/default.archcfg  + μία γραμμή ..\\el_overlay`}
-                </pre>
+                <div class="folder-tree">
+                  <p class="folder-root">παιχνίδι/</p>
+                  <ul class="folder-list">
+                    <li>
+                      <code>el_overlay/</code>
+                      <span>αρχεία μετάφρασης</span>
+                    </li>
+                    <li>
+                      <code>_ellinify_backup/</code>
+                      <span>αντίγραφο ασφαλείας</span>
+                    </li>
+                    <li>
+                      <code>x64/default.archcfg</code>
+                      <span>+ μία γραμμή ..\el_overlay</span>
+                    </li>
+                  </ul>
+                </div>
                 <figcaption>Τι προσθέτει η κανονική εγκατάσταση μέσα στον φάκελο του παιχνιδιού.</figcaption>
               </figure>
             )}
@@ -100,7 +111,7 @@ const pageDescription =
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
-    align-items: start;
+    align-items: stretch;
   }
 
   .safety-card {
@@ -146,16 +157,64 @@ const pageDescription =
     margin: 0 0 1.25rem;
   }
 
-  .folder-figure pre {
-    max-width: 100%;
-    margin: 0;
-    padding: 1rem 1.1rem;
+  .folder-tree {
+    padding: 0.95rem 1.05rem;
     background: var(--color-inset);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     color: var(--color-text-soft);
-    font-size: 0.79rem;
-    line-height: 1.7;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .folder-root {
+    margin: 0 0 0.45rem;
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .folder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folder-list li {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.1rem 0.75rem;
+    padding-left: 1.35rem;
+  }
+
+  .folder-list li::before {
+    content: "├──";
+    position: absolute;
+    left: 0;
+    color: var(--color-border-strong);
+  }
+
+  .folder-list li:last-child::before {
+    content: "└──";
+  }
+
+  .folder-list code {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--color-text-soft);
+    font-size: inherit;
+  }
+
+  .folder-list span {
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
   }
 
   .folder-figure figcaption {

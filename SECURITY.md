@@ -60,8 +60,9 @@ Full threat model and protections: [`docs/security.md`](docs/security.md).
   `safe_game_file_path` (symlinked parents rejected). Overlay destinations are restricted to
   `el_overlay/`.
 - **Catalog and URL rules.** Built catalogs are schema-validated in Rust and TypeScript
-  (including unique styles and per-style recipe files). The default catalog is the GitHub Releases
-  asset `RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; remote catalogs require
+  (including unique styles and per-style recipe files). The default catalog is
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (mirrored as the GitHub Releases asset
+  `RemiZlatinis/ellinify/releases/download/catalog/catalog.json`); remote catalogs require
   `https://` (plain `http://` only for loopback dev hosts) and may only reference `http(s)` payload
   URLs (current mods point at pinned GitHub Releases assets in their independent mod repos);
   `file://` payloads are allowed only for local catalog files/CLI/tests. Catalog fetches are

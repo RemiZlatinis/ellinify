@@ -52,9 +52,12 @@ export function GameActions({
     case "not_installed":
       if (locationOk) {
         return (
-          <div className="game-actions">
+          <div className="game-actions game-actions--panel game-actions--ready">
+            <h2 className="game-actions__title">{gameCopy.ready.title}</h2>
+            <p className="game-actions__body">{gameCopy.ready.body}</p>
             <Button
               variant="primary"
+              className="game-actions__cta"
               icon={<Download size={17} />}
               onClick={() => onInstall()}
             >
@@ -64,7 +67,7 @@ export function GameActions({
         );
       }
       return (
-        <div className="game-actions">
+        <div className="game-actions game-actions--panel">
           <div className="game-actions__row">
             <Button
               variant="primary"
@@ -91,6 +94,7 @@ export function GameActions({
           </Alert>
           <Button
             variant="primary"
+            className="game-actions__cta"
             icon={<Download size={17} />}
             onClick={() => onInstall()}
           >
@@ -108,6 +112,7 @@ export function GameActions({
           </Alert>
           <Button
             variant="primary"
+            className="game-actions__cta"
             icon={<Wrench size={16} />}
             onClick={() => onInstall()}
           >
@@ -122,9 +127,6 @@ export function GameActions({
         <div className="game-actions">
           <Alert tone="warn" title={gameCopy.legacy.heading}>
             <p>{gameCopy.legacy.body}</p>
-            {installState.messageEl && (
-              <p className="game-muted">{installState.messageEl}</p>
-            )}
           </Alert>
           <Button
             variant="primary"
@@ -142,9 +144,6 @@ export function GameActions({
         <div className="game-actions">
           <Alert tone="danger" title={gameCopy.damaged.heading}>
             <p>{gameCopy.damaged.body}</p>
-            {installState.messageEl && (
-              <p className="game-muted">{installState.messageEl}</p>
-            )}
             <p>{gameCopy.damaged.steps}</p>
           </Alert>
           <div className="game-actions__row">

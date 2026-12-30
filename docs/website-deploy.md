@@ -1,10 +1,12 @@
 # Website deploy (static hosting + catalog + payloads)
 
-The Ellinify website is a static Astro build (`website/dist/`) that also mirrors the built catalog
+The Ellinify website is a static Astro build (`website/dist/`) hosted at
+`https://ellinify.remiservices.uk/` (Vercel custom domain) that serves the built catalog
 (`/catalog/v1/catalog.json`) and the translation payload downloads
-(`/downloads/<archive>.zip`). The app's primary catalog URL is the GitHub Release asset
-`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`; the static site
-is an optional landing page/mirror and can use a custom domain via `ELLINIFY_SITE_URL`. There is
+(`/downloads/<archive>.zip`). The app's primary catalog URL is
+`https://ellinify.remiservices.uk/catalog/v1/catalog.json`; the GitHub Release asset
+`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` is kept as a
+mirror. `ELLINIFY_SITE_URL` overrides the build-time site URL for previews/other hosts. There is
 no server runtime, database, cookie, or secret in the site.
 
 ## 1. What gets deployed
@@ -26,26 +28,23 @@ contains:
 
 ## 2. Before the first deploy (operator TODOs)
 
-The app and catalog are already usable from GitHub Releases; deploying this static site (and
-using a custom domain) is optional.
+The production site and catalog are live at `https://ellinify.remiservices.uk/` (Vercel).
 
-1. **Optional custom domain:** pick a site URL (for example `https://ellinify.<your-domain>`),
-   always `https://`, no trailing slash in `ELLINIFY_SITE_URL`. The website source falls back to
-   `https://ellinify.example` (placeholder default for local builds only); the app does not depend
-   on a website domain.
-2. **Set `ELLINIFY_SITE_URL`** for the website build. It controls Astro `site`
+1. **Site URL:** `https://ellinify.remiservices.uk` (always `https://`, no trailing slash).
+   `website/src/config.ts` and the catalog builder default to it; Vercel production builds also
+   resolve `VERCEL_PROJECT_PRODUCTION_URL` to the shortest production custom domain. Set
+   `ELLINIFY_SITE_URL` only to override (previews/other hosts).
+2. **Set `ELLINIFY_SITE_URL`** (optional) for a custom build. It controls Astro `site`
    (canonical/OG/Twitter URLs) and built catalog `site_url`. Current v0.2.0 mod payload URLs are
    external GitHub Releases URLs from the source `payload.url` (not `${SITE_URL}/downloads/...`);
    the build still copies fetched zips to the local `downloads/` mirror.
-3. **Catalog release asset (separate from the website, already published):** the built
-   `dist/catalog/v1/catalog.json` is live as `catalog.json` on the `catalog` release of
-   `RemiZlatinis/ellinify`:
-   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` (16,447 B,
-   sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`). This is the app's
-   `DEFAULT_CATALOG_URL` (`crates/ellinify-core/src/config.rs`); runtime override
-   `ELLINIFY_CATALOG_URL`. A remote catalog URL must be `https://`. Update it after catalog
-   changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber` (the website
-   deployment is optional; the app catalog does not depend on it).
+3. **Catalog:** the app's `DEFAULT_CATALOG_URL` (`crates/ellinify-core/src/config.rs`) is
+   `https://ellinify.remiservices.uk/catalog/v1/catalog.json`, rebuilt and served by Vercel on
+   each deploy; runtime override is `ELLINIFY_CATALOG_URL`. A remote catalog URL must be
+   `https://`. The GitHub Release asset
+   `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json` is a mirror;
+   update it after catalog changes with
+   `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 4. **Website config** (`website/src/config.ts`) already uses
    `GITHUB_URL = https://github.com/RemiZlatinis/ellinify` and the two mod repository credits
    links. `LINUX_DOWNLOAD_URL` points at the v0.1.0 AppImage release asset
@@ -74,7 +73,7 @@ env ELLINIFY_SITE_URL=https://ellinify.example.org bun run site:test
 `website/scripts/verify_site.ts`. The verifier fails (non-zero exit with a detailed error list) if
 any page, asset, catalog copy, payload URL pattern, local mirror zip hash/size, internal
 link/fragment, nav route, OG tag, form field, or issue-link fallback is missing or inconsistent.
-It reads the hostname from the built catalog `site_url`; it does not hardcode `ellinify.example`.
+It reads the hostname from the built catalog `site_url`; it does not hardcode the deployment hostname.
 Payload URLs are validated as external `http(s)` URLs ending with `/<archive>` (current mods:
 GitHub Releases), and the matching local `website/dist/downloads/<archive>` mirror is checked
 against the catalog sha256/size.
@@ -258,12 +257,12 @@ MIME types that must be correct: `catalog.json` → `application/json`; `.zip` �
 
 ## 7. Keep app and site in sync
 
-- The app's default catalog URL is the GitHub Release asset
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
+- The app's default catalog URL is `https://ellinify.remiservices.uk/catalog/v1/catalog.json`
   (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`); runtime env override is
   `ELLINIFY_CATALOG_URL`. The catalog update workflow is described in
   [`catalog-authoring.md`](catalog-authoring.md): edit sources, `bun run payloads:fetch`, validate,
-  build, and upload the new `catalog.json` asset.
+  build/deploy the site, and refresh the GitHub `catalog` Release mirror
+  (`gh release upload catalog dist/catalog/v1/catalog.json --clobber`).
 - The built catalog embeds each mod's configured `payload.url` (current v0.2.0 mods: GitHub
   Releases assets of the independent mod repos) or `${site_url}/downloads/<archive>` when a source
   omits `payload.url`. Changing the website URL changes `site_url`/canonical links; source payload
@@ -275,15 +274,15 @@ MIME types that must be correct: `catalog.json` → `application/json`; `.zip` �
 
 ## 8. Smoke test after deploy
 
-Replace `ellinify.example.org` with your deployed domain (the website and custom domain are
-optional; the app catalog and AppImage download are hosted on GitHub Releases).
+Commands target the production domain `https://ellinify.remiservices.uk` (replace it if you
+deploy elsewhere).
 
 ```fish
-curl -fsS https://ellinify.example.org/catalog/v1/catalog.json | head -c 400
-curl -fsSI https://ellinify.example.org/downloads/shadow-of-mordor-greek-0.2.0.zip
+curl -fsS https://ellinify.remiservices.uk/catalog/v1/catalog.json | head -c 400
+curl -fsSI https://ellinify.remiservices.uk/downloads/shadow-of-mordor-greek-0.2.0.zip
 curl -fsSI https://github.com/RemiZlatinis/shadow-of-mordor-greek-language-pack/releases/download/v0.2.0/shadow-of-mordor-greek-0.2.0.zip
-curl -fsS https://ellinify.example.org/requests/ | grep -o 'template=game-request.yml' | head -1
-curl -fsS -o /dev/null -w '%{http_code}\n' https://ellinify.example.org/does-not-exist
+curl -fsS https://ellinify.remiservices.uk/requests/ | grep -o 'template=game-request.yml' | head -1
+curl -fsS -o /dev/null -w '%{http_code}\n' https://ellinify.remiservices.uk/does-not-exist
 ```
 
 Check manually:
@@ -317,15 +316,17 @@ build, so Vercel needs no custom dashboard settings:
 3. Leave the detected settings as-is (they come from `vercel.json`; Root Directory is the repo
    root). No environment variables or secrets are required.
 4. Click **Deploy**. The build downloads the public v0.2.0 payload zips from the mod repos' GitHub
-   Releases, builds the catalog + static site, and serves it on `https://<project>.vercel.app`.
+   Releases, builds the catalog + static site, and serves it on the custom domain
+   `https://ellinify.remiservices.uk/` (and `https://ellinify.vercel.app/`).
 5. **Canonical URL:** the build resolves `SITE_URL` automatically:
-   `ELLINIFY_SITE_URL` / `SITE_URL` → `VERCEL_PROJECT_PRODUCTION_URL` (production deployment) →
-   `VERCEL_URL` (preview deployment) → `https://ellinify.example` fallback. For a custom domain,
-   add it in Vercel → Project → Settings → Domains and redeploy so canonical/OG/catalog use it (or
-   set `SITE_URL=https://your.domain` explicitly in Project Settings → Environment Variables).
+   `ELLINIFY_SITE_URL` / `SITE_URL` → `VERCEL_PROJECT_PRODUCTION_URL` (production deployment;
+   the custom domain `ellinify.remiservices.uk`) → `VERCEL_URL` (preview deployment) →
+   `https://ellinify.remiservices.uk` fallback. The custom domain is added in Vercel → Project →
+   Settings → Domains; redeploy after adding/changing it so canonical/OG/catalog use it (or set
+   `SITE_URL=https://your.domain` explicitly in Project Settings → Environment Variables).
 6. Every push to `main` redeploys production; PRs get preview URLs. `/catalog/v1/catalog.json`,
    `/downloads/*.zip`, `/sitemap.xml`, `/robots.txt` and `/brand/*` are generated/served
    automatically with the caching headers in `vercel.json`.
-7. Optional: the app's default catalog URL remains the GitHub `catalog` Release asset; the Vercel
-   site serves a mirror at `https://<project>.vercel.app/catalog/v1/catalog.json`. Switch the app
-   default only if you want the domain to be the single catalog host.
+7. The app's default catalog URL is the production site's
+   `https://ellinify.remiservices.uk/catalog/v1/catalog.json`; the GitHub `catalog` Release asset
+   is kept as a mirror.

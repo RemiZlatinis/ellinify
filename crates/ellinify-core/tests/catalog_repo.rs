@@ -63,22 +63,19 @@ fn real_source_games_match_the_contract() {
 
     assert_eq!(som.id, SOM_ID);
     assert_eq!(som.schema_version, 1);
-    assert_eq!(
-        som.title,
-        "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition"
-    );
-    assert_eq!(
-        som.title_el,
-        "Middle-earth: Shadow of Mordor — Game of the Year Edition"
-    );
+    assert_eq!(som.title, "Middle-earth™: Shadow of Mordor™");
+    assert_eq!(som.title_el, "Middle-earth: Shadow of Mordor");
     assert_eq!(
         som.summary_el,
-        "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam)."
+        "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam)."
     );
     assert_eq!(som.stores.len(), 1);
     assert_eq!(som.stores[0].store, StoreKind::Steam);
     assert_eq!(som.stores[0].app_id.as_deref(), Some("241930"));
-    assert_eq!(som.stores[0].steam_dir_hints, vec!["ShadowOfMordor"]);
+    assert_eq!(
+        som.stores[0].steam_dir_hints,
+        vec!["ShadowOfMordor", "Shadow of Mordor"]
+    );
     assert_eq!(som.platforms, vec![Platform::Windows, Platform::Linux]);
     assert_eq!(
         som.validation.strong_markers,
@@ -117,6 +114,20 @@ fn real_source_games_match_the_contract() {
     );
     assert_eq!(sow.validation.loose_globs, vec!["*.arch06", "x64/*.arch06"]);
     assert_eq!(sow.mods, vec!["greek-el"]);
+
+    for game in [&som, &sow] {
+        assert!(!game.title.contains("Edition"), "title: {}", game.title);
+        assert!(
+            !game.title_el.contains("Edition"),
+            "title_el: {}",
+            game.title_el
+        );
+        assert!(
+            !game.summary_el.contains("GOTY") && !game.summary_el.contains("Edition"),
+            "summary_el: {}",
+            game.summary_el
+        );
+    }
 }
 
 #[test]
@@ -187,6 +198,15 @@ fn real_source_mods_match_the_contract_and_payload_files() {
         assert!(notes.contains("English"), "notes: {notes}");
         assert!(notes.contains("φωνή"), "notes: {notes}");
         assert!(notes.contains("επιβεβαιωθεί"), "notes: {notes}");
+        assert!(
+            notes.contains("όλες τις εκδόσεις"),
+            "mod notes must promise all game editions: {notes}"
+        );
+        assert!(
+            !source_mod.summary_el.contains("GOTY") && !source_mod.summary_el.contains("Edition"),
+            "mod summary must stay edition-neutral: {}",
+            source_mod.summary_el
+        );
 
         let entry = payload_entry(&index, &source_mod.payload.id);
         assert_eq!(entry.archive, source_mod.payload.archive);

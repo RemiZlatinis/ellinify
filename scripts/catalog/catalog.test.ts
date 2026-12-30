@@ -722,7 +722,7 @@ describe("catalog build", () => {
   });
 
   test("resolves Vercel environment URLs with explicit env first", () => {
-    expect(resolveSiteUrl(undefined, {})).toBe("https://ellinify.example");
+    expect(resolveSiteUrl(undefined, {})).toBe("https://ellinify.remiservices.uk");
     expect(
       resolveSiteUrl(undefined, {
         VERCEL_ENV: "production",

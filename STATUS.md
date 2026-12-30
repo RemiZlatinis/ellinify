@@ -18,7 +18,7 @@ dirs + deleted payload cache (re-downloaded zips from GitHub Releases) also PASS
 | Payload pipeline | Complete; tested | `payloads:fetch` downloads/verifies 2 zips from GitHub Releases (or `ELLINIFY_PAYLOAD_CACHE`); `payloads:verify` 2 payloads/11 files pass; zips gitignored |
 | Legacy parity (v0.2.0 mods + styles) | Complete; PASS | **14/14 scenarios, 186/186 checks, 0 diffs** vs current legacy Python installers from the two mod repos; covers SoM/SoW full+subtitles, style switches, archive full+subtitles, reinstall, restore untouched/partial, preflight, legacy v0.2 detect/restore, v0.1 manifest compatibility |
 | React app UI | Complete; tested | `typecheck` PASS; `build:web` PASS; **Vitest 19 files / 288 tests PASS** (style picker/switching, startup catalog refresh, per-game update, «Ενημέρωση όλων», partial-failure/retry, update badge); `src-tauri` shell updated for `style` arg and compiled locally for the AppImage build |
-| Linux AppImage + live catalog | Built, tested natively, unsigned | `Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`); local path `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS` (gitignored); GitHub release asset `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage` (coordinator uploads right after this commit; HEAD 404 at evidence time). Tested natively under Xvfb with live GitHub catalog: fake Steam games detected, «Ενημέρωση όλων» clicked → both manifests `mod_version` `0.2.0`, style `full`, status `installed` (`evidence/appimage-release.md`, `evidence/appimage/`, `docs/screenshots/appimage-*.png`). Live catalog asset `releases/download/catalog/catalog.json` (16,447 B, sha256 `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`) matches local build. App release unsigned. |
+| Linux AppImage + live catalog | Built, tested natively, unsigned | `Ellinify_0.1.0_amd64.AppImage` (90,438,136 B, sha256 `fd9c6ed8b11d7fdc65936edd1e8bab835c5ce6a6094840345d8447f8f694efe4`, max glibc `GLIBC_2.39`); local path `release/Ellinify_0.1.0_amd64.AppImage` + `release/SHA256SUMS` (gitignored); GitHub release asset `https://github.com/RemiZlatinis/ellinify/releases/download/v0.1.0/Ellinify_0.1.0_amd64.AppImage` (coordinator uploads right after this commit; HEAD 404 at evidence time). Tested natively under Xvfb with live GitHub catalog: fake Steam games detected, «Ενημέρωση όλων» clicked → both manifests `mod_version` `0.2.0`, style `full`, status `installed` (`evidence/appimage-release.md`, `evidence/appimage/`, `docs/screenshots/appimage-*.png`). Catalog now served at `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (Vercel build); GitHub mirror `releases/download/catalog/catalog.json` refreshed on catalog releases with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. App release unsigned. |
 | Website (Astro, Greek) | Complete; built & verified | `site:typecheck` PASS; `site:build` PASS; `site:test` PASS (69 tests + `verify_site ok`: 6 pages, 72 internal links, 29 resources, 7 assets, 2 games/2 mods, 2 payloads sha256+size; external GitHub payload URLs + local mirrors) |
 | Scripts/tooling/release verifier | Complete; tested | `test:scripts` **61 passed / 0 failed** (6 files, 489 expects; incl. release verifier 7 helper tests, parity 6 tests, CI workflow tests); `scripts/release/verify_rc.ts` 21/21 steps PASS |
 | CI/workflows/issue templates | Updated & statically validated | CI fetches payloads before tests/verify/catalog/site; catalog job checks v0.2.0 styles+GitHub payload URLs; issue template contact link points at real GitHub request form |
@@ -35,11 +35,12 @@ dirs + deleted payload cache (re-downloaded zips from GitHub Releases) also PASS
 3. **In-game confirmation still pending** for both games and both styles (`full`/`subtitles`);
    verified only on simulated game folders (CLI and native AppImage smoke test). Keep catalog/site
    copy honest.
-4. **Optional website custom domain / site deployment:** website `DEFAULT_SITE_URL` fallback is
-   `https://ellinify.example` for local builds; set `ELLINIFY_SITE_URL` and rebuild if hosting the
-   optional static site on a custom domain. Repo/issue/catalog URLs use
-   `https://github.com/RemiZlatinis/ellinify`; catalog is published on the `catalog` release and
-   payload URLs point at the mod repo releases. `WINDOWS_DOWNLOAD_URL` in
+4. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
+   domain). Website `DEFAULT_SITE_URL` and app `DEFAULT_CATALOG_URL` point at it; the GitHub
+   `catalog` release asset is a mirror and payload URLs point at the mod repo releases. Redeploy
+   Vercel after domain changes so canonical/OG/robots/catalog `site_url` use the custom domain
+   (the build before the custom domain was added still served `https://ellinify.vercel.app`).
+   Repo/issue links use `https://github.com/RemiZlatinis/ellinify`. `WINDOWS_DOWNLOAD_URL` in
    `website/src/config.ts` currently points at the releases page; set it to the real Windows
    asset when that build is published (`LINUX_DOWNLOAD_URL` points at the `v0.1.0` AppImage
    asset).

@@ -29,9 +29,9 @@ or its payloads. Users must own a legitimate copy of each game.
 
 ## Localizations and font provenance
 
-### Shadow of Mordor — Game of the Year Edition (`shadow-of-mordor-goty`)
+### Shadow of Mordor (`shadow-of-mordor-goty`)
 
-- Greek text translation of the 27,863-string table produced for the Ellinify project
+- Greek text translation of the 27,863-string table for all editions of Shadow of Mordor, produced for the Ellinify project
   (2026-12-29; v0.2.0 added `full` and `subtitles` styles and translation quality fixes). English
   voice audio is untouched; no game files are shipped.
 - String keys/ids and English reference text were aligned using the public Korean fan patch
@@ -43,7 +43,7 @@ or its payloads. Users must own a legitimate copy of each game.
   **DejaVu fonts** (DejaVu Serif for FrizQuadrataTT, DejaVu Sans Mono for Ubuntu Mono, DejaVu Sans
   for MS PGothic and Hebrew). No DejaVu TTF files are shipped and no font internal name contains
   "Bitstream" or "Vera". The bundle also carries the Korean-patch CJK glyph set.
-- Method and format references only (no files shipped): public GOTY fan-patch guides (awgs
+- Method and format references only (no files shipped): public fan-patch guides (awgs
   Foundry Japanese guide, public Thai fan-patch notes), MordorFormats (WarpZephyr, MIT), QuickBMS
   scripts, public BNDL v4 / SKDB v9 / GFX documentation. Verification used FFDec and fontTools
   locally; neither is shipped.

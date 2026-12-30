@@ -1,7 +1,7 @@
 # Credits, provenance and licenses
 
-This is a fan-made localization for *Middle-earth: Shadow of Mordor — Game of the Year Edition*
-(Steam app 241930). It is not affiliated with, sponsored by or endorsed by Monolith Productions,
+This is a fan-made localization for *Middle-earth: Shadow of Mordor* that works across all editions
+of the game (Steam app 241930). It is not affiliated with, sponsored by or endorsed by Monolith Productions,
 Warner Bros. Interactive Entertainment, Middle-earth Enterprises or Valve. The game and all of its
 assets remain the property of their respective owners.
 
@@ -14,7 +14,7 @@ source strings and no translation shards.
 
 ## Translation
 
-- Greek (`el-GR`) translation of the 27,863-string table of Shadow of Mordor (GOTY era), produced
+- Greek (`el-GR`) translation of the 27,863-string table of Shadow of Mordor, produced
   for this project as a fan localization. English voice audio is untouched.
 - String table source keys/ids and English reference text come from the public Korean fan patch
   `string.xlsx` data set (Team Waldo / MordorPacker), used locally only to align key hashes with
@@ -111,8 +111,8 @@ org.
 ## Installer method and archive research
 
 - Overlay install method (drop two bundles in a folder, append that folder to `x64/default.archcfg`,
-  keep CRLF, Steam language English) follows public GOTY fan-patch guides, notably awgs Foundry's
-  Japanese localization guide for Shadow of Mordor GOTY (awgsfoundry.com/blog-entry-544.html) and
+  keep CRLF, Steam language English) follows public fan-patch guides, notably awgs Foundry's
+  Japanese localization guide for Shadow of Mordor (awgsfoundry.com/blog-entry-544.html) and
   public Thai fan-patch notes. Only the method was used; none of their files are included.
 - LTAR v3 (`.arch05`) parser/writer: implemented from the public MordorFormats C# reference
   (WarpZephyr/MordorFormats, MIT) and QuickBMS scripts; verified on synthetic fixtures and

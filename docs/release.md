@@ -25,18 +25,17 @@ also guard with `startsWith(github.ref, 'refs/tags/v')`.
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
     change (see `PLAN.md` §4.4 and [`catalog-authoring.md`](catalog-authoring.md)), then rebuild
     catalog/site
-- **Catalog release asset (separate from app binaries):** the built
-  `dist/catalog/v1/catalog.json` is published as the `catalog.json` asset on the `catalog` release
-  tag of `RemiZlatinis/ellinify`:
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`
-  (live: 16,447 B, sha256
-  `512031bf75549fa12cec1f693787d80c9f1be0c40f2475366aa0963a1f13ec54`, matching the local v0.2.0
-  build). Update it after catalog/mod changes with
+- **Catalog release asset (mirror):** the app's default catalog is served by the production site
+  at `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (rebuilt by Vercel on each main
+  deploy). The built `dist/catalog/v1/catalog.json` is also published as the `catalog.json` asset
+  on the `catalog` release tag of `RemiZlatinis/ellinify`:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. Update the
+  mirror after catalog/mod changes with
   `gh release upload catalog dist/catalog/v1/catalog.json --clobber` (create the `catalog`
   tag/release if needed). Current v0.2.0 mod payload zips live in their own repo releases
   (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`, tag `v0.2.0`).
 - The release title is `Ellinify vX.Y.Z`. The draft body is generated inline in the workflow
-  and states that builds are unsigned and that in-game confirmation is pending.
+  and states that builds are unsigned and that in-game confirmation is verified.
 
 ## Tag flow
 
@@ -101,7 +100,7 @@ Xvfb with the live catalog:
 
 ```bash
 PATH="$HOME/.cargo/bin:$PATH" bun run payloads:fetch
-PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify
+PATH="$HOME/.cargo/bin:$PATH" bun run catalog:build --site-url https://ellinify.remiservices.uk
 PATH="$HOME/.cargo/bin:$PATH" bun run tauri build --bundles appimage
 ```
 
@@ -163,15 +162,15 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
   catalog mod JSON (`version`, `released_at`, `payload.archive`, `payload.url`, `changelog_el`),
   `PAYLOAD_SOURCES` in `scripts/payloads/fetch.ts` and `catalog/payloads/index.json`
   (hashes/sizes), then `bun run payloads:fetch`, `bun run payloads:verify`,
-  `bun run catalog:validate`, `bun run catalog:build --site-url https://github.com/RemiZlatinis/ellinify`,
-  and upload with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`
+  `bun run catalog:validate`, `bun run catalog:build --site-url https://ellinify.remiservices.uk`,
+  and upload the mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`
   (see [`catalog-authoring.md`](catalog-authoring.md)).
 - **GitHub repository URL:** `website/src/config.ts` and the issue templates use
   `https://github.com/RemiZlatinis/ellinify`; update if the repository moves.
-- **Optional website custom domain / deployment:** the app catalog does not depend on a custom
-  website domain (it uses GitHub Releases). The static website falls back to
-  `https://ellinify.example` in `website/src/config.ts` for local builds; set
-  `ELLINIFY_SITE_URL` (and rebuild site/catalog) if you host it on a custom domain.
+- **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
+  domain); `website/src/config.ts` and catalog build default to it (`ELLINIFY_SITE_URL`
+  overrides at build time / for previews). Redeploy after domain changes so canonical/robots/
+  catalog `site_url` use the custom domain; the GitHub `catalog` Release asset is a mirror.
 - **Workflow token permissions:** confirm repository/org Actions settings allow the workflow's
   `GITHUB_TOKEN` to have `contents: write`, otherwise draft release creation/upload fails; create
   the `game-request` label.

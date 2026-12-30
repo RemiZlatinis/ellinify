@@ -79,8 +79,8 @@ fn sample_summary() -> ModSummaryView {
 fn sample_game_view() -> GameView {
     GameView {
         id: "shadow-of-mordor-goty".to_string(),
-        title: "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition".to_string(),
-        title_el: "Middle-earth: Shadow of Mordor — Game of the Year Edition".to_string(),
+        title: "Middle-earth™: Shadow of Mordor™".to_string(),
+        title_el: "Middle-earth: Shadow of Mordor".to_string(),
         summary_el: "Σύνοψη".to_string(),
         platforms: vec![Platform::Windows, Platform::Linux],
         stores: vec![GameStore {
@@ -247,7 +247,7 @@ fn dto_nested_json_uses_camel_case_and_nullable_fields() {
     assert_eq!(value["catalog"]["error"]["detail"], "technical detail");
     assert_eq!(
         value["games"][0]["titleEl"],
-        "Middle-earth: Shadow of Mordor — Game of the Year Edition"
+        "Middle-earth: Shadow of Mordor"
     );
     assert_eq!(value["games"][0]["stores"][0]["appId"], "241930");
     assert_eq!(value["games"][0]["install"]["manualPath"], Value::Null);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ellinify.example/schema/catalog.schema.json",
+  "$id": "https://ellinify.remiservices.uk/schema/catalog.schema.json",
   "title": "Ellinify built catalog",
   "description": "Root validates dist/catalog/v1/catalog.json. #/$defs/backup_manifest and #/$defs/settings provide the machine-readable backup manifest and settings contracts.",
   "type": "object",

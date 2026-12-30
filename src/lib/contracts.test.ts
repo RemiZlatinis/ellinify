@@ -37,10 +37,10 @@ const SHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const sourceGameSom: SourceGame = {
   schema_version: 1,
   id: "shadow-of-mordor-goty",
-  title: "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
-  title_el: "Middle-earth: Shadow of Mordor — Game of the Year Edition",
-  summary_el: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam).",
-  stores: [{ store: "steam", app_id: "241930", steam_dir_hints: ["ShadowOfMordor"] }],
+  title: "Middle-earth™: Shadow of Mordor™",
+  title_el: "Middle-earth: Shadow of Mordor",
+  summary_el: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).",
+  stores: [{ store: "steam", app_id: "241930", steam_dir_hints: ["ShadowOfMordor", "Shadow of Mordor"] }],
   platforms: ["windows", "linux"],
   validation: {
     strong_markers: ["x64/default.archcfg", "x64/ShadowOfMordor.exe", "ShadowOfMordor.exe"],
@@ -412,9 +412,9 @@ describe("contracts: API DTOs and commands", () => {
       games: [
         {
           id: "shadow-of-mordor-goty",
-          title: "Middle-earth™: Shadow of Mordor™ — Game of the Year Edition",
-          titleEl: "Middle-earth: Shadow of Mordor — Game of the Year Edition",
-          summaryEl: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (GOTY, Steam).",
+          title: "Middle-earth™: Shadow of Mordor™",
+          titleEl: "Middle-earth: Shadow of Mordor",
+          summaryEl: "Ελληνική μετάφραση κειμένων για το Shadow of Mordor (Steam).",
           platforms: ["windows", "linux"],
           stores: [{ store: "steam", appId: "241930" }],
           install: {

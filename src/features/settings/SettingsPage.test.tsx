@@ -19,7 +19,7 @@ import { AppStateProvider } from "@/state";
 import { SettingsPage } from "./SettingsPage";
 import { settingsCopy } from "./copy";
 
-const SOM_TITLE = "Middle-earth: Shadow of Mordor — Game of the Year Edition";
+const SOM_TITLE = "Middle-earth: Shadow of Mordor";
 const SOW_TITLE = "Middle-earth: Shadow of War";
 
 function clone<T>(value: T): T {
@@ -84,9 +84,7 @@ describe("SettingsPage rendering and navigation", () => {
     expect(within(sowArticle).queryByText(/Πηγή:/)).toBeNull();
 
     expect(
-      screen.getByText(
-        "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json",
-      ),
+      screen.getByText("https://ellinify.remiservices.uk/catalog/v1/catalog.json"),
     ).toBeInTheDocument();
     expect(screen.getByText(el.status.catalogSource.remote)).toBeInTheDocument();
     expect(screen.getByText(formatDateTime("2026-12-29T12:00:00Z"))).toBeInTheDocument();
