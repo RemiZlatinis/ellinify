@@ -5,12 +5,17 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use ellinify_core::fsutil::{atomic_write_bytes, path_is_within, safe_game_file_path, safe_join};
+use ellinify_core::fsutil::{atomic_write_bytes, safe_join};
+#[cfg(unix)]
+use ellinify_core::fsutil::{path_is_within, safe_game_file_path};
 use ellinify_core::paths::{AppEnv, AppPaths};
-use ellinify_core::payload::{acquire_payload, extract_payload, MAX_ZIP_ENTRIES};
+#[cfg(unix)]
+use ellinify_core::payload::acquire_payload;
+use ellinify_core::payload::{extract_payload, MAX_ZIP_ENTRIES};
 use ellinify_core::testkit::{build_payload_spec, payload_files_from, write_payload_zip};
 use ellinify_core::types::{PayloadSpec, Platform};
 use tempfile::tempdir;
+#[cfg(unix)]
 use url::Url;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime as ZipDateTime, ZipWriter};
