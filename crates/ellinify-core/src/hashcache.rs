@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::{atomic_write_bytes, sha256_file};
+use crate::types::is_sha256_hex;
 
 const HASH_CACHE_SCHEMA_VERSION: u32 = 1;
 
@@ -39,11 +40,16 @@ pub struct HashCache {
 impl HashCache {
     pub fn load(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        let entries = fs::read(&path)
+        let entries: BTreeMap<String, CachedFileHash> = fs::read(&path)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<HashCacheFile>(&bytes).ok())
             .filter(|file| file.schema_version == HASH_CACHE_SCHEMA_VERSION)
-            .map(|file| file.entries)
+            .map(|file| {
+                file.entries
+                    .into_iter()
+                    .filter(|(_, entry)| is_sha256_hex(&entry.sha256))
+                    .collect()
+            })
             .unwrap_or_default();
         Self {
             path,
@@ -54,7 +60,9 @@ impl HashCache {
 
     /// Hash `path`, reusing a previously cached digest when size and mtime still match.
     pub fn hash_file(&mut self, path: &Path) -> CoreResult<String> {
-        let key = path.to_string_lossy().into_owned();
+        let Some(key) = path.to_str().map(str::to_string) else {
+            return sha256_file(path);
+        };
         let before = file_fingerprint(path)?;
         if let Some((size, modified_ns)) = before {
             if let Some(entry) = self.entries.get(&key) {
@@ -121,10 +129,6 @@ fn file_fingerprint(path: &Path) -> CoreResult<Option<(u64, i64)>> {
             .and_then(i64::checked_neg),
     };
     Ok(modified_ns.map(|modified_ns| (metadata.len(), modified_ns)))
-}
-
-fn is_sha256_hex(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 #[cfg(test)]

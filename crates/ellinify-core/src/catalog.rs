@@ -231,6 +231,11 @@ fn validate_source_payload_ref(payload: &SourcePayloadRef) -> CoreResult<()> {
         )));
     }
     if let Some(url) = &payload.url {
+        if url.trim() != url {
+            return Err(invalid(
+                "mod.payload.url must not contain surrounding whitespace",
+            ));
+        }
         let parsed = Url::parse(url)
             .map_err(|error| invalid(format!("mod.payload.url is not a valid URL: {error}")))?;
         if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
@@ -658,6 +663,11 @@ fn validate_payload_file(file: &PayloadFile, index: usize) -> CoreResult<()> {
 }
 
 fn validate_payload_url(value: &str, origin: CatalogOrigin) -> CoreResult<()> {
+    if value.trim() != value {
+        return Err(invalid(
+            "payload.url must not contain surrounding whitespace",
+        ));
+    }
     let url = Url::parse(value)
         .map_err(|error| invalid(format!("payload.url is not a valid URL: {error}")))?;
     match url.scheme() {
@@ -671,6 +681,13 @@ fn validate_payload_url(value: &str, origin: CatalogOrigin) -> CoreResult<()> {
                 return Err(invalid(
                     "file:// payload URLs are allowed only when the catalog comes from a local file",
                 ));
+            }
+            if let Some(host) = url.host_str() {
+                if !host.is_empty() && !host.eq_ignore_ascii_case("localhost") {
+                    return Err(invalid(
+                        "file:// payload URL must be local (no remote host)",
+                    ));
+                }
             }
             if url.path().is_empty() || url.path() == "/" {
                 return Err(invalid("file:// payload URL must include a file path"));
@@ -686,6 +703,9 @@ fn validate_payload_url(value: &str, origin: CatalogOrigin) -> CoreResult<()> {
 }
 
 fn validate_site_url(value: &str) -> CoreResult<()> {
+    if value.trim() != value {
+        return Err(invalid("site_url must not contain surrounding whitespace"));
+    }
     let url = Url::parse(value)
         .map_err(|error| invalid(format!("site_url is not a valid URL: {error}")))?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {

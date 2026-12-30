@@ -221,6 +221,8 @@ impl fmt::Display for VdfError {
 
 impl std::error::Error for VdfError {}
 
+const MAX_VDF_DEPTH: usize = 64;
+
 pub fn parse_vdf(input: &str) -> Result<VdfObject, VdfError> {
     let input = input.strip_prefix('\u{feff}').unwrap_or(input);
     let mut parser = VdfParser {
@@ -228,7 +230,7 @@ pub fn parse_vdf(input: &str) -> Result<VdfObject, VdfError> {
         pos: 0,
         line: 1,
     };
-    parser.parse_object(true)
+    parser.parse_object(true, 0)
 }
 
 struct VdfParser<'a> {
@@ -273,7 +275,7 @@ impl<'a> VdfParser<'a> {
         }
     }
 
-    fn parse_object(&mut self, top_level: bool) -> Result<VdfObject, VdfError> {
+    fn parse_object(&mut self, top_level: bool, depth: usize) -> Result<VdfObject, VdfError> {
         let mut entries = Vec::new();
         loop {
             self.skip_trivia();
@@ -296,8 +298,11 @@ impl<'a> VdfParser<'a> {
                     self.skip_trivia();
                     let value = match self.peek() {
                         Some('{') => {
+                            if depth >= MAX_VDF_DEPTH {
+                                return Err(VdfError::new(self.line, "object nesting is too deep"));
+                            }
                             self.bump();
-                            VdfValue::Object(self.parse_object(false)?)
+                            VdfValue::Object(self.parse_object(false, depth + 1)?)
                         }
                         Some('}') | None => {
                             return Err(VdfError::new(
@@ -636,7 +641,12 @@ fn safe_relative_join(base: &Path, raw: &str, allow_backslash: bool) -> Option<P
         trimmed.split('/').collect::<Vec<_>>()
     };
     for segment in split {
-        if segment.is_empty() || segment == "." || segment == ".." || segment.contains(':') {
+        if segment.is_empty()
+            || segment == "."
+            || segment == ".."
+            || segment.contains(':')
+            || segment.contains('\0')
+        {
             return None;
         }
         path.push(segment);
@@ -659,10 +669,13 @@ fn loose_glob_matches(game_dir: &Path, glob: &str) -> bool {
         return false;
     }
     let segments: Vec<&str> = trimmed.split('/').collect();
-    if segments
-        .iter()
-        .any(|segment| segment.is_empty() || *segment == "." || *segment == "..")
-    {
+    if segments.iter().any(|segment| {
+        segment.is_empty()
+            || *segment == "."
+            || *segment == ".."
+            || segment.contains(':')
+            || segment.contains('\0')
+    }) {
         return false;
     }
     glob_walk(game_dir, &segments)
