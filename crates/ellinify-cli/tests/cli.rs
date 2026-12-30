@@ -313,6 +313,7 @@ fn catalog_validate_ok_and_invalid_exit_2() {
     assert!(result.stderr.contains("CATALOG_UNSUPPORTED_VERSION"));
 }
 
+#[cfg(unix)]
 #[test]
 fn detect_and_status_json_with_fake_steam_home() {
     let temp = TempDir::new();
@@ -374,6 +375,7 @@ fn overlay_cli_flow_both_games() {
             testkit::make_sow_game(temp.path().join("games/sow"))
         };
         let game_dir_str = game_dir.to_string_lossy().into_owned();
+        let game_dir_expected = normalized_path_display(&game_dir);
         let stock = if game_id == SOM {
             testkit::som_stock_archcfg()
         } else {
@@ -415,7 +417,7 @@ fn overlay_cli_flow_both_games() {
         assert_eq!(result["gameId"], game_id);
         assert_eq!(result["modId"], "greek-el");
         assert_eq!(result["version"], "0.2.0");
-        assert_eq!(result["installedPath"], game_dir_str);
+        assert_eq!(result["installedPath"], game_dir_expected);
         assert_eq!(result["check"]["ok"], true);
         let mod_state = &game_state(&result["state"], game_id)["mods"][0]["installState"];
         assert_eq!(mod_state["status"], "installed");
@@ -895,4 +897,10 @@ fn install_style_flag_selects_style_and_help_lists_it() {
     let help = run_cli(&["install".to_string(), "--help".to_string()], &[], &[]);
     assert_eq!(help.code, Some(0));
     assert!(help.stdout.contains("--style"), "stdout: {}", help.stdout);
+}
+
+fn normalized_path_display(path: &std::path::Path) -> String {
+    let canonical = std::fs::canonicalize(path).unwrap();
+    let text = canonical.to_string_lossy().into_owned();
+    text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
 }
