@@ -3,6 +3,9 @@
 Date: 2026-12-29 (run started `2026-12-29T20:05:36Z`, finished `2026-12-29T20:12:54Z`, duration
 438,521 ms). This file records the app `0.1.0` RC gate; app `0.1.1` release prep (version bump,
 download link and docs) is verified in [`evidence/release-prep-0.1.1.md`](evidence/release-prep-0.1.1.md).
+App `0.1.2` («Off-Black · Teal» theme 06, rebuilt Linux/Windows release assets, live site check)
+is verified in [`evidence/release-0.1.2.md`](evidence/release-0.1.2.md) and
+[`evidence/theme06-release-check.log`](evidence/theme06-release-check.log).
 Verifier: E3 (release engineering update & final gate) · App version `0.1.0` · Catalog mods
 `0.2.0` (`full` + `subtitles`)
 Automation: `bun run scripts/release/verify_rc.ts` → **21/21 steps PASS, 0 FAIL, 0 skipped**
@@ -163,22 +166,22 @@ re-run passed 21/21.
 
 ## Operator TODOs
 
-1. **Release v0.1.1:** push tag `v0.1.1` (or dispatch `release.yml` on it) to build the
-   Linux/Windows assets and draft release; verify `SHA256SUMS.txt` and publish.
-2. **Windows build/signing + code signing:** build/publish the Windows NSIS bundle (CI/release
-   workflow or local Windows machine); obtain Windows Authenticode certificate + CI secrets;
-   optional Linux package signing. Keep unsigned note until then. Update
-   `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when the Windows asset exists.
+1. **Release v0.1.2:** DONE — tag `v0.1.2` pushed; Release workflow run 52721881429 succeeded
+   (Linux `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe`, `SHA256SUMS.txt`); published as Latest
+   and live site verified (`evidence/release-0.1.2.md`).
+2. **Windows build/signing + code signing:** Windows NSIS bundle is built by the release workflow
+   (v0.1.2 published); it has not been executed on a real Windows machine here. Obtain Windows
+   Authenticode certificate + CI secrets; optional Linux package signing. Keep unsigned note until
+   then. Update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` to wire the direct `.exe` button.
 3. **In-game confirmation:** done manually by the operator on real games; keep copy honest about
    what was verified manually vs on simulated folders in automated tests.
-4. **GitHub settings:** Actions `GITHUB_TOKEN` needs `contents: write` for release uploads; create
-   the `game-request` label; keep blank issues enabled.
+4. **GitHub settings:** Actions `GITHUB_TOKEN` has `contents: write` and release workflow runs
+   succeeded; create the `game-request` label if not already present; keep blank issues enabled.
 5. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk` (Vercel custom
-   domain); redeploy after the domain change so canonical/robots/catalog `site_url` use it
-   instead of `https://ellinify.vercel.app`. Keep the GitHub `catalog` release mirror updated
-   with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-6. **Run CI/release on GitHub:** Tauri compile on Linux/Windows, bundle build, review draft
-   release and `SHA256SUMS.txt`, publish manually.
+   domain); v0.1.2 deploy verified with theme 06 and download link. Keep the GitHub `catalog`
+   release mirror updated with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
+6. **Run CI/release on GitHub:** DONE for `v0.1.2` (CI run 52721875676, Release run 52721881429);
+   continue monitoring future tags.
 
 For catalog updates (including mod updates): bump the mod repo release, update catalog mod JSON +
 `PAYLOAD_SOURCES`/`catalog/payloads/index.json` URLs/hashes/sizes, build, and upload the new

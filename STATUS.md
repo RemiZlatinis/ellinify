@@ -1,6 +1,17 @@
 # Status — Ellinify (v0.2.0 mods/styles/update system, final gate)
 
-Date: 2026-12-30 · App version `0.1.1` (release prep), catalog mods `0.2.0` (styles `full` + `subtitles`).
+Date: 2026-12-30 · App version `0.1.2` (released) · catalog mods `0.2.0` (styles `full` + `subtitles`).
+
+**v0.1.2 «Off-Black · Teal» (2026-12-30, released):** user selected theme 06 from
+`docs/theme-lab/`; app + website updated to neutral `#141414` blacks with owl logo
+teal `#2CB9D2` / amber `#EBB361` / coral `#E67052` / olive `#98B172` / cream `#F4ECDB`; OG image
+regenerated. Version `0.1.2` bumped across manifests/lockfiles/UI/website link; local
+`bun run check` PASS (279 Rust, 338 UI, 65 scripts, 73 site; log
+`evidence/theme06-release-check.log`). GitHub release `v0.1.2` published as Latest with Linux
+`.deb`/`.rpm`/`.AppImage`, Windows `.exe`, `SHA256SUMS.txt`; AppImage (`85,428,728` B, sha256
+`b88b54f10ed5361f9f1e21589a840a624233bfa0cacdd499ae7fe7f944d115f9`) smoke-tested natively under
+Xvfb; local `release/` refreshed and Vercel live site verified with the new palette/download link.
+Details: [`evidence/release-0.1.2.md`](evidence/release-0.1.2.md).
 Final evidence: [`evidence/rc/summary.json`](evidence/rc/summary.json) (run
 `2026-12-29T20:05:36Z` → `20:12:54Z`), [`evidence/final/fresh-check-v020.log`](evidence/final/fresh-check-v020.log),
 [`evidence/parity/results.json`](evidence/parity/results.json), [`evidence/E3.md`](evidence/E3.md).
@@ -35,9 +46,10 @@ workflow draft build remain operator steps; v0.1.1 assets are not built locally 
 1. **Windows build/signing + code signing:** Windows bundle not built or executed here (NSIS
    per-user target configured in `tauri.conf.json`; CI/release workflow covers it). Linux AppImage
    and other bundles remain unsigned (SmartScreen warning expected; signing deferred).
-2. **GitHub CI/release workflows not run here:** workflows are statically validated locally; live
-   Actions runs, draft release creation and `SHA256SUMS.txt` workflow need `contents: write` token
-   permission and the `game-request` label.
+2. **GitHub CI/release workflows:** CI and Release ran successfully for `v0.1.2` (CI run
+   52721875676, Release run 52721881429): Linux `.deb`/`.rpm`/`.AppImage` and Windows NSIS `.exe`
+   built and uploaded; release published and verified. The Windows installer has not been executed
+   on a real Windows machine here.
 3. **Website/catalog deployment:** live at `https://ellinify.remiservices.uk/` (Vercel custom
    domain). Website `DEFAULT_SITE_URL` and app `DEFAULT_CATALOG_URL` point at it; the GitHub
    `catalog` release asset is a mirror and payload URLs point at the mod repo releases. Redeploy
@@ -67,10 +79,12 @@ compromised (app signing is the missing trust anchor). See `docs/security.md`.
 ## Honest environment limits (not claimed as tested)
 
 - **Linux AppImage built and tested natively** on Ubuntu 26.04 under Xvfb (fake Steam home,
-  `libfuse2t64` FUSE execution, live GitHub catalog); glibc symbols up to `GLIBC_2.39`. No
-  `.deb`/`.rpm`/NSIS bundle built locally; Linux/Windows bundles are **unsigned**.
-- **Windows not built or executed**; Windows runtime/registry/NSIS/UAC behavior covered by
-  injected tests, static review and CI config only. Automated gates use fake game folders only;
-  in-game confirmation was done manually by the operator on real games.
-- CI/release workflows **not executed** on GitHub Actions; signing not done. Catalog asset is
-  published live; the v0.1.1 assets are produced by the tag-triggered release workflow.
+  `libfuse2t64` FUSE execution, live GitHub catalog); the released `v0.1.2` AppImage was also
+  launched natively under Xvfb with fake Steam games and the live catalog
+  (`evidence/release-0.1.2.md`). glibc symbols up to `GLIBC_2.39` for the local v0.1.0 build;
+  v0.1.2 bundles are built on CI runners (ubuntu-22.04). `.deb`/`.rpm`/NSIS bundles are not
+  executed locally; Linux/Windows bundles are **unsigned**.
+- **Windows not built or executed locally**; Windows runtime/registry/NSIS/UAC behavior covered by
+  injected tests, static review and CI config only; the Windows `.exe` is built by the release
+  workflow. Automated gates use fake game folders only; in-game confirmation was done manually
+  by the operator on real games. Signing not done.

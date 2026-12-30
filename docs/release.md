@@ -126,6 +126,10 @@ points at the `v0.1.2` AppImage asset; `WINDOWS_DOWNLOAD_URL` currently points a
 page until its download button is wired). The tag-triggered release workflow builds and uploads
 all v0.1.2 assets (Linux `.deb`/`.rpm`/`.AppImage` + Windows NSIS `.exe` + `SHA256SUMS.txt`);
 the published release is verified in [`../evidence/release-0.1.2.md`](../evidence/release-0.1.2.md).
+Published `v0.1.2` assets: AppImage `Ellinify_0.1.2_amd64.AppImage` (85,428,728 B, sha256
+`b88b54f10ed5361f9f1e21589a840a624233bfa0cacdd499ae7fe7f944d115f9`), `.deb` (7,532,594 B),
+`.rpm` (7,538,278 B), Windows NSIS `.exe` (4,060,447 B), `SHA256SUMS.txt`; local copies in
+`release/`.
 
 ## Unsigned builds (important)
 
@@ -156,9 +160,11 @@ Greek hint to run it as administrator or choose a writable/moved game folder.
 
 ## Operator TODOs before public release
 
-- **Release v0.1.2:** tag `v0.1.2` triggers the release workflow (Linux `.deb`/`.rpm`/`.AppImage`,
-  Windows NSIS, `SHA256SUMS.txt`). Publish the verified draft and keep the website download link
-  at `Ellinify_0.1.2_amd64.AppImage`. The catalog release asset is already published live; update
+- **Release v0.1.2:** DONE — tag `v0.1.2` triggered release workflow run 52721881429
+  (Linux `.deb`/`.rpm`/`.AppImage`, Windows NSIS `.exe`, `SHA256SUMS.txt`), published as Latest
+  on 2026-12-30, local `release/` refreshed, live site verified
+  (`evidence/release-0.1.2.md`). Website `LINUX_DOWNLOAD_URL` points at
+  `Ellinify_0.1.2_amd64.AppImage`. The catalog release asset is already published live; update
   it after catalog changes with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
 - **Windows build/signing:** build the Windows NSIS bundle (release workflow or a Windows
   machine), run it, and update `WINDOWS_DOWNLOAD_URL` in `website/src/config.ts` when a real
