@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use url::Url;
 
 use crate::error::{CoreError, CoreResult};
 use crate::fsutil::atomic_write_bytes;
@@ -160,12 +161,17 @@ fn validate_settings(settings: &Settings) -> Result<(), String> {
         if !is_valid_id(game_id) {
             return Err(format!("invalid game id {game_id:?} in manual_game_dirs"));
         }
-        if path.is_empty() {
+        if path.trim().is_empty() {
             return Err(format!("empty manual_game_dirs path for {game_id:?}"));
+        }
+        if path.contains('\0') {
+            return Err(format!(
+                "manual_game_dirs path for {game_id:?} contains a NUL byte"
+            ));
         }
     }
     if let Some(url) = &settings.catalog_url_override {
-        if url.is_empty() {
+        if url.trim().is_empty() {
             return Err("catalog_url_override must not be empty".to_string());
         }
     }
@@ -173,12 +179,37 @@ fn validate_settings(settings: &Settings) -> Result<(), String> {
 }
 
 fn validate_cache_meta(meta: &CatalogCacheMeta) -> Result<(), String> {
-    if meta.url.trim().is_empty() {
-        return Err("url must not be empty".to_string());
-    }
+    validate_cache_url(&meta.url)?;
     DateTime::parse_from_rfc3339(&meta.fetched_at)
         .map_err(|err| format!("fetched_at is not RFC3339: {err}"))?;
     Ok(())
+}
+
+fn validate_cache_url(raw: &str) -> Result<(), String> {
+    if raw.trim().is_empty() {
+        return Err("url must not be empty".to_string());
+    }
+    if raw.trim() != raw {
+        return Err("url must not contain surrounding whitespace".to_string());
+    }
+    let parsed = Url::parse(raw).map_err(|err| format!("url is not a valid URL: {err}"))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("url must not contain credentials".to_string());
+    }
+    let host = parsed
+        .host_str()
+        .ok_or_else(|| "url must include a host".to_string())?;
+    match parsed.scheme() {
+        "https" => Ok(()),
+        "http" => {
+            if matches!(host, "localhost" | "127.0.0.1" | "::1" | "[::1]") {
+                Ok(())
+            } else {
+                Err("url must use https (http is allowed only for loopback dev hosts)".to_string())
+            }
+        }
+        scheme => Err(format!("url scheme {scheme:?} is not allowed")),
+    }
 }
 
 fn quarantine_corrupt_settings(path: &Path, reason: &str) -> String {
