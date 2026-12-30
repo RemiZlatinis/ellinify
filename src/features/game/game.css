@@ -163,7 +163,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 13px 14px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-inset);
   background: var(--color-surface-inset);
   cursor: pointer;
@@ -173,12 +173,25 @@
 }
 
 .game-style__option:hover {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-muted);
 }
 
 .game-style__option--checked {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
+}
+
+.game-style__option:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.game-style__option:has(input:disabled):hover {
+  border-color: var(--color-control-border);
+}
+
+.game-style__option--checked:has(input:disabled):hover {
+  border-color: var(--color-primary);
 }
 
 .game-style__option input {
@@ -188,7 +201,7 @@
   margin: 1px 0 0;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   border-radius: 50%;
   background-color: var(--color-surface);
   cursor: pointer;
@@ -201,13 +214,29 @@
   border-color: var(--color-muted);
 }
 
+.game-style__option input:disabled {
+  cursor: not-allowed;
+}
+
 .game-style__option input:checked {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1306' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-image: var(--icon-check);
   background-repeat: no-repeat;
   background-position: center;
   background-size: 11px 11px;
+}
+
+@supports selector(:has(*)) {
+  .game-style__option input:focus-visible {
+    outline: none;
+  }
+
+  .game-style__option:has(input:focus-visible) {
+    border-color: var(--color-focus);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 }
 
 .game-style__option-body {
@@ -234,7 +263,7 @@
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-primary);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 600;
   line-height: 1.6;
 }
@@ -502,7 +531,7 @@
 }
 
 .game-mod .game-facts__row dt {
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: 550;
 }
 
@@ -852,7 +881,7 @@
 
 .game-check__status {
   color: var(--color-muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .game-check__detail {
@@ -894,6 +923,7 @@
   align-items: center;
   gap: 6px;
   justify-self: start;
+  min-height: 32px;
   padding: 4px 0;
   color: var(--color-primary);
   font-size: var(--text-sm);
@@ -988,6 +1018,32 @@
 
   .game-phases {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .game-style__option {
+    padding: 14px 15px;
+  }
+
+  .game-style__option input {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (forced-colors: active) {
+  .game-style__option {
+    border-color: ButtonText;
+  }
+
+  .game-style__option input {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+
+  .game-style__option--checked {
+    border-color: Highlight;
   }
 }
 
