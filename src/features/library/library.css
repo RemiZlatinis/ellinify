@@ -294,6 +294,16 @@
   border-color: var(--color-border-strong);
 }
 
+.library-chooser__option:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.library-chooser__option:has(input:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .library-chooser__option:has(input:checked) {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);

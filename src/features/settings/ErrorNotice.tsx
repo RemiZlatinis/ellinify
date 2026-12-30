@@ -5,17 +5,25 @@ import type { DescribedError } from "@/lib/errorCopy";
 export interface ErrorNoticeProps {
   error: DescribedError;
   onRetry?: () => void;
+  /** True while the retry action runs; keeps the button visible but busy. */
+  retryBusy?: boolean;
 }
 
-export function ErrorNotice({ error, onRetry }: ErrorNoticeProps) {
+export function ErrorNotice({ error, onRetry, retryBusy = false }: ErrorNoticeProps) {
   return (
     <Alert
       tone="danger"
       title={error.title}
       actions={
         onRetry ? (
-          <Button variant="secondary" size="sm" onClick={onRetry}>
-            {el.common.retry}
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={retryBusy}
+            disabled={retryBusy}
+            onClick={onRetry}
+          >
+            {retryBusy ? el.common.loading : el.common.retry}
           </Button>
         ) : undefined
       }

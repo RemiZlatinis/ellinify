@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   ChevronDown,
   CircleCheck,
@@ -139,6 +139,9 @@ export function ManageSection({ gameId }: ManageSectionProps) {
   } = useGame(gameId);
   const headingId = useId();
   const checkHeadingId = useId();
+  // Focus target after a successful check clears the error notice (and its
+  // retry button), so keyboard focus does not drop to <body>.
+  const checkButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const [checkError, setCheckError] = useState<DescribedError | null>(null);
   const [restoreError, setRestoreError] = useState<DescribedError | null>(null);
@@ -176,10 +179,11 @@ export function ManageSection({ gameId }: ManageSectionProps) {
 
   const handleCheck = async () => {
     if (busy) return;
-    setCheckError(null);
     try {
       await actions.checkMod(gameId);
+      setCheckError(null);
       setDetailsOpen(true);
+      checkButtonRef.current?.focus();
     } catch (error) {
       setCheckError(describeError(error));
     }
@@ -257,11 +261,20 @@ export function ManageSection({ gameId }: ManageSectionProps) {
         {displayedResult ? (
           <RestoreOutcomeAlert result={displayedResult} gamePath={gamePath} />
         ) : null}
-        {restoreError ? <ErrorNotice error={restoreError} /> : null}
-        {checkError ? <ErrorNotice error={checkError} /> : null}
+        {restoreError ? (
+          <ErrorNotice error={restoreError} onRetry={openRestoreDialog} retryBusy={restoring} />
+        ) : null}
+        {checkError ? (
+          <ErrorNotice
+            error={checkError}
+            onRetry={() => void handleCheck()}
+            retryBusy={checking || restoring}
+          />
+        ) : null}
 
         <div className="manage__actions">
           <Button
+            ref={checkButtonRef}
             variant={status === "installed" ? "primary" : "secondary"}
             icon={<RefreshCw size={16} />}
             loading={checking}

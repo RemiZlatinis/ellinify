@@ -1,3 +1,4 @@
+import { el } from "@/i18n/el";
 import type { Platform } from "@/lib/contracts";
 
 /** Screen-only Greek copy for the Library screen (docs/ux-copy.md §4.1). */
@@ -37,7 +38,7 @@ export const libraryCopy = {
   updateFailedLine: (title: string, message: string) => `${title}: ${message}`,
   updating: "Ενημέρωση…",
   updatePhaseLine: (phase: string, percent: number) => `Ενημέρωση… ${phase} · ${percent}%`,
-  updateRetry: "Δοκιμή ξανά",
+  updateRetry: el.common.retry,
 
   noFolder: "Δεν βρέθηκε φάκελος παιχνιδιού",
   noFolderHelper: "Διάλεξε τον φάκελο όπου είναι εγκατεστημένο το παιχνίδι.",
