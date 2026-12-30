@@ -1,14 +1,23 @@
 //! A28 independent QA/security tests for the core engine.
 
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::path::PathBuf;
 
-use ellinify_core::fsutil::{path_is_within, safe_join};
+#[cfg(unix)]
+use ellinify_core::fsutil::path_is_within;
+use ellinify_core::fsutil::safe_join;
+#[cfg(unix)]
 use ellinify_core::install::{install_overlay, restore_overlay};
+#[cfg(unix)]
 use ellinify_core::ltar05;
+#[cfg(unix)]
 use ellinify_core::testkit;
+#[cfg(unix)]
 use ellinify_core::types::BuiltGame;
 
+#[cfg(unix)]
 fn som_fixture(tmp: &tempfile::TempDir) -> (BuiltGame, PathBuf) {
     let files = testkit::fixture_payload_files_som();
     let zip_path = testkit::write_payload_zip(tmp.path().join("payload.zip"), &files);

@@ -110,6 +110,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-linux, build-windows]
     steps:
+      - name: Checkout
+        uses: actions/checkout@v5
       - name: Download Linux bundles
         uses: actions/download-artifact@v4
         with:
@@ -162,10 +164,12 @@ jobs:
           - English game voice stays English; only game text is localized.
           - In-game confirmation of the Greek localizations is pending.
           EOF
-          gh release create "${GITHUB_REF_NAME}" \
-            --draft \
-            --verify-tag \
-            --title "Ellinify ${GITHUB_REF_NAME}" \
-            --notes-file release-notes.md
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" \
+              --draft \
+              --verify-tag \
+              --title "Ellinify ${GITHUB_REF_NAME}" \
+              --notes-file release-notes.md
+          fi
           assets=(release-assets/*)
           gh release upload "${GITHUB_REF_NAME}" "${assets[@]}" --clobber

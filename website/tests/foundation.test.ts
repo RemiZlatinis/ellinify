@@ -252,9 +252,11 @@ maybeTest("built index.html has layout metadata and landmarks", () => {
   expect(html).toContain("rel=\"stylesheet\"");
 
   const astroAssets = readdirSync(join(websiteRoot, "dist/_astro"));
-  const cssFile = astroAssets.find((file) => file.endsWith(".css"));
-  expect(cssFile).toBeDefined();
-  const builtCss = readFileSync(join(websiteRoot, "dist/_astro", cssFile!), "utf8");
+  const cssFiles = astroAssets.filter((file) => file.endsWith(".css"));
+  expect(cssFiles.length).toBeGreaterThan(0);
+  const builtCss = cssFiles
+    .map((file) => readFileSync(join(websiteRoot, "dist/_astro", file), "utf8"))
+    .join("\n");
   expect(builtCss).toContain("GFS Didot");
   expect(builtCss).toContain("Commissioner Variable");
   expect(builtCss).not.toContain("Inter Variable");
