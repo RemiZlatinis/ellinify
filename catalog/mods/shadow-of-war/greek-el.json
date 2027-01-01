@@ -3,13 +3,13 @@
   "game_id": "shadow-of-war",
   "id": "greek-el",
   "name_el": "Ελληνικά (Κείμενο)",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "released_at": "2027-01-01",
   "summary_el": "Ελληνική μετάφραση κειμένων για το Shadow of War σε δύο στυλ: Πλήρη ελληνικά ή Μόνο υπότιτλοι & διάλογοι. Η αγγλική φωνή παραμένει.",
   "payload": {
     "id": "shadow-of-war-greek",
-    "archive": "shadow-of-war-greek-0.3.2.zip",
-    "url": "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.3.2/shadow-of-war-greek-0.3.2.zip"
+    "archive": "shadow-of-war-greek-0.3.3.zip",
+    "url": "https://github.com/RemiZlatinis/shadow-of-war-greek-language-pack/releases/download/v0.3.3/shadow-of-war-greek-0.3.3.zip"
   },
   "recipe": {
     "kind": "overlay",
@@ -83,6 +83,13 @@
     "Η μετάφραση έχει επιβεβαιωθεί μέσα στο παιχνίδι· η εγκατάσταση έχει ελεγχθεί και με αυτόματα τεστ σε προσομοιωμένα αρχεία παιχνιδιού."
   ],
   "changelog_el": [
+    {
+      "version": "0.3.3",
+      "date": "2027-01-01",
+      "items_el": [
+        "Νέα έκδοση της ελληνικής μετάφρασης."
+      ]
+    },
     {
       "version": "0.3.2",
       "date": "2027-01-01",
