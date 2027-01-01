@@ -75,4 +75,17 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload catalog dist/catalog/v1/catalog.json --clobber
+        run: |
+          set -euo pipefail
+          # The app catalog URL redirects here (vercel.json), so retry transient
+          # GitHub asset API failures; a failed --clobber can delete the old asset.
+          for attempt in 1 2 3 4 5; do
+            if gh release upload catalog dist/catalog/v1/catalog.json --clobber; then
+              echo "catalog mirror uploaded (attempt $attempt)"
+              exit 0
+            fi
+            echo "::warning::mirror upload attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          echo "::error::failed to upload the catalog mirror after 5 attempts"
+          exit 1
