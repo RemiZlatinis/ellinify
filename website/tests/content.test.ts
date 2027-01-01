@@ -312,7 +312,8 @@ describe("game data from generated catalog", () => {
     expect(sow!.title).toBe("Middle-earth™: Shadow of War™");
     expect(sow!.titleEl).toBe("Middle-earth: Shadow of War");
     expect(som!.modVersion).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(som!.modVersion).toBe(sow!.modVersion);
+    expect(sow!.modVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    // The two language packs are versioned and released independently.
     expect(som!.summaryEl.length).toBeGreaterThan(10);
     expect(sow!.summaryEl.length).toBeGreaterThan(10);
 
@@ -331,7 +332,7 @@ describe("game data from generated catalog", () => {
       expect(game.configPath).toBe("x64/default.archcfg");
       expect(game.configLine).toBe("..\\el_overlay");
       expect(game.backupDir).toBe("_ellinify_backup");
-      expect(game.releasedLabel).toContain("2026");
+      expect(game.releasedLabel).toContain(game.releasedAt.slice(0, 4));
       expect(game.changelog.length).toBeGreaterThanOrEqual(1);
       expect(game.editorial.limitations.length).toBeGreaterThanOrEqual(4);
       expect(game.editorial.whatChanges.length).toBe(3);
