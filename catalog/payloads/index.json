@@ -3,72 +3,72 @@
   "payloads": [
     {
       "id": "shadow-of-mordor-greek",
-      "archive": "shadow-of-mordor-greek-0.3.0.zip",
-      "sha256": "37a59dff25726fc2c46710f1b602a97626ef5b4a4d297c177d7ce5373f653147",
-      "size": 4237652,
+      "archive": "shadow-of-mordor-greek-0.3.3.zip",
+      "sha256": "f880089648d4795509c6023c055358155b52b00299a4a51d43fab9bac59da059",
+      "size": 4237520,
       "files": [
         {
           "name": "font_latin.bndlxml05",
-          "sha256": "c3f9839e6e0d3acc9cf0cf48d35094142d019c7047dd2d8e2a5e55c702d96a99",
+          "sha256": "31dc2b66c9c4dc31b8d96a472360e0e5a398894d087f3772a9893ec309e2cfa6",
           "size": 599
         },
         {
           "name": "font_latin.embb",
-          "sha256": "1fd80117bbca2a6c1e0822dca87929f46d194f4a6da9f2fe495d3b2d02cf08ac",
-          "size": 2793349
+          "sha256": "ab278b6b27b52fcfb3ada4b06f73628799923e6b5ddce476a43dfb40c29ef702",
+          "size": 2793357
         },
         {
           "name": "globalresources_en.bndlxml05",
-          "sha256": "9c94980a808304019a333848b286c1984fab06dd3647739f079d37ab7e6d5282",
+          "sha256": "73fe836adeec6c3ec527a5a7fa100ba871707882642ffc5bcf07024ff0a304e5",
           "size": 601
         },
         {
           "name": "globalresources_en.embb",
-          "sha256": "e843f4f621aaac89998436e2af225a6521f5db4c9bd184b75b0bc2ae50e1173e",
-          "size": 3948288
+          "sha256": "2b3ed57596e555df7c71cd841c68e69b52f280df52a32ddda3a8fc76e583ad1e",
+          "size": 3947776
         },
         {
           "name": "globalresources_en.subtitles.bndlxml05",
-          "sha256": "248118090ab5424a60b1e67551caf1e0adce0442f2334778ca810dc3cbc12311",
+          "sha256": "0afbb51ea995c831c49dcc53c7cb7bb093100288b05cba8894de13d2fa20ec1f",
           "size": 601
         },
         {
           "name": "globalresources_en.subtitles.embb",
-          "sha256": "d65d97d57b7d295b526aadc15838fed2c5e5d04969b24626a6a1e22888d891a2",
-          "size": 3816616
+          "sha256": "998c023d8cbfb48c6598c1fd67eb6a946a6127198db1b07adb79916c6535e712",
+          "size": 3816584
         }
       ]
     },
     {
       "id": "shadow-of-war-greek",
-      "archive": "shadow-of-war-greek-0.3.0.zip",
-      "sha256": "69e2cab21a35b904fcbb1b0812e698c28b054e3b7e83019c33b994483c7a62f7",
-      "size": 19964811,
+      "archive": "shadow-of-war-greek-0.3.2.zip",
+      "sha256": "c473c1009341c49f5798852b3f2a00bd321d3e4d9f450ff8c1429516a390acbd",
+      "size": 19964572,
       "files": [
         {
           "name": "font_latin.bndl",
-          "sha256": "96befea0b113ae2f2ad1ca7a6a3c8897913e56e6aa7b0661307ae60f7962d916",
+          "sha256": "5bafc7675ffc3bd69c7c60f7a5bc5f5277830c4d0ebd445dbf0da7d2a3149d9e",
           "size": 84
         },
         {
           "name": "font_latin.embb",
-          "sha256": "13db4fd94b3fb213fe9a5d41bd7a70753acd9feecab5fccc62c1a23ff7a58774",
-          "size": 9687910
+          "sha256": "a9e0869b0374b7b7bf891c8ecc24fac02d21b8b9f3ce0b75bab56f8c591763e8",
+          "size": 9687819
         },
         {
           "name": "fonts_latin.gfx",
-          "sha256": "23b17ce03b73e9ae0767712dccfb6b09f1a098eb56c735acf018e5b374f2880c",
-          "size": 9687854
+          "sha256": "cf61b61cf15b5e6ae23e533351a83738832bd6f22bec36ae52a416f5a06eebc1",
+          "size": 9687763
         },
         {
           "name": "string.strdb",
-          "sha256": "c9b25472455c4923eba055342fc1e473555e7785cad1c0d02137d79378adeab7",
-          "size": 8604138
+          "sha256": "16fa5db07b85ab6019307b8f5217e06f2125067d86e50e8fd002e1fdcd79a70c",
+          "size": 8604056
         },
         {
           "name": "string.subtitles.strdb",
-          "sha256": "35e7e06a6d7393a594807335088a4298eb06942abcf1dc09043dd09b066632ab",
-          "size": 8304588
+          "sha256": "b71736c384431206d818ff0bbc2ae21fbcbfef4cf01ecf8831a2b5f7252eb42f",
+          "size": 8304538
         }
       ]
     }
