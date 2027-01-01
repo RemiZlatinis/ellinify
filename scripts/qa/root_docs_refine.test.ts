@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -153,21 +153,44 @@ describe("root docs consistency (P08)", () => {
     expect(security).toContain("manual Windows 10/11 QA still pending");
   });
 
-  test("catalog mods version in root docs matches the catalog sources", () => {
-    const modVersion = (
-      JSON.parse(read("catalog/mods/shadow-of-mordor-goty/greek-el.json")) as { version: string }
-    ).version;
-    for (const doc of DOCS) {
-      const text = read(doc);
-      // App version alone must not be presented as the mod version.
-      if (doc === "README.md") expect(text).toContain(`mods v${modVersion}`);
-      if (doc === "SECURITY.md") expect(text).toContain(`catalog mods v${modVersion}`);
+  test("catalog mod versions, payload index and release URLs stay consistent", () => {
+    const modsRoot = join(ROOT, "catalog", "mods");
+    const modRels = readdirSync(modsRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .flatMap((gameDir) =>
+        readdirSync(join(modsRoot, gameDir.name))
+          .filter((name) => name.endsWith(".json"))
+          .map((name) => join("catalog", "mods", gameDir.name, name)),
+      );
+    expect(modRels.length).toBeGreaterThan(0);
+
+    interface ModSource {
+      version: string;
+      payload: { id: string; archive: string; url: string };
     }
+    const mods = modRels.map((rel) => JSON.parse(read(rel)) as ModSource);
     const payloadIndex = JSON.parse(read("catalog/payloads/index.json")) as {
-      payloads: Array<{ archive: string }>;
+      payloads: Array<{ id: string; archive: string }>;
     };
-    for (const payload of payloadIndex.payloads) {
-      expect(payload.archive).toContain(`-${modVersion}.zip`);
+
+    for (const mod of mods) {
+      expect(mod.version).toMatch(/^\d+\.\d+\.\d+/);
+      const entry = payloadIndex.payloads.find((payload) => payload.id === mod.payload.id);
+      expect(entry, `payload index entry for ${mod.payload.id}`).toBeDefined();
+      expect(mod.payload.archive).toBe(`${mod.payload.id}-${mod.version}.zip`);
+      expect(entry?.archive).toBe(mod.payload.archive);
+      expect(mod.payload.url).toContain(
+        `/download/v${mod.version}/${mod.payload.archive}`,
+      );
+    }
+
+    // Mod versions are auto-synced from the independent language-pack releases
+    // (scripts/catalog/sync.ts). Hardcoding them in root docs made the sync gate
+    // fail on every release; these docs must stay version-agnostic.
+    for (const doc of ["README.md", "SECURITY.md"]) {
+      const text = read(doc);
+      expect(text).not.toMatch(/mods v\d+\.\d+\.\d+/);
+      expect(text).not.toMatch(/catalog mods v\d+\.\d+\.\d+/);
     }
   });
 });

@@ -35,6 +35,11 @@
   "redirects": [
     { "source": "/download", "destination": "/download/", "permanent": false },
     { "source": "/github", "destination": "https://github.com/RemiZlatinis/ellinify", "permanent": false },
-    { "source": "/mods", "destination": "/games/", "permanent": true }
+    { "source": "/mods", "destination": "/games/", "permanent": true },
+    {
+      "source": "/catalog/v1/catalog.json",
+      "destination": "https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json",
+      "permanent": false
+    }
   ]
 }

@@ -41,9 +41,9 @@ disclosure before publishing details. There is no bug bounty.
 
 ## Supported versions
 
-Pre-1.0: only the latest app release (currently `0.1.x`; catalog mods v0.3.0) and `main` receive
-security fixes. Older builds, unsigned third-party rebuilds, and modified catalogs are
-unsupported.
+Pre-1.0: only the latest app release (currently `0.1.x`; catalog mod versions are synced
+automatically from the language-pack releases) and `main` receive security fixes. Older builds,
+unsigned third-party rebuilds, and modified catalogs are unsupported.
 
 ## Design security model (summary)
 

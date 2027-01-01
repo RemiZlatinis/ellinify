@@ -38,16 +38,18 @@ Top-level permissions are `contents: read`; only the release job elevates to
   - catalog mod `version` / `released_at` / `changelog_el` when payloads or release metadata
     change (see `PLAN.md` §4.4 and [`catalog-authoring.md`](catalog-authoring.md)), then rebuild
     catalog/site
-- **Catalog release asset (mirror):** the app's default catalog is served by the production site
-  at `https://ellinify.remiservices.uk/catalog/v1/catalog.json` (rebuilt by Vercel on each main
-  deploy). The built `dist/catalog/v1/catalog.json` is also published as the `catalog.json` asset
-  on the `catalog` release tag of `RemiZlatinis/ellinify`:
-  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`.
-  `.github/workflows/catalog-sync.yml` polls the language-pack repos' latest GitHub Releases every
-  30 minutes (and on `workflow_dispatch`), runs `bun run catalog:sync` + the full gate, commits the
-  updated `catalog/` sources, pushes to `main` (Vercel redeploys the site/catalog), and refreshes
-  the `catalog` mirror with `gh release upload catalog dist/catalog/v1/catalog.json --clobber`.
-  Current mod payload zips live in their own repo releases
+- **Catalog release asset (canonical app source):** the app's default catalog URL is
+  `https://ellinify.remiservices.uk/catalog/v1/catalog.json`, but `vercel.json` redirects that
+  path to the `catalog.json` asset on the `catalog` release tag of `RemiZlatinis/ellinify`:
+  `https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. App catalog
+  updates therefore do not wait for a Vercel build; Vercel deploys still refresh the website pages
+  from the committed catalog. `.github/workflows/catalog-sync.yml` runs `bun run catalog:sync` +
+  the full gate, commits the updated `catalog/` sources, pushes to `main` (Vercel redeploys the
+  site), and refreshes the `catalog` asset with
+  `gh release upload catalog dist/catalog/v1/catalog.json --clobber`. It is triggered immediately
+  by the `release-notify.yml` webhook in each language-pack repo (release published → zip asset
+  ensured → `workflow_dispatch`), with the 30-minute schedule and manual `workflow_dispatch` as
+  fallbacks. Current mod payload zips live in their own repo releases
   (`shadow-of-mordor-greek-language-pack` / `shadow-of-war-greek-language-pack`).
 - The release title is `Ellinify vX.Y.Z`. The draft body is generated inline in the workflow
   and states that builds are unsigned and that in-game confirmation is verified.

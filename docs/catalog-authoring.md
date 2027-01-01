@@ -62,7 +62,12 @@ the downloaded zips against the catalog metadata.
 Language-pack releases are synced automatically into the catalog by
 [`scripts/catalog/sync.ts`](../scripts/catalog/sync.ts) (`bun run catalog:sync`) and the scheduled
 workflow [`.github/workflows/catalog-sync.yml`](../.github/workflows/catalog-sync.yml) (every 30
-minutes and on manual `workflow_dispatch`):
+minutes and on manual `workflow_dispatch`). Each language-pack repository also has a
+`release-notify.yml` workflow (added 2027-01-01) that fires on `release: published`: it attaches
+the required `<payload-id>-<version>.zip` asset when the pack release only shipped the `.tar.gz`
+package, then dispatches `catalog-sync.yml` in this repository through the `ELLINIFY_SYNC_TOKEN`
+secret. New releases therefore start syncing within a minute; the 30-minute schedule is only the
+fallback. The sync itself:
 
 1. For every `catalog/mods/<game>/<mod>.json`, the script reads the GitHub repo from its
    `payload.url` and queries the latest published GitHub Release.
@@ -293,14 +298,27 @@ https://ellinify.remiservices.uk/catalog/v1/catalog.json
 
 (`DEFAULT_CATALOG_URL` in `crates/ellinify-core/src/config.rs`; runtime override
 `ELLINIFY_CATALOG_URL`, settings `catalog_url_override`, or CLI `--catalog-url`/`--catalog-file`).
-The current catalog is served live there and mirrored on the GitHub `catalog` release.
+
+That URL is a stable entry point, but the JSON the app downloads is the GitHub `catalog` release
+asset: `vercel.json` redirects `/catalog/v1/catalog.json` to
+`https://github.com/RemiZlatinis/ellinify/releases/download/catalog/catalog.json`. The
+`catalog-sync` workflow uploads the freshly built catalog to that release on every sync
+(`gh release upload catalog dist/catalog/v1/catalog.json --clobber`), so **app catalog updates do
+not wait for a Vercel/website rebuild** — the app follows the redirect (the HTTP client allows up
+to 5 redirects). Vercel still rebuilds the website on each catalog commit so the public
+games/download pages show the new versions; the website embeds its own build-time copy of the
+catalog and does not fetch the JSON at runtime. The GitHub asset is also a valid catalog URL on
+its own and is the documented mirror.
 
 **Automatic path (language-pack releases):** publish a GitHub Release in the language-pack repo
-(tag `vX.Y.Z`, asset `<payload-id>-<version>.zip`). The
-[`catalog-sync`](../.github/workflows/catalog-sync.yml) workflow runs every 30 minutes (and on
-`workflow_dispatch`): `bun run catalog:sync` updates the catalog sources, the full gate runs, and
-the commit is pushed to `main`; Vercel rebuilds the site/catalog and the workflow refreshes the
-GitHub `catalog` mirror. Installed apps see the new mod version on next startup.
+(tag `vX.Y.Z`, asset `<payload-id>-<version>.zip`; the pack's `release-notify.yml` builds and
+attaches the zip automatically when it is missing). The pack workflow immediately dispatches
+[`catalog-sync`](../.github/workflows/catalog-sync.yml), which also runs on its 30-minute schedule
+and on `workflow_dispatch`: `bun run catalog:sync` updates the catalog sources, the full gate
+runs, the commit is pushed to `main`, and the workflow refreshes the GitHub `catalog` release
+asset. Apps receive the new catalog through the Vercel → GitHub redirect as soon as that asset is
+updated, independently of the Vercel build; the Vercel deploy only refreshes the website pages.
+Installed apps see the new mod version on next catalog refresh/startup.
 
 **Manual path (catalog metadata changes):**
 
